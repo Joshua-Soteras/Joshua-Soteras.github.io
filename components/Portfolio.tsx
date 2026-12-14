@@ -2,70 +2,70 @@
 
 import { motion } from 'motion/react';
 import { ExternalLink, Linkedin, Mail } from 'lucide-react';
-
-const GitHubIcon = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12" />
-  </svg>
-);
 import { useEffect, useRef, useState } from 'react';
-import GlitchReveal from './GlitchReveal';
-import GlitchBorder from './GlitchBorder';
+import GitHubIcon from './GitHubIcon';
+import Incantation from './Incantation';
+import SigilBorder from './SigilBorder';
+import TransmutationCircle from './TransmutationCircle';
+import SwordCursor from './SwordCursor';
+import { ArmigerBurst } from './Armiger';
+import { prefersReducedMotion } from '@/lib/armiger';
+import { MoonDisc } from './NightSky';
+import { resolveText } from '@/lib/runes';
 
-// ─── Name glitch-cycle constants ─────────────────────────────────────────────
+// ─── Incantation timing ──────────────────────────────────────────────────────
 const PHRASES = [
   { l1: 'JOSHUA JOAL', l2: 'SOTERAS'      },
   { l1: 'KING OF',     l2: 'ADAPTABILITY' },
 ] as const;
 
-const GLITCH_CHARS    = '!<>-_\\/[]{}—=+*^?#$@%&';
-const HOLD_MS         = 2500; // time each phrase is visible
-const SCRAMBLE_FRAMES = 10;   // number of scramble frames
-const FRAME_MS        = 40;   // ms per scramble frame (~400ms total)
+const HOLD_MS        = 3500; // time each phrase is visible
+const RESOLVE_FRAMES = 16;   // frames for runes to resolve into text
+const FRAME_MS       = 40;   // ms per frame (~640ms total)
 
-const scramble = (s: string) =>
-  s.split('').map(c => (c === ' ' ? ' ' : GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)])).join('');
-
+/** Cycles through phrases; each change resolves out of runes into the new text. */
 function useCyclingLabel(phrases: readonly string[]): string {
   const [label, setLabel] = useState<string>(phrases[0]);
   const idx = useRef(0);
 
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout>;
+    let iv: ReturnType<typeof setInterval>;
 
     const cycle = () => {
       idx.current = (idx.current + 1) % phrases.length;
       const target = phrases[idx.current];
       let frame = 0;
-      const iv = setInterval(() => {
+      iv = setInterval(() => {
         frame++;
-        if (frame < SCRAMBLE_FRAMES) {
-          setLabel(target.split('').map(c => (c === ' ' ? ' ' : GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)])).join(''));
+        if (frame < RESOLVE_FRAMES) {
+          setLabel(resolveText(target, frame / RESOLVE_FRAMES));
         } else {
           clearInterval(iv);
           setLabel(target);
-          timeout = setTimeout(cycle, 3000 + Math.random() * 2000);
+          timeout = setTimeout(cycle, 5000 + Math.random() * 3000);
         }
       }, FRAME_MS);
     };
 
-    timeout = setTimeout(cycle, 3000 + Math.random() * 2000);
-    return () => clearTimeout(timeout);
+    timeout = setTimeout(cycle, 4000 + Math.random() * 2000);
+    return () => { clearTimeout(timeout); clearInterval(iv); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return label;
 }
 
-function useScramble(target: string, active: boolean) {
+/** While `active`, `target` resolves out of runes; otherwise it just reads as `target`. */
+function useResolve(target: string, active: boolean) {
   const [text, setText] = useState(target);
   useEffect(() => {
     if (!active) { setText(target); return; }
     let frame = 0;
     const id = setInterval(() => {
       frame++;
-      if (frame >= SCRAMBLE_FRAMES) { clearInterval(id); setText(target); }
-      else setText(scramble(target));
+      if (frame >= RESOLVE_FRAMES) { clearInterval(id); setText(target); }
+      else setText(resolveText(target, frame / RESOLVE_FRAMES));
     }, FRAME_MS);
     return () => clearInterval(id);
   }, [active, target]);
@@ -85,16 +85,14 @@ function AnimatedName() {
     const runCycle = () => {
       const nextIdx = (currentIdx + 1) % PHRASES.length;
 
-      setL1(PHRASES[currentIdx].l1);
-      setL2(PHRASES[currentIdx].l2);
-
       holdId = setTimeout(() => {
         let frame = 0;
         ivId = setInterval(() => {
           frame++;
-          setL1(scramble(PHRASES[nextIdx].l1));
-          setL2(scramble(PHRASES[nextIdx].l2));
-          if (frame >= SCRAMBLE_FRAMES) {
+          const progress = Math.min(frame / RESOLVE_FRAMES, 1);
+          setL1(resolveText(PHRASES[nextIdx].l1, progress));
+          setL2(resolveText(PHRASES[nextIdx].l2, progress));
+          if (frame >= RESOLVE_FRAMES) {
             clearInterval(ivId!);
             ivId = null;
             currentIdx = nextIdx;
@@ -113,12 +111,41 @@ function AnimatedName() {
   }, []);
 
   return (
-    <h1 className="text-5xl md:text-7xl font-black tracking-tighter overflow-hidden whitespace-nowrap">
-      {l1 || '\u00A0'}
+    <h1 className="font-display text-3xl sm:text-5xl md:text-4xl lg:text-5xl xl:text-6xl font-bold tracking-[0.06em] overflow-hidden whitespace-nowrap leading-[1.1]">
+      {l1 || ' '}
       <br />
-      {l2 || '\u00A0'}
+      {l2 || ' '}
     </h1>
   );
+}
+
+// ─── Click → Armiger ──────────────────────────────────────────────────────────
+// Clicking a project calls the Royal Arms around its card. For links, the new tab opens once
+// the arms have arrived (otherwise the new tab would steal focus before you saw anything).
+// Raise or lower this to taste. Keep it under ~1s so Safari still treats the open as a click.
+const OPEN_DELAY_MS = 800;
+
+function useCardBurst() {
+  const [burstId, setBurstId] = useState(0);
+  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (openTimer.current) clearTimeout(openTimer.current);
+  }, []);
+
+  const play = () => setBurstId((b) => b + 1);
+
+  /** Play the burst, then open `href` in a new tab. Ignored while an open is already pending. */
+  const playAndOpen = (href: string) => {
+    if (openTimer.current) return;
+    play();
+    openTimer.current = setTimeout(() => {
+      openTimer.current = null;
+      window.open(href, '_blank', 'noopener,noreferrer');
+    }, OPEN_DELAY_MS);
+  };
+
+  return { burstId, play, playAndOpen };
 }
 
 // ─── ProjectCard ──────────────────────────────────────────────────────────────
@@ -133,6 +160,7 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
   const [tapped, setTapped] = useState(false);
   const wasTouchRef = useRef(false);
   const aRef = useRef<HTMLAnchorElement>(null);
+  const { burstId, play, playAndOpen } = useCardBurst();
 
   useEffect(() => {
     if (!href || !isHovered) {
@@ -142,11 +170,11 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
     let frame = 0;
     const id = setInterval(() => {
       frame++;
-      if (frame >= SCRAMBLE_FRAMES) {
+      if (frame >= RESOLVE_FRAMES) {
         clearInterval(id);
         setLinkText(OPEN_LINK_TARGET);
       } else {
-        setLinkText(scramble(OPEN_LINK_TARGET));
+        setLinkText(resolveText(OPEN_LINK_TARGET, frame / RESOLVE_FRAMES));
       }
     }, FRAME_MS);
     return () => clearInterval(id);
@@ -171,11 +199,11 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1 }}
       viewport={{ once: true }}
-      className="group relative border border-foreground/10 p-6 hover:border-foreground/40 transition-all cursor-pointer overflow-hidden h-full"
+      className="group relative border border-foreground/10 bg-background/35 backdrop-blur-[2px] p-6 hover:border-glow/50 transition-all cursor-pointer overflow-hidden h-full"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity bg-[repeating-linear-gradient(90deg,rgba(255,0,0,0.03)_0px,rgba(255,0,0,0.03)_1px,transparent_1px,transparent_4px)] mix-blend-overlay" />
+      <div className="card-glow absolute inset-0 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity" />
 
       <div className="relative z-10 space-y-4">
         <div className="flex justify-between items-start gap-2">
@@ -186,13 +214,13 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
                 <img src={image} alt="" className="w-full h-full object-cover" />
               </div>
             )}
-            <h3 className="text-xl font-bold tracking-tighter group-hover:animate-glitch group-hover:glitch-text">
+            <h3 className="text-xl font-bold tracking-tighter transition-[text-shadow] group-hover:glow-text">
               {title}
             </h3>
           </div>
           {href
             ? <ExternalLink className="w-4 h-4 opacity-50 shrink-0" />
-            : <span className="text-[8px] font-mono border border-foreground/30 px-1.5 py-0.5 text-foreground/40 shrink-0">LOCKED</span>
+            : <span className="text-[8px] font-mono border border-foreground/30 px-1.5 py-0.5 text-foreground/40 shrink-0">SEALED</span>
           }
         </div>
         <div className="flex flex-wrap gap-2">
@@ -203,21 +231,21 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
           ))}
         </div>
         <p className="text-sm text-foreground/70 leading-relaxed">{desc}</p>
-        {/* Decrypt / Encrypt bar */}
+        {/* Seal bar */}
         <div className="space-y-1 pt-1">
           <div className="flex justify-between items-center">
             <div className={`text-[8px] font-mono tracking-widest ${href ? 'text-foreground/30' : 'text-foreground/25'}`}>
-              {href ? 'DECRYPTED' : 'ENCRYPTED'}
+              {href ? 'UNSEALED' : 'SEALED'}
             </div>
             {linkText && (
-              <div className="text-[10px] font-mono tracking-widest font-bold text-foreground glitch-text">
+              <div className="text-[10px] font-mono tracking-widest font-bold text-foreground glow-text">
                 {linkText}
               </div>
             )}
           </div>
           <div className="h-px bg-foreground/10 relative overflow-hidden">
             {href
-              ? <div className="absolute inset-y-0 left-0 bg-foreground/50" style={{ width: '100%' }} />
+              ? <div className="absolute inset-y-0 left-0 bg-glow/60" style={{ width: '100%' }} />
               : <div className="absolute inset-y-0 left-0 bg-foreground/30 animate-pulse" style={{ width: '0%' }} />
             }
           </div>
@@ -233,109 +261,238 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="block h-full"
+        className="relative block h-full"
         onTouchStart={() => { wasTouchRef.current = true; }}
         onClick={(e) => {
           if (wasTouchRef.current) {
             wasTouchRef.current = false;
             if (!tapped) {
+              // touch: the first tap only "hovers" the card
               e.preventDefault();
               setIsHovered(true);
               setTapped(true);
-            } else {
-              setTapped(false);
+              return;
             }
+            setTapped(false);
           }
+          // modified clicks (new window, download…) and reduced motion keep the browser's own behaviour
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || prefersReducedMotion()) return;
+          e.preventDefault();
+          playAndOpen(href);
         }}
       >
         {card}
+        {burstId > 0 && <ArmigerBurst castId={burstId} />}
       </a>
     );
   }
-  return card;
+  // sealed project: no link to open, but the arms still answer the click
+  return (
+    <div className="relative h-full" onClick={play}>
+      {card}
+      {burstId > 0 && <ArmigerBurst castId={burstId} />}
+    </div>
+  );
 }
 
-// ─── VictusCard ───────────────────────────────────────────────────────────────
+// ─── VictusCard (the sealed scroll) ───────────────────────────────────────────
 function VictusCard({ index }: { index: number }) {
+  const { burstId, play } = useCardBurst();
   return (
+    <div className="relative h-full" onClick={play}>
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1 }}
       viewport={{ once: true }}
-      className="animate-victus-border relative border p-6 overflow-hidden h-full cursor-default"
+      className="animate-arcane-border relative border bg-background/35 backdrop-blur-[2px] p-6 overflow-hidden h-full cursor-default"
     >
-      {/* Scan line */}
-      <div className="animate-scan-line absolute inset-x-0 h-px bg-foreground/40 pointer-events-none" />
-
-      {/* Incoming signal label */}
-      <div className="flex items-center gap-2 mb-4">
-        <span className="inline-block w-1.5 h-1.5 bg-foreground/70 animate-border-flicker shrink-0" />
-        <span className="text-[8px] font-mono text-foreground/40 tracking-widest">INCOMING_SIGNAL ░░░░░░░░░░░░</span>
+      {/* The seal: a faint transmutation circle keeping the scroll shut */}
+      <div aria-hidden="true" className="absolute -right-12 -bottom-12 w-56 opacity-[0.16] pointer-events-none">
+        <TransmutationCircle />
       </div>
 
-      {/* Header */}
-      <div className="flex justify-between items-start gap-2 mb-4">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 shrink-0 border border-foreground/20 flex items-center justify-center bg-foreground/5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/images/projects/anon.svg" alt="" className="w-6 h-6 opacity-60 animate-border-flicker" />
+      <div className="relative">
+        {/* Seal label */}
+        <div className="flex items-center gap-2 mb-4">
+          <span className="inline-block w-1.5 h-1.5 rotate-45 bg-glow animate-sigil-breathe shrink-0" />
+          <span className="text-[8px] font-mono text-foreground/40 tracking-widest">SEALED_BY_RUNES ᛟᛟᛟᛟᛟᛟ</span>
+        </div>
+
+        {/* Header */}
+        <div className="flex justify-between items-start gap-2 mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 shrink-0 border border-foreground/20 flex items-center justify-center bg-foreground/5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/assets/images/projects/anon.svg" alt="" className="w-6 h-6 opacity-60 animate-sigil-breathe" />
+            </div>
+            <h3 className="text-xl font-bold tracking-tighter glow-text">
+              CIBI
+            </h3>
           </div>
-          <h3 className="text-xl font-bold tracking-tighter animate-glitch-slow glitch-text">
-            CIBI
-          </h3>
+          <span className="text-[8px] font-mono border border-foreground/30 px-1.5 py-0.5 text-foreground/40 shrink-0">
+            SEALED
+          </span>
         </div>
-        <span className="text-[8px] font-mono border border-foreground/30 px-1.5 py-0.5 text-foreground/40 shrink-0">
-          LOCKED
-        </span>
-      </div>
 
-      {/* Redacted description */}
-      <div className="space-y-1.5 mb-4 text-sm font-mono text-foreground/20 select-none leading-relaxed">
-        <div>██████████ ████████ ██████</div>
-        <div>████ ████████ █████ ████</div>
-        <div>███ ██████████ ████ ██</div>
-      </div>
+        {/* Redacted description */}
+        <div className="space-y-1.5 mb-4 text-sm font-mono text-foreground/20 select-none leading-relaxed">
+          <div>██████████ ████████ ██████</div>
+          <div>████ ████████ █████ ████</div>
+          <div>███ ██████████ ████ ██</div>
+        </div>
 
-      {/* Status fields */}
-      <div className="space-y-1 text-[10px] font-mono mb-4">
-        <div className="flex gap-3">
-          <span className="text-foreground/30 w-14 shrink-0">STATUS</span>
-          <span className="text-foreground/90 animate-border-flicker">▶ INCOMING</span>
+        {/* Status fields */}
+        <div className="space-y-1 text-[10px] font-mono mb-4">
+          <div className="flex gap-3">
+            <span className="text-foreground/30 w-14 shrink-0">STATUS</span>
+            <span className="text-foreground/90 animate-sigil-breathe">▶ INCOMING</span>
+          </div>
+          <div className="flex gap-3">
+            <span className="text-foreground/30 w-14 shrink-0">ETA</span>
+            <span className="text-foreground/60">MAR_2026</span>
+          </div>
         </div>
-        <div className="flex gap-3">
-          <span className="text-foreground/30 w-14 shrink-0">ETA</span>
-          <span className="text-foreground/60">MAR_2026</span>
-        </div>
-      </div>
 
-      {/* Decrypt progress bar */}
-      <div className="space-y-1">
-        <div className="text-[8px] font-mono text-foreground/25 tracking-widest">DECRYPTING...</div>
-        <div className="h-px bg-foreground/10 relative overflow-hidden">
-          <div className="absolute inset-y-0 left-0 bg-foreground/50 animate-pulse" style={{ width: '67%' }} />
+        {/* Unsealing progress bar */}
+        <div className="space-y-1">
+          <div className="text-[8px] font-mono text-foreground/25 tracking-widest">UNSEALING...</div>
+          <div className="h-px bg-foreground/10 relative overflow-hidden">
+            <div className="absolute inset-y-0 left-0 bg-glow/70 animate-pulse" style={{ width: '67%' }} />
+          </div>
         </div>
       </div>
+    </motion.div>
+    {burstId > 0 && <ArmigerBurst castId={burstId} />}
+    </div>
+  );
+}
+
+// ─── Experience ───────────────────────────────────────────────────────────────
+type Experience = {
+  company: string;
+  role: string;
+  location: string;
+  period: string;
+  bullets: string[];
+  /** Text shown in the logo tile until a logo file is provided. */
+  monogram: string;
+  /** Optional logo, e.g. '/assets/images/companies/leidos.svg' (put the file in public/). */
+  logo?: string;
+  /** Short plain-language summary for the hover panel. */
+  summary: string;
+  metrics: { value: string; label: string }[];
+  stack: string[];
+  /** Optional screenshots/photos for the hover panel, e.g. '/assets/images/experience/aery-1.png'. */
+  images?: string[];
+};
+
+function CompanyLogo({ exp }: { exp: Experience }) {
+  return (
+    <div className="w-9 h-9 shrink-0 overflow-hidden border border-foreground/20 bg-foreground/5 flex items-center justify-center">
+      {exp.logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={exp.logo}
+          alt=""
+          className="w-full h-full object-contain p-1 grayscale group-hover:grayscale-0 transition-[filter]"
+        />
+      ) : (
+        <span className="text-[11px] font-bold font-mono tracking-tighter text-foreground/70">{exp.monogram}</span>
+      )}
+    </div>
+  );
+}
+
+/** Metric tiles + stack tags. Shown inline on mobile and inside the panel on desktop. */
+function ExpDetails({ exp }: { exp: Experience }) {
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        {exp.metrics.map((m) => (
+          <div key={m.label} className="border border-foreground/15 px-3 py-2">
+            <div className="text-lg font-bold tracking-tighter leading-none">{m.value}</div>
+            <div className="text-[8px] font-mono tracking-widest text-foreground/40 mt-1">{m.label}</div>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {exp.stack.map((t) => (
+          <span key={t} className="text-[10px] px-2 py-1 border border-foreground/20 font-mono uppercase">
+            {t}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Screenshots for a role. Until images are added, dev builds show a placeholder slot (production shows nothing). */
+function ExpImages({ exp }: { exp: Experience }) {
+  if (exp.images?.length) {
+    return (
+      <div className="space-y-3">
+        {exp.images.map((src) => (
+          <div key={src} className="border border-foreground/20 p-1">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt="" className="w-full h-auto grayscale hover:grayscale-0 transition-[filter]" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (process.env.NODE_ENV === 'production') return null;
+  return (
+    <div className="relative aspect-video border border-dashed border-foreground/25 flex items-center justify-center overflow-hidden">
+      <span className="text-[9px] font-mono tracking-widest text-foreground/30">NO_SIGNAL // ADD IMAGES</span>
+    </div>
+  );
+}
+
+/** FF-menu-style detail window that follows the selected role (desktop only). */
+function ExperiencePanel({ exp }: { exp: Experience }) {
+  const title = useResolve(exp.company, true);
+  return (
+    <motion.div
+      key={exp.company}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="ff-window p-5 space-y-4"
+    >
+      <div className="flex items-center gap-3">
+        <CompanyLogo exp={exp} />
+        <div className="min-w-0">
+          <div className="text-[8px] font-mono tracking-widest text-foreground/40">▶ SELECTED_LOG</div>
+          <h4 className="text-base font-bold tracking-tight truncate">{title}</h4>
+        </div>
+      </div>
+      <p className="text-sm text-foreground/70 leading-relaxed">{exp.summary}</p>
+      <ExpDetails exp={exp} />
+      <ExpImages exp={exp} />
     </motion.div>
   );
 }
 
-// ─── ExperienceRow ────────────────────────────────────────────────────────────
-function ExperienceRow({ exp, i, hoveredExp, setHoveredExp }: {
-  exp: { company: string; role: string; location: string; period: string; bullets: string[] };
+function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }: {
+  exp: Experience;
   i: number;
   hoveredExp: number | null;
   setHoveredExp: (i: number | null) => void;
+  selected: boolean;
+  onSelect: (i: number) => void;
 }) {
   const isActive = hoveredExp === i;
-  const companyText = useScramble(exp.company, isActive);
-  const roleText    = useScramble(exp.role,    isActive);
+  const companyText = useResolve(exp.company, isActive);
+  const roleText    = useResolve(exp.role,    isActive);
 
   return (
     <div
-      onMouseEnter={() => setHoveredExp(i)}
+      tabIndex={0}
+      onMouseEnter={() => { setHoveredExp(i); onSelect(i); }}
       onMouseLeave={() => setHoveredExp(null)}
-      className={`group relative pl-8 border-l transition-all duration-300 ${
+      onFocus={() => onSelect(i)}
+      className={`group relative pl-8 border-l transition-all duration-300 outline-none focus-visible:ring-1 focus-visible:ring-foreground/40 ${
         isActive
           ? 'exp-active'
           : hoveredExp !== null
@@ -344,10 +501,19 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp }: {
       }`}
       style={{ opacity: hoveredExp !== null && !isActive ? 0.4 : 1 }}
     >
-      <div className="absolute -left-[5px] top-0 w-[9px] h-[9px] bg-foreground rounded-full group-hover:animate-ping" />
+      <div className="absolute -left-[5px] top-0 w-[9px] h-[9px] rotate-45 bg-foreground group-hover:bg-glow transition-colors" />
+      {/* The sword marks the role shown in the detail panel */}
+      {selected && (
+        <span aria-hidden="true" className="absolute left-0.5 top-[15px]">
+          <SwordCursor className="w-6 h-[7.5px]" />
+        </span>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2">
-        <h4 className="text-xl font-bold tracking-tight">{companyText}</h4>
-        <span className="text-xs font-mono bg-foreground/5 px-2 py-1">{exp.period}</span>
+        <div className="flex items-center gap-3 min-w-0">
+          <CompanyLogo exp={exp} />
+          <h4 className="text-xl font-bold tracking-tight">{companyText}</h4>
+        </div>
+        <span className="text-xs font-mono bg-foreground/5 px-2 py-1 self-start sm:self-auto">{exp.period}</span>
       </div>
       <p className="text-sm font-bold text-foreground/60 mb-4">
         {roleText}
@@ -361,6 +527,10 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp }: {
           </li>
         ))}
       </ul>
+      {/* No hover on touch screens, so the details sit inline on mobile */}
+      <div className="md:hidden mt-4">
+        <ExpDetails exp={exp} />
+      </div>
     </div>
   );
 }
@@ -407,54 +577,54 @@ export default function Portfolio() {
   const projectsLabel    = useCyclingLabel(['PROJECTS', 'VĪSIŌ_CREĀTŌRIS'] as const);
   const experienceLabel  = useCyclingLabel(['EXPERIENCE', 'EXPERIENTIA'] as const);
   const projectsSubLabel = useCyclingLabel(['A collection of experimental builds and production-ready systems.', 'Fabricae experimentales et systemata parata.'] as const);
-  const PHOTOS = ['/assets/images/profile.png', '/assets/images/profile_pt2.PNG'];
   const [hoveredExp, setHoveredExp] = useState<number | null>(null);
-  const [photoIndex, setPhotoIndex] = useState(0);
-  const [photoGlitch, setPhotoGlitch] = useState(false);
-  const [detLabel, setDetLabel] = useState('ENGINEER_DETECTED');
-  const [detConf, setDetConf]   = useState('0.97');
-  const [detFrame, setDetFrame] = useState(1337);
+  const [selectedExp, setSelectedExp] = useState(0);
+  const [castId, setCastId] = useState(0); // bumps each time the circle "casts"
 
+  const lastCastRef = useRef(-Infinity); // when the circle last cast, so hovering can't spam it
+
+  // Every so often the circle casts: rings of light, crystal shards, and the Royal Arms
+  // swirl around the portrait before launching away.
   useEffect(() => {
-    let outerTimer: ReturnType<typeof setTimeout>;
-    let innerTimer: ReturnType<typeof setTimeout>;
-    const burst = () => {
-      setPhotoGlitch(true);
-      setPhotoIndex(prev => prev === 0 ? 1 : 0);
-      innerTimer = setTimeout(() => {
-        setPhotoGlitch(false);
-        setDetFrame(prev => prev + Math.floor(Math.random() * 30) + 5);
-        outerTimer = setTimeout(burst, 3000 + Math.random() * 5000);
-      }, 500);
+    let castTimer: ReturnType<typeof setTimeout>;
+    const cast = () => {
+      const sinceLast = performance.now() - lastCastRef.current;
+      if (sinceLast < 6000) {
+        // a summon (hover or terminal) is still playing — let it finish
+        castTimer = setTimeout(cast, 6500 - sinceLast);
+        return;
+      }
+      lastCastRef.current = performance.now();
+      setCastId((c) => c + 1);
+      castTimer = setTimeout(cast, 10000 + Math.random() * 5000);
     };
-    outerTimer = setTimeout(burst, 2000 + Math.random() * 3000);
-    return () => { clearTimeout(outerTimer); clearTimeout(innerTimer); };
+    castTimer = setTimeout(cast, 3500 + Math.random() * 2000);
+    return () => clearTimeout(castTimer);
   }, []);
 
-  // Scramble detection overlay labels during photo glitch burst
+  // The terminal's `cast` command wakes the circle too
   useEffect(() => {
-    if (!photoGlitch) return;
-    let frame = 0;
-    const id = setInterval(() => {
-      frame++;
-      if (frame >= SCRAMBLE_FRAMES) {
-        clearInterval(id);
-        setDetLabel('ENGINEER_DETECTED');
-        setDetConf('0.97');
-      } else {
-        setDetLabel(scramble('ENGINEER_DETECTED'));
-        setDetConf('0.' + String(Math.floor(Math.random() * 99)).padStart(2, '0'));
-      }
-    }, FRAME_MS);
-    return () => clearInterval(id);
-  }, [photoGlitch]);
+    const onCast = () => {
+      lastCastRef.current = performance.now();
+      setCastId((c) => c + 1);
+    };
+    window.addEventListener('soteras:cast', onCast);
+    return () => window.removeEventListener('soteras:cast', onCast);
+  }, []);
 
-  const experiences = [
+  const experiences: Experience[] = [
     {
       company: "LEIDOS_QTC_MGMT",
       role: "Software Engineer Intern",
       location: "Los Angeles, CA",
       period: "AUG 2024 — MAY 2025",
+      monogram: "LQ",
+      summary: "Part of a 10+ person team building survey-analytics tooling: a KPI dashboard, a RESTful ingestion pipeline on ASP.NET Core and Azure, and an LLM-based sentiment model that automated manual review.",
+      metrics: [
+        { value: "6h → 2.4h", label: "WEEKLY DATA ANALYSIS" },
+        { value: "75% → 95%", label: "SENTIMENT ACCURACY" },
+      ],
+      stack: ["ASP.NET Core", "Azure", "REST API", "CI/CD", "LLM"],
       bullets: [
         "Collaborated cross-functionally with a 10+ person team developing a KPI dashboard that cut weekly data analysis time from 6 to 2.4 hours, boosting team efficiency by 40%.",
         "Engineered a RESTful data processing pipeline in ASP .NET Core + Azure Services to automate survey ingestion and dashboard analytics, with CI/CD practices.",
@@ -466,6 +636,13 @@ export default function Portfolio() {
       role: "Software Engineer",
       location: "Los Angeles, CA",
       period: "JAN 2025 — JUN 2025",
+      monogram: "AE",
+      summary: "Shipped a cross-platform email client with a swipe-card UI where summarizing, categorizing and smart replies run on-device. Tuned model and memory trade-offs with ExecuTorch and secured sessions with OAuth 2.0 + JWT.",
+      metrics: [
+        { value: "3x", label: "ON-DEVICE INFERENCE SPEED" },
+        { value: "100+", label: "TESTFLIGHT USERS" },
+      ],
+      stack: ["React Native", "ExecuTorch", "On-device LLMs", "OAuth 2.0", "JWT"],
       bullets: [
         "Launched a cross-platform React Native email client with a swipe-card UI and on-device LLMs for summarize/categorize/smart-reply; shipped to 100+ TestFlight users.",
         "Achieved 3x on-device inference speed by embedding ExecuTorch and tuning model/memory trade-offs, enabling minimal latency for real-time AI-powered features.",
@@ -477,6 +654,13 @@ export default function Portfolio() {
       role: "Computer Science Teaching Associate",
       location: "Los Angeles, CA",
       period: "AUG 2025 — PRESENT",
+      monogram: "CS",
+      summary: "Teaching associate for Data Structures, Algorithms and OOP: targeted technical instruction plus weekly lab facilitation.",
+      metrics: [
+        { value: "60+", label: "STUDENTS MENTORED" },
+        { value: "+15%", label: "AVG TEST SCORES" },
+      ],
+      stack: ["Java", "C++", "Python", "Data Structures", "Algorithms", "OOP"],
       bullets: [
         "Mentored 60+ students in Data Structures, Algorithms (DSA), and OOP (Java/C++/Python), driving a 15% increase in average test scores through targeted technical instruction and weekly lab facilitation.",
       ],
@@ -484,7 +668,7 @@ export default function Portfolio() {
   ];
 
   return (
-    <main className="min-h-screen pb-20">
+    <main className="min-h-screen pb-20 overflow-x-clip">
 
       {/* ── About ──────────────────────────────────────────────────────────── */}
       <section id="about" className="max-w-7xl mx-auto px-4 py-24 md:py-32 grid md:grid-cols-2 gap-12 items-center">
@@ -494,12 +678,13 @@ export default function Portfolio() {
           viewport={{ once: true }}
           className="space-y-6"
         >
-          <div className="space-y-2">
+          <div className="space-y-3">
             {/* Static label — about section is the landing view, no scroll trigger needed */}
             <h2 className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
               {"// Computer Vision / Software Engineer"}
             </h2>
             <AnimatedName />
+            <div aria-hidden="true" className="h-px w-full max-w-md bg-gradient-to-r from-foreground/70 via-glow/50 to-transparent" />
           </div>
 
           <div className="max-w-md space-y-4">
@@ -510,21 +695,21 @@ export default function Portfolio() {
             </p>
             <ul className="space-y-3 text-sm text-foreground/70 leading-relaxed">
               <li className="flex gap-3">
-                <span className="text-foreground/30 select-none mt-0.5">▸</span>
+                <span className="text-glow/70 select-none mt-0.5">◆</span>
                 <span>
                   <span className="font-bold text-foreground">3D Computer Vision</span>
                   {' — '}Expertise in 3D Reconstruction, Image Processing, and spatial data.
                 </span>
               </li>
               <li className="flex gap-3">
-                <span className="text-foreground/30 select-none mt-0.5">▸</span>
+                <span className="text-glow/70 select-none mt-0.5">◆</span>
                 <span>
                   <span className="font-bold text-foreground">Edge &amp; On-Device ML</span>
                   {' — '}Optimizing high-performance AI models for local execution.
                 </span>
               </li>
               <li className="flex gap-3">
-                <span className="text-foreground/30 select-none mt-0.5">▸</span>
+                <span className="text-glow/70 select-none mt-0.5">◆</span>
                 <span>
                   <span className="font-bold text-foreground">Full-Stack &amp; Cloud</span>
                   {' — '}Architecting end-to-end AI applications on modern cloud infrastructure.
@@ -534,7 +719,7 @@ export default function Portfolio() {
           </div>
 
           <div className="flex gap-4 items-center">
-            <GlitchBorder>
+            <SigilBorder>
               <a
                 href="/assets/docs/resume.pdf"
                 download="Joshua_Soteras_Resume.pdf"
@@ -542,151 +727,86 @@ export default function Portfolio() {
               >
                 DOWNLOAD RESUME
               </a>
-            </GlitchBorder>
+            </SigilBorder>
             <div className="flex items-center gap-6 px-4">
-              <GlitchBorder size="sm">
+              <SigilBorder size="sm">
                 <a href="https://github.com/Joshua-Soteras" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="block p-1">
-                  <GitHubIcon className="w-5 h-5 icon-glitch" />
+                  <GitHubIcon className="w-5 h-5 icon-glow" />
                 </a>
-              </GlitchBorder>
-              <GlitchBorder size="sm">
+              </SigilBorder>
+              <SigilBorder size="sm">
                 <a href="https://www.linkedin.com/in/joshua-soteras/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="block p-1">
-                  <Linkedin className="w-5 h-5 icon-glitch" />
+                  <Linkedin className="w-5 h-5 icon-glow" />
                 </a>
-              </GlitchBorder>
-              <GlitchBorder size="sm">
+              </SigilBorder>
+              <SigilBorder size="sm">
                 <a href="mailto:soterasjoshua@gmail.com" aria-label="Email" className="block p-1">
-                  <Mail className="w-5 h-5 icon-glitch" />
+                  <Mail className="w-5 h-5 icon-glow" />
                 </a>
-              </GlitchBorder>
+              </SigilBorder>
             </div>
           </div>
         </motion.div>
 
+        {/* The portrait, held inside a transmutation circle that casts every few seconds */}
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true }}
-          className="relative max-w-md mx-auto"
+          className="relative max-w-md mx-auto w-full"
+          // hovering the portrait calls the Royal Arms (not more than once every ~6s)
+          onMouseEnter={() => {
+            const now = performance.now();
+            if (now - lastCastRef.current < 6000) return;
+            lastCastRef.current = now;
+            setCastId((c) => c + 1);
+          }}
         >
-          <div className="relative border-2 border-foreground p-2 group">
-            {/* aspect-ratio on the img itself — simplest, no absolute positioning needed */}
-            <div style={{ overflow: 'hidden', position: 'relative' }} className={photoGlitch ? 'photo-glitching' : ''}>
-              {/* Main image wrapped for jitter animation */}
-              <div className="photo-slice-wrap" style={{ position: 'relative' }}>
-                {PHOTOS.map((src, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={src}
-                    src={src}
-                    alt={i === 0 ? 'Joshua Soteras' : ''}
-                    aria-hidden={i !== 0}
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      aspectRatio: '1 / 1',
-                      objectFit: 'cover',
-                      objectPosition: 'center',
-                      filter: 'grayscale(100%) contrast(1.1) brightness(0.9)',
-                      position: i === 0 ? 'relative' : 'absolute',
-                      inset: 0,
-                      opacity: i === photoIndex ? 1 : 0,
-                      transition: photoGlitch ? 'opacity 0.35s steps(4, end)' : 'none',
-                    }}
-                    className="group-hover:scale-110"
-                  />
-                ))}
-              </div>
-              {/* Ghost image — red channel (chromatic aberration) */}
+          {/* The moon hangs above the circle, like it does over the title in the game */}
+          <MoonDisc className="hidden md:block absolute -top-36 left-1/2 -translate-x-1/2 w-[110px] h-[110px]" />
+          <TransmutationCircle castId={castId} armiger>
+            <div className="relative w-full h-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={PHOTOS[photoIndex]}
-                alt=""
-                aria-hidden="true"
-                className="chroma-r absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none opacity-0"
-                style={{
-                  aspectRatio: '1 / 1',
-                  filter: 'grayscale(100%) contrast(1.2) brightness(0.9) sepia(1) hue-rotate(120deg) saturate(6)',
-                  mixBlendMode: 'screen',
-                }}
+                src="/assets/images/profile.png"
+                alt="Joshua Soteras"
+                className="absolute inset-0 w-full h-full object-cover object-center"
+                style={{ filter: 'grayscale(0.7) contrast(1.05) brightness(0.95)' }}
               />
-              {/* Ghost image — cyan channel (chromatic aberration) */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={PHOTOS[photoIndex]}
-                alt=""
-                aria-hidden="true"
-                className="chroma-c absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none opacity-0"
-                style={{
-                  aspectRatio: '1 / 1',
-                  filter: 'grayscale(100%) contrast(1.2) brightness(0.9) sepia(1) hue-rotate(245deg) saturate(6)',
-                  mixBlendMode: 'screen',
-                }}
+              {/* cool moonlight tint toward the rim */}
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{ background: 'radial-gradient(circle, transparent 45%, color-mix(in srgb, var(--arcane) 40%, transparent) 100%)', mixBlendMode: 'soft-light' }}
               />
-              {/* Glitch colour overlays */}
-              <div className="absolute inset-0 bg-red-500/10 mix-blend-screen opacity-0 group-hover:opacity-100 transition-opacity" />
-              <div className="absolute inset-0 bg-cyan-500/10 mix-blend-screen opacity-0 group-hover:opacity-100 transition-opacity" />
-              <div className="absolute inset-0 opacity-10 pointer-events-none bg-[repeating-linear-gradient(0deg,transparent,transparent_2px,rgba(0,0,0,0.3)_2px,rgba(0,0,0,0.3)_4px)]" />
-              {/* Scan line */}
-              <div className="animate-scan-line absolute inset-x-0 h-px bg-foreground/50 pointer-events-none" />
-
-              {/* ── CV Detection Overlay ─────────────────────────────────── */}
-              <div className="absolute inset-0 pointer-events-none z-20 flex flex-col justify-between p-2 font-mono select-none">
-                {/* Top row: label + status */}
-                <div className="flex items-start justify-between">
-                  <div className="space-y-0.5">
-                    <div className="text-[8px] font-bold text-[#00ff88] tracking-widest uppercase leading-none">
-                      {detLabel}
-                    </div>
-                    <div className="text-[7px] font-bold text-[#00ff88]/80 tracking-wider">
-                      CONF: {detConf}
-                    </div>
-                  </div>
-                  <div className="text-[7px] font-bold text-[#00ff88]/60 text-right space-y-0.5">
-                    <div className="flex items-center gap-1 justify-end">
-                      <span className="w-1 h-1 rounded-full bg-[#00ff88]/70 animate-pulse inline-block" />
-                      <span>TRACKING</span>
-                    </div>
-                    <div>FPS: 30.0</div>
-                  </div>
-                </div>
-                {/* Bottom row: class, id, bbox, frame */}
-                <div className="text-[7px] font-bold text-[#00ff88]/70 space-y-0.5">
-                  <div className="flex justify-between">
-                    <span>CLASS: ENGINEER</span>
-                    <span>ID: #0042</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>BBOX:[24,18,488,506]</span>
-                    <span>F:{String(detFrame).padStart(6, '0')}</span>
-                  </div>
-                </div>
-              </div>
+              {/* the flash of a cast */}
+              {castId > 0 && (
+                <div
+                  key={castId}
+                  className="animate-cast-flash absolute inset-0 pointer-events-none"
+                  style={{ background: 'radial-gradient(circle, rgb(255 255 255 / 0.95), color-mix(in srgb, var(--glow) 60%, transparent) 60%, transparent 85%)' }}
+                />
+              )}
             </div>
-            <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-foreground" />
-            <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-foreground" />
-            <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-foreground" />
-            <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-foreground" />
-          </div>
+          </TransmutationCircle>
         </motion.div>
       </section>
 
-      {/* ── Projects ───────────────���────────��──────���───────────────────────── */}
+      {/* ── Projects ───────────────────────────────────────────────────────── */}
       <section id="projects" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/5">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
           <div className="space-y-2">
-            <GlitchReveal as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
-              {"// CHECKPOINTS"}
-            </GlitchReveal>
-            <h3 className="text-xl sm:text-2xl md:text-4xl font-bold tracking-tighter whitespace-nowrap overflow-hidden">{projectsLabel}</h3>
+            <Incantation as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
+              {"// QUEST_LOG"}
+            </Incantation>
+            <h3 className="text-xl sm:text-2xl md:text-4xl font-display font-bold tracking-[0.08em] whitespace-nowrap overflow-hidden">{projectsLabel}</h3>
           </div>
           <p className="text-xs font-mono text-foreground/40 max-w-xs">{projectsSubLabel}</p>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {projects.map((p, i) => (
-            <GlitchBorder key={i} size="sm" className="block">
+            <SigilBorder key={i} size="sm" className="block">
               <ProjectCard {...p} index={i} />
-            </GlitchBorder>
+            </SigilBorder>
           ))}
           <VictusCard index={projects.length} />
         </div>
@@ -695,11 +815,16 @@ export default function Portfolio() {
       {/* ── Experience ─────────────────────────────────────────────────────── */}
       <section id="experience" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/5">
         <div className="grid md:grid-cols-3 gap-12">
-          <div className="space-y-2">
-            <GlitchReveal as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
-              {"// LOGS"}
-            </GlitchReveal>
-            <h3 className="text-xl sm:text-2xl md:text-4xl font-bold tracking-tighter whitespace-nowrap overflow-hidden">{experienceLabel}</h3>
+          <div className="space-y-8 md:sticky md:top-24 md:self-start">
+            <div className="space-y-2">
+              <Incantation as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
+                {"// CAMPAIGN_LOG"}
+              </Incantation>
+              <h3 className="text-xl sm:text-2xl md:text-4xl font-display font-bold tracking-[0.08em] whitespace-nowrap overflow-hidden">{experienceLabel}</h3>
+            </div>
+            <div className="hidden md:block">
+              <ExperiencePanel exp={experiences[selectedExp]} />
+            </div>
           </div>
           <div className="md:col-span-2 space-y-12">
             {experiences.map((exp, i) => (
@@ -709,7 +834,7 @@ export default function Portfolio() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
               >
-                <ExperienceRow exp={exp} i={i} hoveredExp={hoveredExp} setHoveredExp={setHoveredExp} />
+                <ExperienceRow exp={exp} i={i} hoveredExp={hoveredExp} setHoveredExp={setHoveredExp} selected={selectedExp === i} onSelect={setSelectedExp} />
               </motion.div>
             ))}
           </div>

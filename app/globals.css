@@ -2,253 +2,208 @@
 
 @theme {
   --font-fira: var(--font-fira);
+  --font-display: var(--font-display);
 }
 
+/*
+  Register the theme variables as Tailwind colors so utilities like
+  text-foreground/50, border-glow and bg-background/80 exist.
+*/
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-arcane: var(--arcane);
+  --color-glow: var(--glow);
+  --color-term: var(--term-fg);
+}
+
+/* ── Themes ───────────────────────────────────────────────────────────────────
+   NIGHT  moonlit Lucis sky — the default      (.dark)
+   DAWN   pale ivory + navy ink                (:root)
+   --arcane / --glow  the blue of sigils, menu streaks and spell light
+   --accent           copper: the crest edge, and the colour of good coffee
+   --night            1 at night, 0 at dawn — fades stars, moon and fireflies
+─────────────────────────────────────────────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #000000;
-  --glitch-r: #39ff14;
-  --glitch-c: #0033ff;
+  --background: #eef0ee;
+  --foreground: #0f1a2b;
+  --accent: #a35f24;
+  --arcane: #2c5bb5;
+  --glow: #3d73d4;
+  --blade-tip: #8fb2ee; /* sword tips: white vanishes on the pale dawn sky */
+  --term-fg: #cfe6ff;
+  --sky-top: #cddae8;
+  --sky-bottom: #f1eee4;
+  --cloud: rgb(255 255 255 / 0.6);
+  --night: 0;
 }
 
 .dark {
-  --background: #000000;
-  --foreground: #ffffff;
-}
-
-[data-theme="ffxv"] {
-  --background: #060a14;
-  --foreground: #e8eef8;
-  --glitch-r: #0055ff;
-  --glitch-c: #00d4ff;
+  --background: #060b14;
+  --foreground: #dce6ee;
+  --accent: #d08a43;
+  --arcane: #5f98ee;
+  --glow: #a8d0ff;
+  --blade-tip: #ffffff;
+  --sky-top: #0b182b;
+  --sky-bottom: #04070d;
+  --cloud: rgb(140 172 210 / 0.17);
+  --night: 1;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  transition: background 0.3s ease, color 0.3s ease;
+  transition: background 0.4s ease, color 0.4s ease;
 }
 
-/* Glitch Animation Keyframes */
-@keyframes glitch {
-  0% { transform: translate(0); }
-  20% { transform: translate(-2px, 2px); }
-  40% { transform: translate(-2px, -2px); }
-  60% { transform: translate(2px, 2px); }
-  80% { transform: translate(2px, -2px); }
-  100% { transform: translate(0); }
+::selection {
+  background: color-mix(in srgb, var(--arcane) 45%, transparent);
 }
 
-@keyframes glitch-skew {
-  0% { transform: skew(0deg); }
-  20% { transform: skew(-1deg); }
-  40% { transform: skew(1deg); }
-  60% { transform: skew(-1deg); }
-  80% { transform: skew(1deg); }
-  100% { transform: skew(0deg); }
+/* ── Night sky ────────────────────────────────────────────────────────────── */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.2; }
+  50%      { opacity: 1; }
+}
+.animate-twinkle { animation: twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite; }
+
+@keyframes drift {
+  from { transform: translateX(-6%); }
+  to   { transform: translateX(6%); }
+}
+.animate-drift { animation: drift var(--dur, 90s) ease-in-out infinite alternate; }
+
+/* Fireflies: warm copper motes rising off the ground */
+@keyframes mote {
+  0%   { transform: translate(0, 0); opacity: 0; }
+  15%  { opacity: 0.85; }
+  85%  { opacity: 0.85; }
+  100% { transform: translate(var(--dx, 20px), -140px); opacity: 0; }
+}
+.animate-mote { animation: mote var(--dur, 14s) ease-in-out var(--delay, 0s) infinite; }
+
+/* ── Transmutation circle ─────────────────────────────────────────────────── */
+@keyframes sigil-spin { to { transform: rotate(360deg); } }
+.sigil-spin     { transform-origin: 200px 200px; animation: sigil-spin 120s linear infinite; }
+.sigil-spin-rev { transform-origin: 200px 200px; animation: sigil-spin 160s linear infinite reverse; }
+
+@keyframes sigil-breathe {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+.animate-sigil-breathe { animation: sigil-breathe 3.2s ease-in-out infinite; }
+
+/* "Cast": a ring of light expanding out of the portrait */
+@keyframes cast-pulse {
+  0%   { transform: scale(1);   opacity: 0.95; stroke-width: 3; }
+  100% { transform: scale(1.7); opacity: 0;    stroke-width: 0.5; }
+}
+.sigil-cast   { transform-origin: 200px 200px; animation: cast-pulse 1.1s ease-out both; }
+.sigil-cast-2 { animation-delay: 0.18s; }
+
+/* Crystal shards thrown out when the Armiger is called */
+@keyframes shard-burst {
+  0%   { transform: translate(0, 0) scale(1);   opacity: 0; }
+  15%  {                                         opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
+}
+.sigil-shard { animation: shard-burst 1.1s ease-out var(--delay, 0s) both; }
+
+@keyframes cast-flash {
+  0%   { opacity: 0; }
+  30%  { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+.animate-cast-flash { animation: cast-flash 1.1s ease-out forwards; }
+
+/* ── Sigil corners: click ripple ──────────────────────────────────────────── */
+@keyframes ripple {
+  from { transform: translate(-50%, -50%) scale(0.2); opacity: 0.8; }
+  to   { transform: translate(-50%, -50%) scale(14);  opacity: 0; }
+}
+.animate-ripple { animation: ripple 0.75s ease-out forwards; }
+
+/* ── Menu cursor (the sword) + light streak ───────────────────────────────── */
+@keyframes cursor-nudge {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(3px); }
+}
+.sword-cursor { animation: cursor-nudge 1.2s ease-in-out infinite; }
+
+.menu-streak {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--arcane) 30%, var(--glow) 60%, transparent);
+  box-shadow: 0 0 8px var(--arcane);
 }
 
-.animate-glitch {
-  animation: glitch 0.2s infinite;
+/* ── Glow helpers ─────────────────────────────────────────────────────────── */
+@utility glow-text {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--glow) 60%, transparent);
 }
 
-.animate-glitch-slow {
-  animation: glitch 1.4s infinite;
+.card-glow {
+  background: radial-gradient(
+    ellipse at 50% -20%,
+    color-mix(in srgb, var(--glow) 20%, transparent),
+    transparent 70%
+  );
 }
 
-.hover-glitch:hover {
-  animation: glitch 0.1s infinite, glitch-skew 0.1s infinite;
-  text-shadow: 2px 0 var(--glitch-r), -2px 0 var(--glitch-c);
+.icon-glow {
+  transition: filter 0.25s ease, transform 0.25s ease;
+}
+.icon-glow:hover {
+  filter: drop-shadow(0 0 6px var(--glow));
+  transform: translateY(-1px);
 }
 
-/* CRT Flicker Effect */
-@keyframes flicker {
-  0% { opacity: 0.97; }
-  5% { opacity: 0.95; }
-  10% { opacity: 0.9; }
-  15% { opacity: 0.95; }
-  20% { opacity: 0.98; }
-  25% { opacity: 0.95; }
-  30% { opacity: 0.9; }
-  100% { opacity: 1; }
+/* ── Sealed card + experience rows ────────────────────────────────────────── */
+@keyframes arcane-border {
+  0%, 100% {
+    border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    border-color: color-mix(in srgb, var(--glow) 60%, transparent);
+    box-shadow: 0 0 18px -4px color-mix(in srgb, var(--glow) 45%, transparent);
+  }
 }
+.animate-arcane-border { animation: arcane-border 4.5s ease-in-out infinite; }
 
-.crt-flicker {
-  animation: flicker 0.15s infinite;
-}
-
-/* Glitch text-shadow — used as group-hover:glitch-text via @utility */
-@utility glitch-text {
-  text-shadow: 2px 0 var(--glitch-r), -2px 0 var(--glitch-c);
-}
-
-/* ── GlitchBorder: hover pulsate ──────────────────────────────────────────── */
-@keyframes border-flicker {
-  0%, 100% { opacity: 1; }
-  20%      { opacity: 0.12; }
-  40%      { opacity: 0.9; }
-  55%      { opacity: 0.04; }
-  70%      { opacity: 0.85; }
-  85%      { opacity: 0.3; }
-}
-
-.animate-border-flicker {
-  animation: border-flicker 0.7s ease-in-out infinite;
-}
-
-/* ── GlitchBorder: click spin + blink ─────────────────────────────────────── */
-@keyframes corner-spin {
-  0%   { transform: rotate(0deg);   opacity: 1;    }
-  12%  {                             opacity: 0.04; }
-  25%  { transform: rotate(90deg);  opacity: 0.9;  }
-  37%  {                             opacity: 0.04; }
-  50%  { transform: rotate(180deg); opacity: 1;    }
-  62%  {                             opacity: 0.04; }
-  75%  { transform: rotate(270deg); opacity: 0.9;  }
-  87%  {                             opacity: 0.04; }
-  100% { transform: rotate(360deg); opacity: 1;    }
-}
-
-.animate-corner-spin {
-  animation: corner-spin 0.6s ease-out forwards;
-}
-
-/* ── VictusCard ────────────────────────────────────────────────────────────── */
-@keyframes scan-line {
-  0%   { top: -2px; opacity: 0;   }
-  5%   {            opacity: 0.6; }
-  95%  {            opacity: 0.2; }
-  100% { top: 100%; opacity: 0;   }
-}
-.animate-scan-line { animation: scan-line 3.5s linear infinite; }
-
-@keyframes victus-border {
-  0%,  100% { border-color: rgba(255,255,255,0.25); }
-  18%        { border-color: rgba(57,255,20,0.55);   }
-  19%        { border-color: rgba(255,255,255,0.10); }
-  20%        { border-color: rgba(255,255,255,0.25); }
-  48%        { border-color: rgba(0,51,255,0.45);    }
-  50%        { border-color: rgba(255,255,255,0.05); }
-  51%        { border-color: rgba(255,255,255,0.25); }
-  76%        { border-color: rgba(255,255,255,0.05); }
-  77%        { border-color: rgba(255,255,255,0.25); }
-}
-.animate-victus-border { animation: victus-border 5s ease-in-out infinite; }
-
-/* ── Contact social icons ─────────────────────────────────────────────────── */
-@keyframes icon-idle-pulse {
-  0%, 100% { opacity: 0.05; }
-  50%       { opacity: 1; }
-}
-.animate-icon-idle        { animation: icon-idle-pulse 4s ease-in-out infinite; }
-.animate-border-flicker-slow { animation: border-flicker 1.5s ease-in-out infinite; }
-
-/* ── Experience hover ──────────────────────────────────────────────────────── */
 @keyframes exp-border-pulse {
-  0%,  100% { border-left-color: rgba(0, 51, 255, 0.80); }
-  15%        { border-left-color: rgba(0, 51, 255, 0.15); }
-  30%        { border-left-color: rgba(57, 255, 20, 0.95); }
-  50%        { border-left-color: rgba(0, 51, 255, 0.55); }
-  70%        { border-left-color: rgba(0, 51, 255, 0.10); }
-  85%        { border-left-color: rgba(0, 51, 255, 0.80); }
+  0%, 100% { border-left-color: color-mix(in srgb, var(--glow) 85%, transparent); }
+  50%      { border-left-color: color-mix(in srgb, var(--glow) 30%, transparent); }
+}
+.exp-active { animation: exp-border-pulse 2.4s ease-in-out infinite; }
+.exp-dimmed { border-left-color: color-mix(in srgb, var(--foreground) 8%, transparent); }
+
+/* ── Menu window (FFXV-style glass panel) ─────────────────────────────────── */
+.ff-window {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--foreground) 35%, transparent);
+  border-radius: 4px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--arcane) 14%, transparent) 0%,
+    color-mix(in srgb, var(--background) 72%, transparent) 100%
+  );
+  backdrop-filter: blur(6px);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--background) 80%, transparent),
+    inset 0 0 24px color-mix(in srgb, var(--arcane) 9%, transparent),
+    0 10px 30px -14px rgb(0 0 0 / 0.55);
 }
 
-.exp-active {
-  animation: exp-border-pulse 2.2s ease-in-out infinite;
-}
-
-.exp-dimmed {
-  border-left-color: rgba(255, 255, 255, 0.05);
-}
-
-/* ── Icon hover glitch ────────────────────────────────────────────────────── */
-@keyframes icon-chroma {
-  0%, 100% { filter: none; transform: translate(0, 0); }
-  15%       { filter: drop-shadow(4px 0 0 rgba(57,255,20,0.9)) drop-shadow(-4px 0 0 rgba(0,51,255,0.9)); transform: translate(2px, -1px); }
-  30%       { filter: drop-shadow(-3px 0 0 rgba(57,255,20,0.8)) drop-shadow(3px 0 0 rgba(0,51,255,0.8)); transform: translate(-2px, 1px); }
-  50%       { filter: drop-shadow(5px 0 0 rgba(57,255,20,1)) drop-shadow(-5px 0 0 rgba(0,51,255,1)); transform: translate(3px, 0); }
-  65%       { filter: drop-shadow(-2px 0 0 rgba(57,255,20,0.7)) drop-shadow(2px 0 0 rgba(0,51,255,0.7)); transform: translate(-1px, -1px); }
-  80%       { filter: drop-shadow(3px 0 0 rgba(57,255,20,0.5)) drop-shadow(-3px 0 0 rgba(0,51,255,0.5)); transform: translate(1px, 0); }
-}
-
-.icon-glitch:hover {
-  animation: icon-chroma 0.35s steps(3, end) forwards;
-}
-
-/* ── Profile Photo Glitch ─────────────────────────────────────────────────── */
-@keyframes photo-jitter {
-  0%, 100% { transform: translate(0, 0) skewX(0deg); }
-  14%       { transform: translate(5px, -1px) skewX(-2deg); }
-  28%       { transform: translate(-4px, 1px) skewX(1.5deg); }
-  42%       { transform: translate(7px, 0) skewX(-1deg); }
-  56%       { transform: translate(-3px, -1px); }
-  70%       { transform: translate(3px, 0); }
-  85%       { transform: translate(-2px, 1px); }
-}
-
-@keyframes photo-chroma-r {
-  0%, 100% { transform: translateX(0); opacity: 0; }
-  15%       { transform: translateX(8px); opacity: 0.55; }
-  35%       { transform: translateX(-5px); opacity: 0.35; }
-  55%       { transform: translateX(11px); opacity: 0.65; }
-  75%       { transform: translateX(-3px); opacity: 0.25; }
-  90%       { transform: translateX(0); opacity: 0; }
-}
-
-@keyframes photo-chroma-c {
-  0%, 100% { transform: translateX(0); opacity: 0; }
-  15%       { transform: translateX(-8px); opacity: 0.55; }
-  35%       { transform: translateX(5px); opacity: 0.35; }
-  55%       { transform: translateX(-11px); opacity: 0.65; }
-  75%       { transform: translateX(3px); opacity: 0.25; }
-  90%       { transform: translateX(0); opacity: 0; }
-}
-
-.photo-glitching .photo-slice-wrap { animation: photo-jitter   0.45s steps(3, end) forwards; }
-.photo-glitching .chroma-r         { animation: photo-chroma-r 0.45s steps(3, end) forwards; }
-.photo-glitching .chroma-c         { animation: photo-chroma-c 0.45s steps(3, end) forwards; }
-
-/* ── FFXV Theme Animation Overrides ───────────────────────────────────────── */
-@keyframes icon-chroma-ffxv {
-  0%, 100% { filter: none; transform: translate(0, 0); }
-  15%       { filter: drop-shadow(4px 0 0 rgba(0,85,255,0.9)) drop-shadow(-4px 0 0 rgba(0,212,255,0.9)); transform: translate(2px, -1px); }
-  30%       { filter: drop-shadow(-3px 0 0 rgba(0,85,255,0.8)) drop-shadow(3px 0 0 rgba(0,180,255,0.8)); transform: translate(-2px, 1px); }
-  50%       { filter: drop-shadow(5px 0 0 rgba(0,85,255,1)) drop-shadow(-5px 0 0 rgba(0,212,255,1)); transform: translate(3px, 0); }
-  65%       { filter: drop-shadow(-2px 0 0 rgba(0,85,255,0.7)) drop-shadow(2px 0 0 rgba(0,212,255,0.7)); transform: translate(-1px, -1px); }
-  80%       { filter: drop-shadow(3px 0 0 rgba(0,85,255,0.5)) drop-shadow(-3px 0 0 rgba(0,180,255,0.5)); transform: translate(1px, 0); }
-}
-
-[data-theme="ffxv"] .icon-glitch:hover {
-  animation: icon-chroma-ffxv 0.35s steps(3, end) forwards;
-}
-
-@keyframes exp-border-pulse-ffxv {
-  0%,  100% { border-left-color: rgba(0, 212, 255, 0.80); }
-  15%        { border-left-color: rgba(0, 212, 255, 0.15); }
-  30%        { border-left-color: rgba(0, 180, 255, 0.95); }
-  50%        { border-left-color: rgba(0, 212, 255, 0.55); }
-  70%        { border-left-color: rgba(0, 212, 255, 0.10); }
-  85%        { border-left-color: rgba(0, 212, 255, 0.80); }
-}
-
-[data-theme="ffxv"] .exp-active {
-  animation: exp-border-pulse-ffxv 2.2s ease-in-out infinite;
-}
-
-@keyframes victus-border-ffxv {
-  0%,  100% { border-color: rgba(0,212,255,0.25); }
-  18%        { border-color: rgba(0,85,255,0.55);  }
-  19%        { border-color: rgba(0,212,255,0.10);  }
-  20%        { border-color: rgba(0,212,255,0.25);  }
-  48%        { border-color: rgba(0,180,255,0.45);  }
-  50%        { border-color: rgba(0,212,255,0.05);  }
-  51%        { border-color: rgba(0,212,255,0.25);  }
-  76%        { border-color: rgba(0,212,255,0.05);  }
-  77%        { border-color: rgba(0,212,255,0.25);  }
-}
-
-[data-theme="ffxv"] .animate-victus-border {
-  animation: victus-border-ffxv 5s ease-in-out infinite;
+/* Respect users who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Custom Scrollbar */
@@ -261,6 +216,6 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 55%, var(--background));
   border: 2px solid var(--background);
 }

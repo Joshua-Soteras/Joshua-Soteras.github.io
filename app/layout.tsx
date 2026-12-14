@@ -1,28 +1,36 @@
 import type { Metadata } from 'next';
-import { Fira_Code } from 'next/font/google';
+import { Fira_Code, Cinzel } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
+import NightSky from '@/components/NightSky';
 import './globals.css';
 
-// We initialize the Fira Code font from Google Fonts.
-// This is a "monospaced" font often used by developers.
+// Fira Code: monospaced body text and labels (the terminal side of the site).
 const firaCode = Fira_Code({
   subsets: ['latin'],
   variable: '--font-fira',
 });
 
+// Cinzel: engraved capitals for titles (the fantasy side).
+const cinzel = Cinzel({
+  subsets: ['latin'],
+  variable: '--font-display',
+});
+
 export const metadata: Metadata = {
   title: 'soteras.dev',
-  description: 'A glitchy, CRT-inspired software engineer portfolio.',
+  description: 'Joshua Soteras — computer vision and software engineer.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // suppressHydrationWarning is needed for next-themes to avoid mismatch errors
     <html lang="en" suppressHydrationWarning>
-      <body className={`${firaCode.variable} font-fira antialiased overflow-x-hidden`}>
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-          {/* This div acts as our CRT scanline overlay that covers the whole screen */}
-          <div className="pointer-events-none fixed inset-0 z-50 opacity-[0.03] mix-blend-overlay bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]" />
+      <body className={`${firaCode.variable} ${cinzel.variable} font-fira antialiased overflow-x-hidden`}>
+        {/* Night is the default; the nav toggles to a pale "dawn".
+            storageKey is deliberately not the default "theme": earlier designs saved
+            light/dark choices there, and those must not override night. */}
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey="soteras-theme">
+          <NightSky />
           {children}
         </ThemeProvider>
       </body>
