@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useId, useMemo, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import { MoonDisc } from './Moon';
+import { ArmigerDefs, ArmigerLayer } from './Armiger';
+import { loaderGeometry, useArmigerLoader, type Geometry } from '@/lib/armiger';
 
 const SESSION_KEY = 'soteras:booted';
 
@@ -15,10 +17,41 @@ const BOOT_LOGS = [
   '> ACCESS GRANTED.',
 ];
 
+// The boot screen is always night, whatever the page theme: pin the weapon colours it draws with.
+const NIGHT_VARS = {
+  '--glow': '#a8d0ff',
+  '--arcane': '#5f98ee',
+  '--blade-tip': '#ffffff',
+  '--background': '#060b14',
+} as CSSProperties;
+
+/** The dotted paths the blades ride, split in two like a card's: far half behind the title, near half in front. */
+function LoaderHalos({ g, side, on }: { g: Geometry; side: 'back' | 'front'; on: boolean }) {
+  const sweep = side === 'back' ? 1 : 0;
+  return (
+    <g style={{ opacity: on ? 0.4 : 0, transition: 'opacity 0.6s ease' }}>
+      {g.rings.map((ring, i) => (
+        <g
+          key={i}
+          transform={`translate(${g.cx} ${g.cy + (ring.dy ?? 0)}) rotate(${((g.tilt * 180) / Math.PI).toFixed(2)})`}
+          fill="none"
+          stroke="var(--glow)"
+          strokeWidth={i === 0 ? 1.4 : 1}
+          strokeDasharray="2 7"
+          strokeLinecap="round"
+        >
+          <path d={`M ${-ring.rx} 0 A ${ring.rx} ${ring.ry} 0 0 ${sweep} ${ring.rx} 0`} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /**
  * BootSequence Component
- * The intro: a title card under the moon, a brewing cup that fills as it loads, and a
- * scroll of log lines. Click or press any key to skip; it only plays once per session.
+ * The intro: the Royal Arms gather and circle the title as the load climbs, then plunge when it
+ * completes. A scroll of log lines runs beneath. Click or press any key to skip; it only plays
+ * once per session.
  *
  * The parent owns the lifecycle — it mounts this inside <AnimatePresence> and
  * unmounts it when onComplete fires, which plays the exit animation below.
@@ -70,11 +103,38 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
     };
   }, []);
 
-  // Finish once the bar is full AND every log has printed
+  // The ring: blades arrive as the load climbs, then plunge once it completes
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const stage = useRef<HTMLDivElement>(null);
+  const back = useRef<(SVGGElement | null)[]>([]);
+  const front = useRef<(SVGGElement | null)[]>([]);
+  const progressRef = useRef(0);
+  const launchedAt = useRef<number | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+
+  useEffect(() => {
+    progressRef.current = progress / 100;
+  }, [progress]);
+
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      setSize({ w: Math.round(entry.contentRect.width), h: Math.round(entry.contentRect.height) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const geometry = useMemo(() => loaderGeometry(size.w, size.h), [size]);
+  useArmigerLoader(size.w > 0, progressRef, launchedAt, back, front, geometry);
+
+  // Finish once the bar is full AND every log has printed: the blades plunge, then we go
   const ready = progress >= 100 && logs.length === BOOT_LOGS.length;
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(finish, 700);
+    launchedAt.current = performance.now();
+    const t = setTimeout(finish, 750);
     return () => clearTimeout(t);
   }, [ready, finish]);
 
@@ -88,33 +148,34 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
     };
   }, [finish]);
 
-  // Steam wobbles as the bar fills; the cup fills from the bottom up
-  const steamFrame = Math.floor(progress / 6) % 2 === 0;
-  const steam = steamFrame ? ['   ( (  ', '    ) ) '] : ['    ) ) ', '   ( (  '];
-  const fill = (threshold: number) => (progress >= threshold ? '▒▒▒▒▒▒▒' : '       ');
-  const cup = [
-    ...steam,
-    ' .-------. ',
-    ` |${fill(70)}|]`,
-    ` |${fill(40)}| `,
-    ` |${fill(10)}| `,
-    "  '-----'  ",
-  ];
+  const viewBox = `0 0 ${size.w || 1} ${size.h || 1}`;
+  const haloOn = progress > 0 && !ready;
 
   return (
     <motion.div
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.1 }}
+      style={NIGHT_VARS}
       className="fixed inset-0 z-[100] overflow-hidden bg-[radial-gradient(ellipse_at_80%_0%,#14284a_0%,#060b14_62%)] text-[#dce6ee] flex flex-col items-center justify-center p-4 font-mono cursor-pointer"
     >
       <MoonDisc always className="absolute -top-20 -right-12 w-[240px] h-[240px] md:w-[300px] md:h-[300px]" />
 
-      <div className="relative w-full max-w-md space-y-8">
-        {/* Title card */}
-        <div className="space-y-3">
-          <h1 className="font-display text-3xl font-bold tracking-[0.35em]">SOTERAS</h1>
-          <div className="h-px w-full bg-gradient-to-r from-[#dce6ee]/80 via-[#7fb2ff]/50 to-transparent" />
-          <p className="text-[10px] tracking-[0.4em] text-[#dce6ee]/50">PORTFOLIO · MMXXVI</p>
+      <div className="relative w-full max-w-md space-y-5">
+        {/* Title card, ringed by the Royal Arms: the far half of the orbit passes behind the
+            title, the near half in front of it */}
+        <div ref={stage} className="relative h-[200px] flex items-center justify-center">
+          <ArmigerDefs uid={uid} />
+          <ArmigerLayer uid={uid} layer={back} viewBox={viewBox}>
+            {size.w > 0 && <LoaderHalos g={geometry} side="back" on={haloOn} />}
+          </ArmigerLayer>
+          <div className="relative text-center space-y-3">
+            <h1 className="font-display text-3xl font-bold tracking-[0.35em] pl-[0.35em]">SOTERAS</h1>
+            <div className="h-px w-full bg-gradient-to-r from-transparent via-[#7fb2ff]/60 to-transparent" />
+            <p className="text-[10px] tracking-[0.4em] text-[#dce6ee]/50">PORTFOLIO · MMXXVI</p>
+          </div>
+          <ArmigerLayer uid={uid} layer={front} viewBox={viewBox}>
+            {size.w > 0 && <LoaderHalos g={geometry} side="front" on={haloOn} />}
+          </ArmigerLayer>
         </div>
 
         {/* Load bar */}
@@ -128,28 +189,23 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
             />
           </div>
           <div className="flex justify-between text-xs opacity-70">
-            <span>BREWING: {Math.round(progress)}%</span>
+            <span>SUMMONING: {Math.round(progress)}%</span>
             <span>STATUS: {progress < 100 ? 'LOADING' : 'READY'}</span>
           </div>
         </div>
 
-        {/* Cup + logs */}
-        <div className="flex gap-6 items-start">
-          <pre aria-hidden="true" className="text-[#d08a43] text-xs leading-tight select-none shrink-0">
-            {cup.join('\n')}
-          </pre>
-          <div className="h-40 overflow-hidden text-sm space-y-1 min-w-0">
-            {logs.map((log, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                className={log.includes('GRANTED') ? 'text-[#a8d0ff] font-bold' : ''}
-              >
-                {log}
-              </motion.div>
-            ))}
-          </div>
+        {/* Logs */}
+        <div className="h-[7.5rem] overflow-hidden text-sm space-y-1">
+          {logs.map((log, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              className={log.includes('GRANTED') ? 'text-[#a8d0ff] font-bold' : ''}
+            >
+              {log}
+            </motion.div>
+          ))}
         </div>
 
         <p className="text-[10px] tracking-[0.3em] opacity-40 text-center">
