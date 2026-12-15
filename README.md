@@ -22,7 +22,7 @@ The custom domain is set in `CNAME`.
 
 - `app/` — root layout (fonts, theme, night sky), the single page, global styles/animations
 - `components/` — `Portfolio` (about / projects / experience), `Skills` (the "Ascension Grid" constellations), `BootSequence`, `Navigation`, `Contact` (the campfire and the contact constellation)
-- Magic effects: `TransmutationCircle` (the rotating rune circle, which also summons the orbiting Royal Arms around the portrait), `NightSky` (stars, moon, clouds, fireflies), `SigilBorder` (corner sigils + click ripple), `Incantation` (text that resolves out of runes), `SwordCursor` (the sword-shaped menu pointer), `Armiger` (the Royal Arms layers + the click burst around project cards), `ArmigerUnleashed` (the full-screen version), `Moon` (shows the real moon phase; click it to wish on a star), `ShootingStars`, `DialogueBox` (the About text, typed out like an RPG dialogue window), `WarpOverlay` (the light-streak jump between sections)
+- Magic effects: `TransmutationCircle` (the rotating rune circle, which also summons the orbiting Royal Arms around the portrait), `NightSky` (stars, moon, clouds), `SigilBorder` (corner sigils + click ripple), `Incantation` (text that resolves out of runes), `SwordCursor` (the sword-shaped menu pointer), `Armiger` (the Royal Arms layers + the click burst around project cards), `ArmigerUnleashed` (the full-screen version), `Moon` (shows the real moon phase; click it to wish on a star), `ShootingStars`, `DialogueBox` (the About text, typed out like an RPG dialogue window), `WarpOverlay` (the light-streak jump between sections)
 - `lib/runes.ts` — rune alphabet + the text-resolve helper
 - `lib/armiger.ts` — the Armiger animation: spectral blades orbit a target (the portrait, a project card on click, or the whole screen when unleashed), then launch outward (skipped for `prefers-reduced-motion`)
 - `lib/data.ts` — project and experience content, plus the contact links; `lib/skills.ts` — the skill constellations (the "used in" lists are matched against `data.ts`, never hand-written)
@@ -34,4 +34,4 @@ Project and experience content, and the contact links, live in `lib/data.ts`.
 
 **Sound** is off by default and remembered in `localStorage`; switch it on from the nav (or from beside the campfire, on phones). Everything respects `prefers-reduced-motion`.
 
-Easter eggs: the Konami code (↑ ↑ ↓ ↓ ← → ← → B A) unleashes the Armiger across the whole screen, and the Ebony mug by the campfire takes a sip when clicked.
+Easter eggs: the Konami code (↑ ↑ ↓ ↓ ← → ← → B A) unleashes the Armiger across the whole screen, and the Kona mug by the campfire takes a sip when clicked.

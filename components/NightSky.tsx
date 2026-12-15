@@ -23,12 +23,14 @@ const STARS = Array.from({ length: 80 }, () => {
     delay: rand() * 6,
   };
 });
-const MOTES = Array.from({ length: 14 }, () => ({
+// Very faint extra stars: tiny, pale, no glow, slow. They add depth to the sky without pulling the eye
+// off the portrait and photos (they replaced the old drifting orange fireflies).
+const DIM_STARS = Array.from({ length: 26 }, () => ({
   x: rand() * 100,
-  y: 55 + rand() * 45,
-  dur: 12 + rand() * 10,
-  delay: rand() * 14,
-  dx: (rand() - 0.5) * 80,
+  y: rand() * 100,
+  size: rand() < 0.25 ? 1.5 : 1,
+  dur: 5 + rand() * 6,
+  delay: rand() * 9,
 }));
 const CLOUDS = [
   { top: '6%', left: '-10%', width: '70%', height: '22%', dur: 90 },
@@ -39,8 +41,9 @@ const CLOUDS = [
 const vars = (v: Record<string, string>) => v as CSSProperties;
 
 /**
- * The page background: a night sky with twinkling stars, drifting cloud banks and
- * rising fireflies. Fixed behind everything. At dawn the stars fade and the clouds go white.
+ * The page background: a night sky with twinkling stars (some bright, some barely there), drifting
+ * cloud banks and the occasional shooting star. Fixed behind everything. At dawn the stars fade
+ * and the clouds go white.
  */
 export default function NightSky() {
   return (
@@ -55,6 +58,19 @@ export default function NightSky() {
           <span
             key={i}
             className="absolute rounded-full bg-[#dfeaff] animate-twinkle"
+            style={{
+              left: `${s.x.toFixed(2)}%`,
+              top: `${s.y.toFixed(2)}%`,
+              width: s.size,
+              height: s.size,
+              ...vars({ '--dur': `${s.dur.toFixed(2)}s`, '--delay': `${s.delay.toFixed(2)}s` }),
+            }}
+          />
+        ))}
+        {DIM_STARS.map((s, i) => (
+          <span
+            key={`dim-${i}`}
+            className="absolute rounded-full bg-[#dfeaff] animate-twinkle-dim"
             style={{
               left: `${s.x.toFixed(2)}%`,
               top: `${s.y.toFixed(2)}%`,
@@ -81,24 +97,6 @@ export default function NightSky() {
           }}
         />
       ))}
-
-      <div className="absolute inset-0 transition-opacity duration-700" style={{ opacity: 'var(--night)' }}>
-        {MOTES.map((m, i) => (
-          <span
-            key={i}
-            className="absolute w-[3px] h-[3px] rounded-full bg-accent animate-mote shadow-[0_0_8px_2px_var(--accent)]"
-            style={{
-              left: `${m.x.toFixed(2)}%`,
-              top: `${m.y.toFixed(2)}%`,
-              ...vars({
-                '--dur': `${m.dur.toFixed(2)}s`,
-                '--delay': `${m.delay.toFixed(2)}s`,
-                '--dx': `${m.dx.toFixed(0)}px`,
-              }),
-            }}
-          />
-        ))}
-      </div>
 
       <ShootingStars />
 

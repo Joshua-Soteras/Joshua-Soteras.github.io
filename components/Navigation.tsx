@@ -1,8 +1,9 @@
 'use client';
 
 import { useTheme } from 'next-themes';
-import { Gem, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import { Moon, Sun, Volume2, VolumeX } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
+import CrossedArms from './CrossedArms';
 import SwordCursor from './SwordCursor';
 import { play, setSound, useSoundOn } from '@/lib/sfx';
 import { warpTo } from '@/lib/warp';
@@ -41,7 +42,7 @@ export default function Navigation() {
       <div className="max-w-7xl mx-auto px-3 min-[360px]:px-4 h-16 flex items-center justify-between">
         {/* Logo / Brand */}
         <div className="flex items-center gap-2 font-display font-bold tracking-[0.2em]">
-          <Gem className="w-5 h-5 text-glow" />
+          <CrossedArms className="w-6 h-6 text-glow" />
           <span className="hidden lg:inline">SOTERAS</span>
         </div>
 

@@ -23,7 +23,7 @@
    DAWN   pale ivory + navy ink                (:root)
    --arcane / --glow  the blue of sigils, menu streaks and spell light
    --accent           copper: the crest edge, and the colour of good coffee
-   --night            1 at night, 0 at dawn — fades stars, moon and fireflies
+   --night            1 at night, 0 at dawn — fades stars and moon
 ─────────────────────────────────────────────────────────────────────────────── */
 :root {
   --background: #eef0ee;
@@ -75,14 +75,13 @@ body {
 }
 .animate-drift { animation: drift var(--dur, 90s) ease-in-out infinite alternate; }
 
-/* Fireflies: warm copper motes rising off the ground */
-@keyframes mote {
-  0%   { transform: translate(0, 0); opacity: 0; }
-  15%  { opacity: 0.85; }
-  85%  { opacity: 0.85; }
-  100% { transform: translate(var(--dx, 20px), -140px); opacity: 0; }
+/* Faint background stars: far dimmer than .animate-twinkle, so they never compete with the content.
+   The base opacity is also what they rest at when reduced motion switches the animation off. */
+@keyframes twinkle-dim {
+  0%, 100% { opacity: 0.05; }
+  50%      { opacity: 0.32; }
 }
-.animate-mote { animation: mote var(--dur, 14s) ease-in-out var(--delay, 0s) infinite; }
+.animate-twinkle-dim { opacity: 0.18; animation: twinkle-dim var(--dur, 7s) ease-in-out var(--delay, 0s) infinite; }
 
 /* ── Transmutation circle ─────────────────────────────────────────────────── */
 @keyframes sigil-spin { to { transform: rotate(360deg); } }
@@ -248,7 +247,7 @@ body {
 }
 .dialogue-arrow { animation: dialogue-arrow 1s ease-in-out infinite; }
 
-/* ── The haven (campfire + Ebony) ─────────────────────────────────────────── */
+/* ── The haven (campfire + Kona) ─────────────────────────────────────────── */
 @keyframes flame-flicker {
   0%, 100% { transform: scale(1, 1)       skewX(0deg); }
   25%      { transform: scale(0.96, 1.05) skewX(2deg); }
@@ -370,7 +369,38 @@ body {
 }
 .unleash-banner { animation: unleash-banner 3.2s ease-out 0.25s both; }
 
+/* ── Skills constellations: the lines between stars ─────────────────────────────
+   Visible by default (full-length dash, no offset). Only once the card has scrolled into view does
+   `.constellation-seen` replay them as a draw-in, so if that never runs the lines are still there. */
+.sky-line {
+  stroke: var(--glow);
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: 0;
+}
+.constellation-seen .sky-line {
+  animation: sky-line-draw 0.9s ease-out both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes sky-line-draw {
+  from { stroke-dashoffset: var(--len); }
+}
+
+/* ── Contact sky: the lines of both constellations ───────────────────────────────
+   These lines use percentage coordinates, so their length isn't known in px; `pathLength="1"` makes a
+   dash of 1 the whole line. The lines are solid by default and the dash only exists while the draw-in
+   runs (`backwards`, not `both`), so if the animation never runs the lines are simply there. */
+.contact-seen .contact-line {
+  animation: contact-line-draw 1s ease-out backwards;
+  animation-delay: var(--d, 0s);
+}
+@keyframes contact-line-draw {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to   { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .constellation-seen .sky-line { animation: none; }
+  .contact-seen .contact-line { animation: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

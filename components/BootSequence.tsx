@@ -8,7 +8,7 @@ const SESSION_KEY = 'soteras:booted';
 
 const BOOT_LOGS = [
   '> LIGHTING THE HEARTH...',
-  '> GRINDING EBONY BEANS...',
+  '> GRINDING KONA BEANS...',
   '> SUMMONING THE CRYSTAL...',
   '> DRAWING THE CIRCLE...',
   '> OPENING THE ROYAL ARCHIVES...',

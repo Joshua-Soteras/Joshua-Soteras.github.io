@@ -20,7 +20,7 @@ import { PROJECTS as projects, EXPERIENCES as experiences, type Experience } fro
 // ─── Incantation timing ──────────────────────────────────────────────────────
 const PHRASES = [
   { l1: 'JOSHUA JOAL', l2: 'SOTERAS'      },
-  { l1: 'KING OF',     l2: 'ADAPTABILITY' },
+  { l1: 'ADAPTABILITY', l2: 'AND LEADERSHIP' },
 ] as const;
 
 const HOLD_MS        = 3500; // time each phrase is visible
@@ -115,7 +115,7 @@ function AnimatedName() {
   }, []);
 
   return (
-    <h1 className="font-display text-[clamp(1.5rem,8.4vw,1.875rem)] sm:text-5xl md:text-4xl lg:text-5xl xl:text-6xl font-bold tracking-[0.06em] overflow-hidden whitespace-nowrap leading-[1.1]">
+    <h1 className="font-display text-[clamp(1.5rem,8.4vw,1.875rem)] sm:text-5xl md:text-4xl lg:text-5xl xl:text-[3.5rem] font-bold tracking-[0.06em] overflow-hidden whitespace-nowrap leading-[1.1]">
       {l1 || ' '}
       <br />
       {l2 || ' '}
@@ -412,7 +412,11 @@ function VictusCard({ index }: { index: number }) {
 // ─── Experience ───────────────────────────────────────────────────────────────
 function CompanyLogo({ exp }: { exp: Experience }) {
   return (
-    <div className="w-9 h-9 shrink-0 overflow-hidden border border-foreground/20 bg-foreground/5 flex items-center justify-center">
+    <div
+      className={`w-9 h-9 shrink-0 overflow-hidden border border-foreground/20 flex items-center justify-center ${
+        exp.logo && exp.logoBackdrop === 'light' ? 'bg-white' : 'bg-foreground/5'
+      }`}
+    >
       {exp.logo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -457,8 +461,9 @@ function ExpImages({ exp }: { exp: Experience }) {
       <div className="space-y-3">
         {exp.images.map((src) => (
           <div key={src} className="border border-foreground/20 p-1">
+            {/* max-h keeps a tall portrait photo from pushing the sticky panel off-screen; landscape photos are unaffected */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt="" className="w-full h-auto grayscale hover:grayscale-0 transition-[filter]" />
+            <img src={src} alt="" className="w-full h-auto max-h-64 object-cover object-[50%_70%] grayscale hover:grayscale-0 transition-[filter]" />
           </div>
         ))}
       </div>
@@ -490,7 +495,7 @@ function ExperiencePanel({ exp }: { exp: Experience }) {
           <h4 className="text-base font-bold tracking-tight truncate">{title}</h4>
         </div>
       </div>
-      <p className="text-sm text-foreground/70 leading-relaxed">{exp.summary}</p>
+      <p className="text-sm text-foreground/85 leading-relaxed">{exp.summary}</p>
       <ExpDetails exp={exp} />
       <ExpImages exp={exp} />
     </motion.div>
@@ -538,14 +543,15 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }
         </div>
         <span className="text-xs font-mono bg-foreground/5 px-2 py-1 self-start sm:self-auto">{exp.period}</span>
       </div>
-      <p className="text-sm font-bold text-foreground/60 mb-4">
+      {/* The hovered role reads at full strength; the rest sit a little softer (but still readable: no hover on phones). */}
+      <p className={`text-sm font-bold mb-4 transition-colors duration-300 ${isActive ? 'text-foreground/90' : 'text-foreground/70'}`}>
         {roleText}
-        <span className="font-normal text-foreground/40"> · {exp.location}</span>
+        <span className={`font-normal transition-colors duration-300 ${isActive ? 'text-foreground/70' : 'text-foreground/50'}`}> · {exp.location}</span>
       </p>
       <ul className="space-y-2">
         {exp.bullets.map((b, j) => (
-          <li key={j} className="flex gap-3 text-sm text-foreground/70 leading-relaxed">
-            <span className="text-foreground/30 select-none mt-0.5 shrink-0">▸</span>
+          <li key={j} className={`flex gap-3 text-sm leading-relaxed transition-colors duration-300 ${isActive ? 'text-foreground' : 'text-foreground/80'}`}>
+            <span className={`select-none mt-0.5 shrink-0 transition-colors duration-300 ${isActive ? 'text-glow' : 'text-foreground/35'}`}>▸</span>
             <span>{b}</span>
           </li>
         ))}
@@ -602,7 +608,7 @@ export default function Portfolio() {
           <div className="space-y-3">
             {/* Static label — about section is the landing view, no scroll trigger needed */}
             <h2 className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
-              {"// Computer Vision / Software Engineer"}
+              {"// Computer Vision / AI Software Engineer"}
             </h2>
             <AnimatedName />
             <div aria-hidden="true" className="h-px w-full max-w-md bg-gradient-to-r from-foreground/70 via-glow/50 to-transparent" />
@@ -610,17 +616,17 @@ export default function Portfolio() {
 
           <DialogueBox speaker="JOSHUA" blocks={ABOUT_BLOCKS} className="max-w-lg" />
 
-          <div className="flex gap-4 items-center">
+          <div className="flex flex-wrap gap-y-3 gap-x-2 sm:gap-x-4 items-center">
             <SigilBorder>
               <a
                 href="/assets/docs/resume.pdf"
                 download="Joshua_Soteras_Resume.pdf"
-                className="px-6 py-3 bg-foreground text-background font-bold text-sm tracking-widest hover:scale-105 transition-transform active:scale-95 inline-block"
+                className="px-4 py-2.5 text-xs tracking-[0.15em] whitespace-nowrap sm:px-6 sm:py-3 sm:text-sm sm:tracking-widest bg-foreground text-background font-bold hover:scale-105 transition-transform active:scale-95 inline-block"
               >
                 DOWNLOAD RESUME
               </a>
             </SigilBorder>
-            <div className="flex items-center gap-6 px-4">
+            <div className="flex items-center gap-4 px-2 sm:gap-6 sm:px-4">
               <SigilBorder size="sm">
                 <a href="https://github.com/Joshua-Soteras" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="block p-1">
                   <GitHubIcon className="w-5 h-5 icon-glow" />

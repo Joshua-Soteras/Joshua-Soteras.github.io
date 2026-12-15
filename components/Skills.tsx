@@ -20,6 +20,8 @@ const labelPos = (s: Skill) => {
 
 function ConstellationCard({ c, index }: { c: Constellation; index: number }) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  // Set once the card has scrolled into view; this is what starts the lines drawing themselves in.
+  const [seen, setSeen] = useState(false);
   const byId = Object.fromEntries(c.skills.map((s) => [s.id, s]));
   const active = activeId ? byId[activeId] : null;
   const uses = active ? usedIn(active) : [];
@@ -34,8 +36,9 @@ function ConstellationCard({ c, index }: { c: Constellation; index: number }) {
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
+      onViewportEnter={() => setSeen(true)}
       transition={{ delay: index * 0.1 }}
-      className="ff-window p-4 sm:p-5 flex flex-col min-w-0"
+      className={`ff-window p-4 sm:p-5 flex flex-col min-w-0${seen ? ' constellation-seen' : ''}`}
     >
       <div className="mb-1">
         <div className="text-[9px] font-mono tracking-[0.35em] text-glow/80">✦ {c.kicker}</div>
@@ -49,27 +52,32 @@ function ConstellationCard({ c, index }: { c: Constellation; index: number }) {
         aria-label={`${c.title} constellation`}
         onClick={() => setActiveId(null)} // tapping empty sky clears the selection (touch)
       >
-        {/* the lines of the constellation draw themselves in */}
+        {/* The lines of the constellation. They are plain, fully drawn lines by default; once the card is
+            on screen a CSS animation (see `.sky-line` in globals.css) redraws them from star to star.
+            Nothing here depends on a per-line scroll observer or on SVG `pathLength`, so a browser that
+            lacks either still shows every connection. */}
         {c.edges.map(([a, b], i) => {
           const A = byId[a];
           const B = byId[b];
           const lit = activeId === a || activeId === b;
+          const len = Math.ceil(Math.hypot(B.x - A.x, B.y - A.y)) + 1;
           return (
-            <motion.line
+            <line
               key={`${a}-${b}`}
+              className="sky-line"
               x1={A.x}
               y1={A.y}
               x2={B.x}
               y2={B.y}
-              stroke="var(--glow)"
               strokeWidth={lit ? 1.8 : 1}
               strokeOpacity={lit ? 0.95 : 0.28}
               strokeLinecap="round"
-              initial={{ pathLength: 0 }}
-              whileInView={{ pathLength: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.9, delay: 0.3 + index * 0.1 + i * 0.08 }}
-              style={{ filter: lit ? 'drop-shadow(0 0 3px var(--glow))' : undefined, transition: 'stroke-opacity .25s, stroke-width .25s' }}
+              style={{
+                ['--len' as string]: len,
+                ['--d' as string]: `${0.3 + index * 0.1 + i * 0.08}s`,
+                filter: lit ? 'drop-shadow(0 0 3px var(--glow))' : undefined,
+                transition: 'stroke-opacity .25s, stroke-width .25s',
+              }}
             />
           );
         })}

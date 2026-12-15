@@ -2,7 +2,7 @@
 
 import { useState, type ComponentType, type SVGProps } from 'react';
 import { motion } from 'motion/react';
-import { FileText, Linkedin, Mail, Volume2, VolumeX } from 'lucide-react';
+import { Binary, BookOpen, FileText, Linkedin, Mail, Volume2, VolumeX } from 'lucide-react';
 import GitHubIcon from './GitHubIcon';
 import { CONTACT_LINKS } from '@/lib/data';
 import { play, setSound, useSoundOn } from '@/lib/sfx';
@@ -13,10 +13,17 @@ import { play, setSound, useSoundOn } from '@/lib/sfx';
  *
  * Positions are percentages of the scene, so the whole thing scales from phone to desktop.
  * Labels sit ABOVE their star because the rays of firelight arrive from below.
+ *
+ * Two layers:
+ *   1  the sky constellation (email, GitHub, LinkedIn, resume), in the cool starlight blue;
+ *   2  the guides I've written, a small arch of stars hung just above the flames, in the fire's amber.
  */
 
+type Layer = 1 | 2;
+
 type Star = {
-  id: 'email' | 'github' | 'linkedin' | 'resume';
+  id: 'email' | 'github' | 'linkedin' | 'resume' | 'studentguide' | 'dsa';
+  layer: Layer;
   label: string;
   hint: string;
   href: string;
@@ -28,31 +35,45 @@ type Star = {
 };
 
 const STARS: Star[] = [
-  { id: 'email', label: 'EMAIL', hint: 'Send a moogle', href: CONTACT_LINKS.email, x: 50, y: 15, Icon: Mail },
-  { id: 'github', label: 'GITHUB', hint: 'Joshua-Soteras', href: CONTACT_LINKS.github, x: 16, y: 35, Icon: GitHubIcon, external: true },
-  { id: 'linkedin', label: 'LINKEDIN', hint: 'joshua-soteras', href: CONTACT_LINKS.linkedin, x: 84, y: 33, Icon: Linkedin, external: true },
-  { id: 'resume', label: 'RESUME', hint: 'Download the scroll', href: CONTACT_LINKS.resume, x: 26, y: 62, Icon: FileText, download: 'Joshua_Soteras_Resume.pdf' },
+  // layer 1: the sky
+  { id: 'email', layer: 1, label: 'EMAIL', hint: 'Send a moogle', href: CONTACT_LINKS.email, x: 50, y: 15, Icon: Mail },
+  { id: 'github', layer: 1, label: 'GITHUB', hint: 'Joshua-Soteras', href: CONTACT_LINKS.github, x: 16, y: 35, Icon: GitHubIcon, external: true },
+  { id: 'linkedin', layer: 1, label: 'LINKEDIN', hint: 'joshua-soteras', href: CONTACT_LINKS.linkedin, x: 84, y: 33, Icon: Linkedin, external: true },
+  { id: 'resume', layer: 1, label: 'RESUME', hint: 'Download the scroll', href: CONTACT_LINKS.resume, x: 26, y: 62, Icon: FileText, download: 'Joshua_Soteras_Resume.pdf' },
+  // layer 2: the guides, by the fire
+  { id: 'studentguide', layer: 2, label: 'STUDENT GUIDE', hint: 'A field guide for CS students', href: CONTACT_LINKS.studentGuide, x: 30, y: 80, Icon: BookOpen, external: true },
+  { id: 'dsa', layer: 2, label: 'DSA VISUALIZERS', hint: 'Algorithms you can watch', href: CONTACT_LINKS.dsaVisualizers, x: 74, y: 75, Icon: Binary, external: true },
+  // (the two sit at different heights so their labels never run into each other on a phone)
 ];
 
-// Dim stars that complete the constellation's shape (not links).
-const FILLER = [
-  { id: 'f1', x: 74, y: 60 },
-  { id: 'f2', x: 5, y: 54 },
-  { id: 'f3', x: 95, y: 47 },
-  { id: 'f4', x: 33, y: 9 },
+// Dim stars that complete each constellation's shape (not links).
+const FILLER: { id: string; layer: Layer; x: number; y: number }[] = [
+  { id: 'f1', layer: 1, x: 74, y: 60 },
+  { id: 'f2', layer: 1, x: 5, y: 54 },
+  { id: 'f3', layer: 1, x: 95, y: 47 },
+  { id: 'f4', layer: 1, x: 33, y: 9 },
+  // the arch over the fire
+  { id: 'g1', layer: 2, x: 12, y: 83 },
+  { id: 'g2', layer: 2, x: 50, y: 70 },
+  { id: 'g3', layer: 2, x: 88, y: 81 },
 ];
 
 const EDGES: [string, string][] = [
   ['github', 'email'], ['email', 'linkedin'], ['linkedin', 'f1'], ['f1', 'resume'], ['resume', 'github'],
   ['github', 'f2'], ['linkedin', 'f3'], ['email', 'f4'],
+  // layer 2
+  ['g1', 'studentguide'], ['studentguide', 'g2'], ['g2', 'dsa'], ['dsa', 'g3'],
 ];
+
+// Layer 1 is starlight blue; layer 2 borrows the fire's amber (the same copper the coffee uses).
+const TONE: Record<Layer, string> = { 1: 'var(--glow)', 2: 'var(--accent)' };
 
 // Where the firelight leaves the scene: the top of the flames.
 const FIRE = { x: 50, y: 85 };
 
 const pos = (id: string) => {
   const s = STARS.find((st) => st.id === id) ?? FILLER.find((f) => f.id === id)!;
-  return { x: s.x, y: s.y };
+  return { x: s.x, y: s.y, layer: s.layer };
 };
 
 // A four-point sparkle, centred on 0,0 (same shape the skills constellations use).
@@ -114,7 +135,7 @@ function Mug({ onSip }: { onSip: () => void }) {
     <button
       type="button"
       onClick={onSip}
-      aria-label="Take a sip of Ebony"
+      aria-label="Take a sip of Kona"
       className="rounded-md outline-none focus-visible:ring-1 focus-visible:ring-glow/60 transition-transform active:scale-95"
     >
       <svg viewBox="0 0 70 84" className="w-14 h-auto overflow-visible" aria-hidden="true">
@@ -138,7 +159,7 @@ function Mug({ onSip }: { onSip: () => void }) {
         <rect x="10" y="30" width="42" height="40" rx="6" fill="#222838" stroke="var(--glow)" strokeOpacity="0.5" strokeWidth="1.2" />
         <ellipse cx="31" cy="31" rx="21" ry="4" fill="#3b2416" />
         <text x="31" y="55" textAnchor="middle" fontSize="7" letterSpacing="1.5" fill="var(--glow)" fontFamily="var(--font-display)" fontWeight="700">
-          EBONY
+          KONA
         </text>
       </svg>
     </button>
@@ -148,12 +169,18 @@ function Mug({ onSip }: { onSip: () => void }) {
 export default function Contact() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sips, setSips] = useState(0);
+  // Flips once the scene has scrolled into view; the constellation lines then draw themselves in (see globals.css).
+  const [seen, setSeen] = useState(false);
   const soundOn = useSoundOn();
 
   return (
     <div>
       {/* The scene. --scene-h drives both its height and how far the embers climb. */}
-      <div className="relative mx-auto max-w-3xl h-[var(--scene-h)] [--scene-h:34rem] sm:[--scene-h:40rem]">
+      <motion.div
+        viewport={{ once: true, amount: 0.15 }}
+        onViewportEnter={() => setSeen(true)}
+        className={`relative mx-auto max-w-3xl h-[var(--scene-h)] [--scene-h:34rem] sm:[--scene-h:40rem]${seen ? ' contact-seen' : ''}`}
+      >
         {/* the beam of firelight, and the starlight it catches */}
         <div aria-hidden="true" className="haven-beam pointer-events-none absolute inset-0" />
         <div aria-hidden="true" className="haven-skyglow pointer-events-none absolute inset-0" />
@@ -205,19 +232,22 @@ export default function Contact() {
             const A = pos(a);
             const B = pos(b);
             const lit = activeId === a || activeId === b;
+            const tone = TONE[A.layer];
             return (
-              <motion.line
+              <line
                 key={`${a}-${b}`}
+                className="contact-line"
                 x1={`${A.x}%`} y1={`${A.y}%`} x2={`${B.x}%`} y2={`${B.y}%`}
-                stroke="var(--glow)"
+                pathLength={1}
+                stroke={tone}
                 strokeWidth={lit ? 1.8 : 1}
-                strokeOpacity={lit ? 0.95 : 0.3}
+                strokeOpacity={lit ? 0.95 : A.layer === 2 ? 0.45 : 0.3}
                 strokeLinecap="round"
-                initial={{ pathLength: 0 }}
-                whileInView={{ pathLength: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 1, delay: 0.3 + i * 0.1 }}
-                style={{ filter: lit ? 'drop-shadow(0 0 3px var(--glow))' : undefined, transition: 'stroke-opacity .25s, stroke-width .25s' }}
+                style={{
+                  ['--d' as string]: `${0.3 + i * 0.1}s`,
+                  filter: lit ? `drop-shadow(0 0 3px ${tone})` : undefined,
+                  transition: 'stroke-opacity .25s, stroke-width .25s',
+                }}
               />
             );
           })}
@@ -228,10 +258,22 @@ export default function Contact() {
           <span
             key={f.id}
             aria-hidden="true"
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-glow animate-twinkle"
-            style={{ left: `${f.x}%`, top: `${f.y}%`, boxShadow: '0 0 6px var(--glow)', ['--dur' as string]: `${3 + i}s`, ['--delay' as string]: `${i * 0.8}s` }}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full animate-twinkle"
+            style={{ left: `${f.x}%`, top: `${f.y}%`, background: TONE[f.layer], boxShadow: `0 0 6px ${TONE[f.layer]}`, ['--dur' as string]: `${3 + i}s`, ['--delay' as string]: `${i * 0.8}s` }}
           />
         ))}
+
+        {/* layer 2's name, hung over the arch. The beam of firelight runs up through the gap between
+            "//" and "GUIDES" (the two halves are equal width), so it never strikes through a letter. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center whitespace-nowrap font-mono text-[9px] sm:text-[10px] tracking-[0.45em] text-accent"
+          style={{ left: '50%', top: '64.5%' }}
+        >
+          <span className="w-[7em] text-right">{'//'}</span>
+          <span className="w-[1.4em]" />
+          <span className="w-[7em]">GUIDES</span>
+        </span>
 
         {/* the contact stars: each one is a link */}
         <ul className="absolute inset-0 m-0 p-0 list-none">
@@ -267,7 +309,7 @@ export default function Contact() {
                       {s.label}
                     </span>
                     <span
-                      className={`hidden sm:block text-[10px] font-mono transition-opacity ${lit ? 'opacity-90 text-glow' : 'opacity-0'}`}
+                      className={`hidden sm:block text-[10px] font-mono transition-opacity ${lit ? `opacity-90 ${s.layer === 2 ? 'text-accent' : 'text-glow'}` : 'opacity-0'}`}
                     >
                       {s.hint}
                     </span>
@@ -279,13 +321,13 @@ export default function Contact() {
                       {/* the glow behind the star breathes; the star itself stays bright so it reads as a link */}
                       <circle
                         r="10"
-                        fill="var(--glow)"
+                        fill={TONE[s.layer]}
                         fillOpacity={lit ? 0.3 : 0.2}
                         className={lit ? '' : 'animate-twinkle'}
                         style={{ transition: 'opacity .3s', ['--dur' as string]: `${3 + i}s`, ['--delay' as string]: `${i * 0.6}s` }}
                       />
                       <g style={{ transform: `scale(${lit ? 1.45 : 1})`, transition: 'transform .25s' }}>
-                        <path d={SPARKLE} fill="var(--glow)" style={{ filter: 'drop-shadow(0 0 4px var(--glow))' }} />
+                        <path d={SPARKLE} fill={TONE[s.layer]} style={{ filter: `drop-shadow(0 0 4px ${TONE[s.layer]})` }} />
                       </g>
                     </svg>
                   </span>
@@ -295,7 +337,7 @@ export default function Contact() {
           })}
         </ul>
 
-        {/* the fire itself, and the Ebony beside it */}
+        {/* the fire itself, and the Kona beside it */}
         <div className="absolute inset-x-0 bottom-0 flex justify-center pointer-events-none">
           <Campfire />
         </div>
@@ -316,11 +358,11 @@ export default function Contact() {
             </span>
           )}
         </div>
-      </div>
+      </motion.div>
 
       <div className="flex flex-col items-center gap-3 mt-4">
         <p className="font-display text-xs font-bold tracking-[0.45em] text-foreground/60">REST AT THE HAVEN</p>
-        <p className="text-[10px] font-mono text-foreground/40">The Ebony&apos;s brewing. Follow the firelight to the stars.</p>
+        <p className="text-[10px] font-mono text-foreground/40">The Kona&apos;s brewing. Follow the firelight to the stars.</p>
         <button
           type="button"
           onClick={() => setSound(!soundOn)}
