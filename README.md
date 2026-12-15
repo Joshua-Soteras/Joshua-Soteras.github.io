@@ -1,6 +1,6 @@
 # soteras.dev
 
-Personal portfolio for Joshua Soteras — a moonlit, Final Fantasy XV–inspired single-page site: a night sky, a transmutation circle, and a terminal that casts spells.
+Personal portfolio for Joshua Soteras — a moonlit, Final Fantasy XV–inspired single-page site: a night sky, a transmutation circle, and a campfire whose light climbs to a constellation of ways to get in touch.
 
 **Stack:** Next.js 15 (App Router, static export) · React 19 · TypeScript · Tailwind CSS 4 · motion
 
@@ -21,13 +21,17 @@ The custom domain is set in `CNAME`.
 ## Layout
 
 - `app/` — root layout (fonts, theme, night sky), the single page, global styles/animations
-- `components/` — `Portfolio` (about / projects / experience), `BootSequence`, `Navigation`, `TerminalContact` (the "spellbook")
-- Magic effects: `TransmutationCircle` (the rotating rune circle, which also summons the orbiting Royal Arms around the portrait), `NightSky` (stars, moon, clouds, fireflies), `SigilBorder` (corner sigils + click ripple), `Incantation` (text that resolves out of runes), `SwordCursor` (the sword-shaped menu pointer), `Armiger` (the Royal Arms layers + the click burst around project cards)
+- `components/` — `Portfolio` (about / projects / experience), `Skills` (the "Ascension Grid" constellations), `BootSequence`, `Navigation`, `Contact` (the campfire and the contact constellation)
+- Magic effects: `TransmutationCircle` (the rotating rune circle, which also summons the orbiting Royal Arms around the portrait), `NightSky` (stars, moon, clouds, fireflies), `SigilBorder` (corner sigils + click ripple), `Incantation` (text that resolves out of runes), `SwordCursor` (the sword-shaped menu pointer), `Armiger` (the Royal Arms layers + the click burst around project cards), `ArmigerUnleashed` (the full-screen version), `Moon` (shows the real moon phase; click it to wish on a star), `ShootingStars`, `DialogueBox` (the About text, typed out like an RPG dialogue window), `WarpOverlay` (the light-streak jump between sections)
 - `lib/runes.ts` — rune alphabet + the text-resolve helper
-- `lib/armiger.ts` — the Armiger animation: spectral blades orbit a target (the portrait, or a project card on click), then launch outward (skipped for `prefers-reduced-motion`)
+- `lib/armiger.ts` — the Armiger animation: spectral blades orbit a target (the portrait, a project card on click, or the whole screen when unleashed), then launch outward (skipped for `prefers-reduced-motion`)
+- `lib/data.ts` — project and experience content, plus the contact links; `lib/skills.ts` — the skill constellations (the "used in" lists are matched against `data.ts`, never hand-written)
+- `lib/sfx.ts` — tiny synthesized sound effects (Web Audio, no audio files); `lib/warp.ts` — section-jump helper
 - `public/assets/` — resume PDF, profile photos, project logos
 
 Themes live in `app/globals.css`: **night** (default, `.dark`) and **dawn** (`:root`), toggled from the nav.
-Project and experience content lives in `components/Portfolio.tsx`.
+Project and experience content, and the contact links, live in `lib/data.ts`.
 
-Terminal easter eggs: `help`, `whoami`, `cast <spell>`, `armiger`, `coffee`, `roll d20`, `status`.
+**Sound** is off by default and remembered in `localStorage`; switch it on from the nav (or from beside the campfire, on phones). Everything respects `prefers-reduced-motion`.
+
+Easter eggs: the Konami code (↑ ↑ ↓ ↓ ← → ← → B A) unleashes the Armiger across the whole screen, and the Ebony mug by the campfire takes a sip when clicked.

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion } from 'motion/react';
-import { MoonDisc } from './NightSky';
+import { MoonDisc } from './Moon';
 
 const SESSION_KEY = 'soteras:booted';
 

@@ -22,7 +22,7 @@ export const BLADES: BladeSpec[] = [
 ];
 
 // rx/ry: ellipse radii; dir: spin direction; speed: rad/s; scale: blade size (1 = 100 units long)
-type Ring = { rx: number; ry: number; dir: 1 | -1; speed: number; scale: number };
+type Ring = { rx: number; ry: number; dir: 1 | -1; speed: number; scale: number; dy?: number };
 
 export type Geometry = {
   cx: number;
@@ -31,7 +31,14 @@ export type Geometry = {
   rings: [Ring, Ring];
   summon: number; // seconds: blades streak in
   orbit: number; // seconds: blades circle
-  dismiss: number; // seconds: blades launch outward and fade
+  dismiss: number; // seconds: blades launch away and fade
+  /**
+   * Upright mode (project cards): blades hang vertically with the tip pointing DOWN, leaning
+   * slightly into their direction of travel, and plunge straight down (`drop` px) tip-first on
+   * the way out. Without it the blades point along their path and fly outward (the portrait).
+   */
+  upright?: boolean;
+  drop?: number;
 };
 
 /** The portrait: a wide tilted ring in the sigil's 400×400 space. */
@@ -48,19 +55,47 @@ export const CIRCLE_GEOMETRY: Geometry = {
   dismiss: 0.7,
 };
 
-/** A project card: the arms wrap the card's edges, faster and shorter than the portrait's. */
+/**
+ * A project card: two flat halos circling the card's middle, viewed from slightly above. The far
+ * side of each ring passes BEHIND the card (see ArmigerBurst) and the near side passes in front,
+ * which is what makes it read as an orbit. The inner halo sits higher and turns the other way.
+ */
 export function cardGeometry(w: number, h: number): Geometry {
+  const rx = w / 2 + 38; // wider than the card, so blades swing clear of its edges
+  const ry = Math.max(34, rx * 0.26);
   return {
     cx: w / 2,
     cy: h / 2,
-    tilt: -0.05,
+    tilt: -0.06,
     rings: [
-      { rx: w / 2 + 30, ry: h / 2 + 22, dir: 1, speed: 2.0, scale: 0.62 },
-      { rx: w / 2 + 6, ry: h / 2 + 4, dir: -1, speed: 2.8, scale: 0.42 },
+      { rx, ry, dir: 1, speed: 3.6, scale: 0.72, dy: 16 },
+      { rx: rx - 28, ry: ry * 0.85, dir: -1, speed: 4.4, scale: 0.5, dy: -36 },
+    ],
+    summon: 0.3,
+    orbit: 1.5,
+    dismiss: 0.6,
+    upright: true,
+    drop: 300,
+  };
+}
+
+/** Fired to unleash every Royal Arm across the whole screen (Konami code, terminal command). */
+export const UNLEASH_EVENT = 'soteras:unleashed';
+
+/** The whole viewport: two huge tilted rings, blades flying tip-first along them. */
+export function unleashedGeometry(w: number, h: number): Geometry {
+  const k = Math.min(2.4, Math.max(1.2, Math.min(w, h) / 420)); // blade size, relative to the screen
+  return {
+    cx: w / 2,
+    cy: h / 2,
+    tilt: -0.14,
+    rings: [
+      { rx: w * 0.44, ry: h * 0.26, dir: 1, speed: 2.1, scale: k, dy: 20 },
+      { rx: w * 0.3, ry: h * 0.17, dir: -1, speed: 2.8, scale: k * 0.7, dy: -30 },
     ],
     summon: 0.5,
-    orbit: 1.0,
-    dismiss: 0.6,
+    orbit: 2.6,
+    dismiss: 0.9,
   };
 }
 
@@ -84,6 +119,7 @@ function place(t: number, g: Geometry, back: Layers, front: Layers) {
   let alpha = 1;
   let sizeK = 1;
   let spinBoost = 0;
+  let drop = 0; // upright mode: how far the blades have plunged since being dismissed
 
   if (t < g.summon) {
     const s = t / g.summon;
@@ -96,7 +132,12 @@ function place(t: number, g: Geometry, back: Layers, front: Layers) {
     radiusK = 1 + 0.025 * Math.sin((t - g.summon) * 2.2);
   } else {
     const d = (t - g.summon - g.orbit) / g.dismiss;
-    radiusK = 1 + 1.6 * d * d * d; // accelerates away
+    if (g.upright) {
+      radiusK = 1 + 0.2 * d;
+      drop = (g.drop ?? 0) * d * d; // accelerates downward, tip-first
+    } else {
+      radiusK = 1 + 1.6 * d * d * d; // accelerates away
+    }
     alpha = 1 - d;
     sizeK = 1 - 0.35 * d;
   }
@@ -108,19 +149,26 @@ function place(t: number, g: Geometry, back: Layers, front: Layers) {
     // position on the ellipse, then tilt the whole ring
     const ex = ring.rx * radiusK * Math.cos(th);
     const ey = ring.ry * radiusK * Math.sin(th);
+    const bob = g.upright ? 3 * Math.sin(t * 4 + blade.phase * 3) : 0; // weapons hover, they don't glide
     const x = g.cx + ex * cosT - ey * sinT;
-    const y = g.cy + ex * sinT + ey * cosT;
+    const y = g.cy + (ring.dy ?? 0) + ex * sinT + ey * cosT + bob + drop;
 
-    // heading = direction of travel, so blades fly tip-first
+    // direction of travel
     const tx = -ring.rx * Math.sin(th) * ring.dir;
     const ty = ring.ry * Math.cos(th) * ring.dir;
     const hx = tx * cosT - ty * sinT;
     const hy = tx * sinT + ty * cosT;
-    const angle = (Math.atan2(hy, hx) * 180) / Math.PI + 90; // shapes are drawn tip-up
+
+    // portrait: blades fly tip-first along the path. cards: hang tip-down, tip leaning into the
+    // motion (shapes are drawn tip-up, so 180° flips them; a clockwise turn then swings the
+    // tip LEFT, hence the subtraction)
+    const angle = g.upright
+      ? 180 - (hx / (Math.hypot(hx, hy) || 1)) * 10
+      : (Math.atan2(hy, hx) * 180) / Math.PI + 90; // shapes are drawn tip-up
 
     const depth = Math.sin(th); // > 0: lower half of the ring → nearer the viewer
     const isFront = depth > 0;
-    const scale = ring.scale * sizeK * (1 + 0.22 * depth);
+    const scale = ring.scale * sizeK * (1 + (g.upright ? 0.3 : 0.22) * depth);
     const transform = `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${angle.toFixed(1)}) scale(${scale.toFixed(3)}) translate(-10 -50)`;
     const opacity = (alpha * (isFront ? 1 : 0.72)).toFixed(3);
 
@@ -129,6 +177,14 @@ function place(t: number, g: Geometry, back: Layers, front: Layers) {
     here?.setAttribute('transform', transform);
     here?.setAttribute('opacity', opacity);
     other?.setAttribute('opacity', '0');
+
+    if (g.upright && here) {
+      // afterimages trail sideways, opposite to the direction of travel (children 0/1 are the
+      // echoes). The blade is flipped 180°, so its local x axis runs against the screen's.
+      const side = hx >= 0 ? 1 : -1;
+      here.children[0]?.setAttribute('transform', `translate(${side * 16} 0)`);
+      here.children[1]?.setAttribute('transform', `translate(${side * 8} 0)`);
+    }
   });
 }
 

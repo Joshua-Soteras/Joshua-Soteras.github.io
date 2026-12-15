@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { Fira_Code, Cinzel } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
 import NightSky from '@/components/NightSky';
+import WarpOverlay from '@/components/WarpOverlay';
+import ArmigerUnleashed from '@/components/ArmigerUnleashed';
 import './globals.css';
 
 // Fira Code: monospaced body text and labels (the terminal side of the site).
@@ -32,6 +34,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey="soteras-theme">
           <NightSky />
           {children}
+          <WarpOverlay />
+          <ArmigerUnleashed />
         </ThemeProvider>
       </body>
     </html>

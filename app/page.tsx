@@ -4,13 +4,10 @@ import { useState } from 'react';
 import BootSequence from '@/components/BootSequence';
 import Navigation from '@/components/Navigation';
 import Portfolio from '@/components/Portfolio';
-import TerminalContact from '@/components/TerminalContact';
+import Contact from '@/components/Contact';
 import Incantation from '@/components/Incantation';
-import SigilBorder from '@/components/SigilBorder';
-import GitHubIcon from '@/components/GitHubIcon';
-import { MoonDisc } from '@/components/NightSky';
+import { MoonDisc } from '@/components/Moon';
 import { AnimatePresence, motion } from 'motion/react';
-import { Linkedin, Mail } from 'lucide-react';
 
 /**
  * Main Page Component
@@ -51,43 +48,25 @@ export default function Home() {
           {/* Main sections of the portfolio */}
           <Portfolio />
 
-          {/* Contact Section with the Terminal Input */}
-          <section id="contact" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/10">
-            <div className="text-center space-y-4 mb-12">
+          {/* Contact: a campfire whose light climbs to a constellation of ways to reach me */}
+          <section id="contact" className="max-w-7xl mx-auto px-4 pt-24 pb-6 border-t border-foreground/10">
+            <div className="text-center space-y-4 mb-8">
               <Incantation as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
-                {"// SPELLBOOK"}
+                {"// BEACON"}
               </Incantation>
               <Incantation as="h3" className="font-display text-[clamp(1.1rem,5.6vw,1.875rem)] sm:text-3xl md:text-4xl font-bold tracking-[0.06em] sm:tracking-[0.12em] max-w-full overflow-hidden">
                 ESTABLISH_CONNECTION
               </Incantation>
               <Incantation as="p" className="text-foreground/60 max-w-md mx-auto text-sm">
-                Speak a command into the spellbook below to reach out, or explore my digital footprint. Try casting something.
+                Follow the firelight up to the stars. Each one is a way to reach me.
               </Incantation>
             </div>
 
-            <TerminalContact />
-
-            <div className="flex justify-center gap-8 mt-8">
-              <SigilBorder size="sm" idlePulse>
-                <a href="https://github.com/Joshua-Soteras" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="block p-1 hover:text-foreground/60 transition-colors">
-                  <GitHubIcon className="w-6 h-6 icon-glow" />
-                </a>
-              </SigilBorder>
-              <SigilBorder size="sm" idlePulse>
-                <a href="https://www.linkedin.com/in/joshua-soteras/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="block p-1 hover:text-foreground/60 transition-colors">
-                  <Linkedin className="w-6 h-6 icon-glow" />
-                </a>
-              </SigilBorder>
-              <SigilBorder size="sm" idlePulse>
-                <a href="mailto:soterasjoshua@gmail.com" aria-label="Email" className="block p-1 hover:text-foreground/60 transition-colors">
-                  <Mail className="w-6 h-6 icon-glow" />
-                </a>
-              </SigilBorder>
-            </div>
+            <Contact />
           </section>
 
           {/* Footer */}
-          <footer className="py-12 border-t border-foreground/10 text-center">
+          <footer className="pt-6 pb-12 text-center">
             <p className="text-[10px] font-mono opacity-30 uppercase tracking-[0.5em]">
               © 2026 JOSHUA_SOTERAS // ALL_RIGHTS_RESERVED // CRYSTAL_STABLE
             </p>

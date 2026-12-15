@@ -10,8 +10,12 @@ import TransmutationCircle from './TransmutationCircle';
 import SwordCursor from './SwordCursor';
 import { ArmigerBurst } from './Armiger';
 import { prefersReducedMotion } from '@/lib/armiger';
-import { MoonDisc } from './NightSky';
+import { MoonDisc } from './Moon';
+import DialogueBox, { type Block } from './DialogueBox';
+import Skills from './Skills';
+import { play as playSfx } from '@/lib/sfx';
 import { resolveText } from '@/lib/runes';
+import { PROJECTS as projects, EXPERIENCES as experiences, type Experience } from '@/lib/data';
 
 // ─── Incantation timing ──────────────────────────────────────────────────────
 const PHRASES = [
@@ -111,7 +115,7 @@ function AnimatedName() {
   }, []);
 
   return (
-    <h1 className="font-display text-3xl sm:text-5xl md:text-4xl lg:text-5xl xl:text-6xl font-bold tracking-[0.06em] overflow-hidden whitespace-nowrap leading-[1.1]">
+    <h1 className="font-display text-[clamp(1.5rem,8.4vw,1.875rem)] sm:text-5xl md:text-4xl lg:text-5xl xl:text-6xl font-bold tracking-[0.06em] overflow-hidden whitespace-nowrap leading-[1.1]">
       {l1 || ' '}
       <br />
       {l2 || ' '}
@@ -119,11 +123,45 @@ function AnimatedName() {
   );
 }
 
+// What Joshua "says" in the About dialogue box (see DialogueBox).
+const ABOUT_BLOCKS: Block[] = [
+  {
+    kind: 'lead',
+    parts: [
+      { t: 'Specializing in the intersection of ' },
+      { t: 'Spatial Intelligence', strong: true },
+      { t: ' and ' },
+      { t: 'Scalable Engineering.', strong: true },
+    ],
+  },
+  {
+    kind: 'bullet',
+    parts: [
+      { t: '3D Computer Vision', strong: true },
+      { t: ' — Expertise in 3D Reconstruction, Image Processing, and spatial data.' },
+    ],
+  },
+  {
+    kind: 'bullet',
+    parts: [
+      { t: 'Edge & On-Device ML', strong: true },
+      { t: ' — Optimizing high-performance AI models for local execution.' },
+    ],
+  },
+  {
+    kind: 'bullet',
+    parts: [
+      { t: 'Full-Stack & Cloud', strong: true },
+      { t: ' — Architecting end-to-end AI applications on modern cloud infrastructure.' },
+    ],
+  },
+];
+
 // ─── Click → Armiger ──────────────────────────────────────────────────────────
 // Clicking a project calls the Royal Arms around its card. For links, the new tab opens once
 // the arms have arrived (otherwise the new tab would steal focus before you saw anything).
 // Raise or lower this to taste. Keep it under ~1s so Safari still treats the open as a click.
-const OPEN_DELAY_MS = 800;
+const OPEN_DELAY_MS = 950;
 
 function useCardBurst() {
   const [burstId, setBurstId] = useState(0);
@@ -133,12 +171,15 @@ function useCardBurst() {
     if (openTimer.current) clearTimeout(openTimer.current);
   }, []);
 
-  const play = () => setBurstId((b) => b + 1);
+  const play = () => {
+    setBurstId((b) => b + 1);
+    playSfx('summon');
+  };
 
   /** Play the burst, then open `href` in a new tab. Ignored while an open is already pending. */
   const playAndOpen = (href: string) => {
     if (openTimer.current) return;
-    play();
+    play(); // (also plays the summon sound)
     openTimer.current = setTimeout(() => {
       openTimer.current = null;
       window.open(href, '_blank', 'noopener,noreferrer');
@@ -369,24 +410,6 @@ function VictusCard({ index }: { index: number }) {
 }
 
 // ─── Experience ───────────────────────────────────────────────────────────────
-type Experience = {
-  company: string;
-  role: string;
-  location: string;
-  period: string;
-  bullets: string[];
-  /** Text shown in the logo tile until a logo file is provided. */
-  monogram: string;
-  /** Optional logo, e.g. '/assets/images/companies/leidos.svg' (put the file in public/). */
-  logo?: string;
-  /** Short plain-language summary for the hover panel. */
-  summary: string;
-  metrics: { value: string; label: string }[];
-  stack: string[];
-  /** Optional screenshots/photos for the hover panel, e.g. '/assets/images/experience/aery-1.png'. */
-  images?: string[];
-};
-
 function CompanyLogo({ exp }: { exp: Experience }) {
   return (
     <div className="w-9 h-9 shrink-0 overflow-hidden border border-foreground/20 bg-foreground/5 flex items-center justify-center">
@@ -537,43 +560,6 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }
 
 // ─── Portfolio ────────────────────────────────────────────────────────────────
 export default function Portfolio() {
-  const projects = [
-    {
-      title: "VISIO_MEMORIA",
-      desc: "A real-time facial recognition pipeline combining YOLOv8-Face detection with DINOv3 ViT-B/16 embeddings, running locally on Apple Silicon with a planned FAISS + SQLite identity database.",
-      tags: ["Python", "PyTorch", "YOLOv8", "DINOv3", "RAG"],
-      image: "/assets/images/projects/vm_cropped.png",
-      href: "https://github.com/Joshua-Soteras/Visio_Memoria",
-    },
-    {
-      title: "END-TO-END DIFFERENTIABLE 3D RECONSTRUCTION",
-      desc: "Building a unified, end-to-end differentiable pipeline that addresses current constraints in Structure from Motion (SfM) for more robust, context-aware 3D spatial models.",
-      tags: ["Python", "PyTorch", "COLMAP", "DINOv3"],
-      image: "/assets/images/projects/thesis-logo.png",
-    },
-    {
-      title: "AGENT-BAY",
-      desc: "An intelligent e-commerce platform using Google ADK's Agent-to-Agent protocol to automatically create, manage, and negotiate product listings across eBay and Etsy with AI-powered pricing strategies.",
-      tags: ["Google ADK", "Python", "React", "FastAPI"],
-      image: "/assets/images/projects/agentbay-logo.png",
-      href: "https://github.com/sskarz/AgentBay",
-    },
-    {
-      title: "CONSTELLATION TRACKER",
-      desc: "A web app that turns daily habits into constellations in the night sky. Each completed day lights up a star — connect them all to complete the constellation. 3rd place at FullyHacks 2025.",
-      tags: ["React", "OpenAI", "Cerebras"],
-      image: "/assets/images/projects/constellation-tracker.png",
-      href: "https://github.com/sskarz/constellation-tracker",
-    },
-    {
-      title: "SIGHT",
-      desc: "A React web app for the visually impaired featuring YOLOv5 object detection with 92% accuracy across 80 object classes and sub-200ms inference time for real-time awareness.",
-      tags: ["YOLOv5", "JavaScript", "React", "Node.js"],
-      image: "/assets/images/projects/sightIcon.svg",
-      href: "https://github.com/jasonly027/Sight",
-    },
-  ];
-
   const projectsLabel    = useCyclingLabel(['PROJECTS', 'VĪSIŌ_CREĀTŌRIS'] as const);
   const experienceLabel  = useCyclingLabel(['EXPERIENCE', 'EXPERIENTIA'] as const);
   const projectsSubLabel = useCyclingLabel(['A collection of experimental builds and production-ready systems.', 'Fabricae experimentales et systemata parata.'] as const);
@@ -590,7 +576,7 @@ export default function Portfolio() {
     const cast = () => {
       const sinceLast = performance.now() - lastCastRef.current;
       if (sinceLast < 6000) {
-        // a summon (hover or terminal) is still playing — let it finish
+        // a summon (e.g. from hovering) is still playing — let it finish
         castTimer = setTimeout(cast, 6500 - sinceLast);
         return;
       }
@@ -602,76 +588,11 @@ export default function Portfolio() {
     return () => clearTimeout(castTimer);
   }, []);
 
-  // The terminal's `cast` command wakes the circle too
-  useEffect(() => {
-    const onCast = () => {
-      lastCastRef.current = performance.now();
-      setCastId((c) => c + 1);
-    };
-    window.addEventListener('soteras:cast', onCast);
-    return () => window.removeEventListener('soteras:cast', onCast);
-  }, []);
-
-  const experiences: Experience[] = [
-    {
-      company: "LEIDOS_QTC_MGMT",
-      role: "Software Engineer Intern",
-      location: "Los Angeles, CA",
-      period: "AUG 2024 — MAY 2025",
-      monogram: "LQ",
-      summary: "Part of a 10+ person team building survey-analytics tooling: a KPI dashboard, a RESTful ingestion pipeline on ASP.NET Core and Azure, and an LLM-based sentiment model that automated manual review.",
-      metrics: [
-        { value: "6h → 2.4h", label: "WEEKLY DATA ANALYSIS" },
-        { value: "75% → 95%", label: "SENTIMENT ACCURACY" },
-      ],
-      stack: ["ASP.NET Core", "Azure", "REST API", "CI/CD", "LLM"],
-      bullets: [
-        "Collaborated cross-functionally with a 10+ person team developing a KPI dashboard that cut weekly data analysis time from 6 to 2.4 hours, boosting team efficiency by 40%.",
-        "Engineered a RESTful data processing pipeline in ASP .NET Core + Azure Services to automate survey ingestion and dashboard analytics, with CI/CD practices.",
-        "Optimized a Sentiment Analysis model's accuracy from 75% to 95% using a trained LLM, automating manual review and enabling faster responses to critical feedback.",
-      ],
-    },
-    {
-      company: "AERY_LLC",
-      role: "Software Engineer",
-      location: "Los Angeles, CA",
-      period: "JAN 2025 — JUN 2025",
-      monogram: "AE",
-      summary: "Shipped a cross-platform email client with a swipe-card UI where summarizing, categorizing and smart replies run on-device. Tuned model and memory trade-offs with ExecuTorch and secured sessions with OAuth 2.0 + JWT.",
-      metrics: [
-        { value: "3x", label: "ON-DEVICE INFERENCE SPEED" },
-        { value: "100+", label: "TESTFLIGHT USERS" },
-      ],
-      stack: ["React Native", "ExecuTorch", "On-device LLMs", "OAuth 2.0", "JWT"],
-      bullets: [
-        "Launched a cross-platform React Native email client with a swipe-card UI and on-device LLMs for summarize/categorize/smart-reply; shipped to 100+ TestFlight users.",
-        "Achieved 3x on-device inference speed by embedding ExecuTorch and tuning model/memory trade-offs, enabling minimal latency for real-time AI-powered features.",
-        "Implemented OAuth 2.0 + JWT with secure keystore token storage for robust auth/session management.",
-      ],
-    },
-    {
-      company: "CSULA",
-      role: "Computer Science Teaching Associate",
-      location: "Los Angeles, CA",
-      period: "AUG 2025 — PRESENT",
-      monogram: "CS",
-      summary: "Teaching associate for Data Structures, Algorithms and OOP: targeted technical instruction plus weekly lab facilitation.",
-      metrics: [
-        { value: "60+", label: "STUDENTS MENTORED" },
-        { value: "+15%", label: "AVG TEST SCORES" },
-      ],
-      stack: ["Java", "C++", "Python", "Data Structures", "Algorithms", "OOP"],
-      bullets: [
-        "Mentored 60+ students in Data Structures, Algorithms (DSA), and OOP (Java/C++/Python), driving a 15% increase in average test scores through targeted technical instruction and weekly lab facilitation.",
-      ],
-    },
-  ];
-
   return (
     <main className="min-h-screen pb-20 overflow-x-clip">
 
       {/* ── About ──────────────────────────────────────────────────────────── */}
-      <section id="about" className="max-w-7xl mx-auto px-4 py-24 md:py-32 grid md:grid-cols-2 gap-12 items-center">
+      <section id="about" className="max-w-7xl mx-auto px-4 py-24 md:py-32 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
         <motion.div
           initial={{ opacity: 0, x: -50 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -687,36 +608,7 @@ export default function Portfolio() {
             <div aria-hidden="true" className="h-px w-full max-w-md bg-gradient-to-r from-foreground/70 via-glow/50 to-transparent" />
           </div>
 
-          <div className="max-w-md space-y-4">
-            <p className="text-lg text-foreground/80 leading-relaxed">
-              Specializing in the intersection of{' '}
-              <span className="font-bold">Spatial Intelligence</span> and{' '}
-              <span className="font-bold">Scalable Engineering.</span>
-            </p>
-            <ul className="space-y-3 text-sm text-foreground/70 leading-relaxed">
-              <li className="flex gap-3">
-                <span className="text-glow/70 select-none mt-0.5">◆</span>
-                <span>
-                  <span className="font-bold text-foreground">3D Computer Vision</span>
-                  {' — '}Expertise in 3D Reconstruction, Image Processing, and spatial data.
-                </span>
-              </li>
-              <li className="flex gap-3">
-                <span className="text-glow/70 select-none mt-0.5">◆</span>
-                <span>
-                  <span className="font-bold text-foreground">Edge &amp; On-Device ML</span>
-                  {' — '}Optimizing high-performance AI models for local execution.
-                </span>
-              </li>
-              <li className="flex gap-3">
-                <span className="text-glow/70 select-none mt-0.5">◆</span>
-                <span>
-                  <span className="font-bold text-foreground">Full-Stack &amp; Cloud</span>
-                  {' — '}Architecting end-to-end AI applications on modern cloud infrastructure.
-                </span>
-              </li>
-            </ul>
-          </div>
+          <DialogueBox speaker="JOSHUA" blocks={ABOUT_BLOCKS} className="max-w-lg" />
 
           <div className="flex gap-4 items-center">
             <SigilBorder>
@@ -760,10 +652,11 @@ export default function Portfolio() {
             if (now - lastCastRef.current < 6000) return;
             lastCastRef.current = now;
             setCastId((c) => c + 1);
+            playSfx('cast');
           }}
         >
           {/* The moon hangs above the circle, like it does over the title in the game */}
-          <MoonDisc className="hidden md:block absolute -top-36 left-1/2 -translate-x-1/2 w-[110px] h-[110px]" />
+          <MoonDisc interactive className="hidden md:block absolute -top-36 left-1/2 -translate-x-1/2 w-[110px] h-[110px]" />
           <TransmutationCircle castId={castId} armiger>
             <div className="relative w-full h-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -840,6 +733,9 @@ export default function Portfolio() {
           </div>
         </div>
       </section>
+
+      {/* ── Skills (the Ascension Grid) ─────────────────────────────────────── */}
+      <Skills />
     </main>
   );
 }

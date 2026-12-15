@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import ShootingStars from './ShootingStars';
 
 // Deterministic pseudo-random numbers, so the server and the client draw the same sky.
 function rng(seed: number) {
@@ -99,6 +100,8 @@ export default function NightSky() {
         ))}
       </div>
 
+      <ShootingStars />
+
       <div
         className="absolute inset-0 transition-opacity duration-700"
         style={{
@@ -106,30 +109,6 @@ export default function NightSky() {
           background: 'radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.4) 100%)',
         }}
       />
-    </div>
-  );
-}
-
-/**
- * The full moon. Position it with `className`; it only shows at night unless `always` is set
- * (the boot screen is always night).
- */
-export function MoonDisc({ className = '', always = false }: { className?: string; always?: boolean }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`rounded-full pointer-events-none ${className}`}
-      style={{
-        opacity: always ? 1 : 'var(--night)',
-        background: 'radial-gradient(circle at 38% 36%, #fbfdf9 0%, #e8efe6 38%, #c3cec8 70%, #98a6a4 100%)',
-        boxShadow: '0 0 60px 20px rgb(190 220 255 / 0.22), 0 0 170px 60px rgb(120 170 255 / 0.14)',
-        transition: 'opacity 0.7s',
-      }}
-    >
-      {/* maria: the darker seas */}
-      <span className="absolute rounded-full" style={{ left: '27%', top: '28%', width: '24%', height: '19%', background: 'rgb(110 125 132 / 0.32)', filter: 'blur(7px)' }} />
-      <span className="absolute rounded-full" style={{ left: '52%', top: '47%', width: '22%', height: '24%', background: 'rgb(110 125 132 / 0.26)', filter: 'blur(8px)' }} />
-      <span className="absolute rounded-full" style={{ left: '34%', top: '60%', width: '15%', height: '14%', background: 'rgb(110 125 132 / 0.22)', filter: 'blur(6px)' }} />
     </div>
   );
 }
