@@ -54,7 +54,7 @@ export default function Home() {
               <Incantation as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
                 {"// BEACON"}
               </Incantation>
-              <Incantation as="h3" className="font-display text-[clamp(1.1rem,5.6vw,1.875rem)] sm:text-3xl md:text-4xl font-bold tracking-[0.06em] sm:tracking-[0.12em] max-w-full overflow-hidden">
+              <Incantation as="h3" className="font-display text-[clamp(1.1rem,5.6vw,1.875rem)] sm:text-3xl md:text-4xl font-bold tracking-[0.06em] sm:tracking-[0.12em] max-w-full overflow-x-clip">
                 ESTABLISH_CONNECTION
               </Incantation>
               <Incantation as="p" className="text-foreground/60 max-w-md mx-auto text-sm">

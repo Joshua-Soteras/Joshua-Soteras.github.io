@@ -5,6 +5,7 @@ import { ExternalLink, Linkedin, Mail } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import GitHubIcon from './GitHubIcon';
 import Incantation from './Incantation';
+import Manifest, { igniteDuration, igniteStep, type ManifestMode } from './Manifest';
 import SigilBorder from './SigilBorder';
 import TransmutationCircle from './TransmutationCircle';
 import SwordCursor from './SwordCursor';
@@ -14,111 +15,64 @@ import { MoonDisc } from './Moon';
 import DialogueBox, { type Block } from './DialogueBox';
 import Skills from './Skills';
 import { play as playSfx } from '@/lib/sfx';
-import { resolveText } from '@/lib/runes';
 import { PROJECTS as projects, EXPERIENCES as experiences, type Experience } from '@/lib/data';
 
-// ─── Incantation timing ──────────────────────────────────────────────────────
+// ─── Hero headline ────────────────────────────────────────────────────────────
 const PHRASES = [
   { l1: 'JOSHUA JOAL', l2: 'SOTERAS'      },
   { l1: 'ADAPTABILITY', l2: 'AND LEADERSHIP' },
 ] as const;
 
-const HOLD_MS        = 3500; // time each phrase is visible
-const RESOLVE_FRAMES = 16;   // frames for runes to resolve into text
-const FRAME_MS       = 40;   // ms per frame (~640ms total)
+const HOLD_MS     = 3500; // how long each phrase stays up once it has manifested
+const DISSOLVE_MS = 420;  // the old phrase fading out before the next one manifests
+const FIRST_LEAD  = 250;  // the first phrase waits for the page to start fading in
 
-/** Cycles through phrases; each change resolves out of runes into the new text. */
-function useCyclingLabel(phrases: readonly string[]): string {
-  const [label, setLabel] = useState<string>(phrases[0]);
-  const idx = useRef(0);
-
-  useEffect(() => {
-    let timeout: ReturnType<typeof setTimeout>;
-    let iv: ReturnType<typeof setInterval>;
-
-    const cycle = () => {
-      idx.current = (idx.current + 1) % phrases.length;
-      const target = phrases[idx.current];
-      let frame = 0;
-      iv = setInterval(() => {
-        frame++;
-        if (frame < RESOLVE_FRAMES) {
-          setLabel(resolveText(target, frame / RESOLVE_FRAMES));
-        } else {
-          clearInterval(iv);
-          setLabel(target);
-          timeout = setTimeout(cycle, 5000 + Math.random() * 3000);
-        }
-      }, FRAME_MS);
-    };
-
-    timeout = setTimeout(cycle, 4000 + Math.random() * 2000);
-    return () => { clearTimeout(timeout); clearInterval(iv); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return label;
+/** When the second line should start (as the blade finishes line one) and when the phrase is done. */
+function phraseTiming(p: { l1: string; l2: string }, lead: number) {
+  const secondAt = lead + Math.round(p.l1.length * igniteStep(p.l1.length)) + 120;
+  return { secondAt, end: secondAt + igniteDuration(p.l2.length) };
 }
 
-/** While `active`, `target` resolves out of runes; otherwise it just reads as `target`. */
-function useResolve(target: string, active: boolean) {
-  const [text, setText] = useState(target);
-  useEffect(() => {
-    if (!active) { setText(target); return; }
-    let frame = 0;
-    const id = setInterval(() => {
-      frame++;
-      if (frame >= RESOLVE_FRAMES) { clearInterval(id); setText(target); }
-      else setText(resolveText(target, frame / RESOLVE_FRAMES));
-    }, FRAME_MS);
-    return () => clearInterval(id);
-  }, [active, target]);
-  return text;
-}
-
-// ─── AnimatedName ─────────────────────────────────────────────────────────────
+/**
+ * The hero headline. Each phrase is struck into being: a blade of light slashes across the first
+ * line, then the second, and the letters flare in its wake in the colours of the Royal Arms. After a
+ * pause it dissolves and the next phrase manifests.
+ */
 function AnimatedName() {
-  const [l1, setL1] = useState<string>(PHRASES[0].l1);
-  const [l2, setL2] = useState<string>(PHRASES[0].l2);
+  const [idx, setIdx] = useState(0);
+  const [mode, setMode] = useState<ManifestMode>('ignite');
+  const [lead, setLead] = useState(FIRST_LEAD);
 
   useEffect(() => {
-    let holdId: ReturnType<typeof setTimeout>  | null = null;
-    let ivId:   ReturnType<typeof setInterval> | null = null;
-    let currentIdx = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    let cur = 0;
 
-    const runCycle = () => {
-      const nextIdx = (currentIdx + 1) % PHRASES.length;
-
-      holdId = setTimeout(() => {
-        let frame = 0;
-        ivId = setInterval(() => {
-          frame++;
-          const progress = Math.min(frame / RESOLVE_FRAMES, 1);
-          setL1(resolveText(PHRASES[nextIdx].l1, progress));
-          setL2(resolveText(PHRASES[nextIdx].l2, progress));
-          if (frame >= RESOLVE_FRAMES) {
-            clearInterval(ivId!);
-            ivId = null;
-            currentIdx = nextIdx;
-            runCycle();
-          }
-        }, FRAME_MS);
-      }, HOLD_MS);
+    const play = (leadMs: number) => {
+      setIdx(cur);
+      setLead(leadMs);
+      setMode('ignite');
+      const { end } = phraseTiming(PHRASES[cur], leadMs);
+      timer = setTimeout(() => {
+        setMode('dissolve');
+        timer = setTimeout(() => {
+          cur = (cur + 1) % PHRASES.length;
+          play(0);
+        }, DISSOLVE_MS);
+      }, end + HOLD_MS);
     };
 
-    runCycle();
-
-    return () => {
-      if (holdId) clearTimeout(holdId);
-      if (ivId)   clearInterval(ivId);
-    };
+    play(FIRST_LEAD);
+    return () => clearTimeout(timer);
   }, []);
+
+  const phrase = PHRASES[idx];
+  const { secondAt } = phraseTiming(phrase, lead);
 
   return (
-    <h1 className="font-display text-[clamp(1.5rem,8.4vw,1.875rem)] sm:text-5xl md:text-4xl lg:text-5xl xl:text-[3.5rem] font-bold tracking-[0.06em] overflow-hidden whitespace-nowrap leading-[1.1]">
-      {l1 || ' '}
+    <h1 className="font-display text-[clamp(1.5rem,8.4vw,1.875rem)] sm:text-5xl md:text-4xl lg:text-5xl xl:text-[3.5rem] font-bold tracking-[0.06em] overflow-x-clip whitespace-nowrap leading-[1.1]">
+      <Manifest key={`${idx}-1`} text={phrase.l1} mode={mode} sweep delayMs={lead} className="inline-block" />{' '}
       <br />
-      {l2 || ' '}
+      <Manifest key={`${idx}-2`} text={phrase.l2} mode={mode} sweep delayMs={secondAt} className="inline-block" />
     </h1>
   );
 }
@@ -197,29 +151,10 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
   image?: string; href?: string;
 }) {
   const [isHovered, setIsHovered] = useState(false);
-  const [linkText, setLinkText] = useState<string>('');
   const [tapped, setTapped] = useState(false);
   const wasTouchRef = useRef(false);
   const aRef = useRef<HTMLAnchorElement>(null);
   const { burstId, play, playAndOpen } = useCardBurst();
-
-  useEffect(() => {
-    if (!href || !isHovered) {
-      setLinkText('');
-      return;
-    }
-    let frame = 0;
-    const id = setInterval(() => {
-      frame++;
-      if (frame >= RESOLVE_FRAMES) {
-        clearInterval(id);
-        setLinkText(OPEN_LINK_TARGET);
-      } else {
-        setLinkText(resolveText(OPEN_LINK_TARGET, frame / RESOLVE_FRAMES));
-      }
-    }, FRAME_MS);
-    return () => clearInterval(id);
-  }, [isHovered, href]);
 
   // Reset tap-hover state when user touches outside the card
   useEffect(() => {
@@ -278,9 +213,9 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
             <div className={`text-[8px] font-mono tracking-widest ${href ? 'text-foreground/30' : 'text-foreground/25'}`}>
               {href ? 'UNSEALED' : 'SEALED'}
             </div>
-            {linkText && (
+            {href && isHovered && (
               <div className="text-[10px] font-mono tracking-widest font-bold text-foreground glow-text">
-                {linkText}
+                <Manifest text={OPEN_LINK_TARGET} mode="ignite" />
               </div>
             )}
           </div>
@@ -479,7 +414,6 @@ function ExpImages({ exp }: { exp: Experience }) {
 
 /** FF-menu-style detail window that follows the selected role (desktop only). */
 function ExperiencePanel({ exp }: { exp: Experience }) {
-  const title = useResolve(exp.company, true);
   return (
     <motion.div
       key={exp.company}
@@ -492,7 +426,7 @@ function ExperiencePanel({ exp }: { exp: Experience }) {
         <CompanyLogo exp={exp} />
         <div className="min-w-0">
           <div className="text-[8px] font-mono tracking-widest text-foreground/40">▶ SELECTED_LOG</div>
-          <h4 className="text-base font-bold tracking-tight truncate">{title}</h4>
+          <h4 className="text-base font-bold tracking-tight truncate"><Manifest text={exp.company} mode="ignite" /></h4>
         </div>
       </div>
       <p className="text-sm text-foreground/85 leading-relaxed">{exp.summary}</p>
@@ -511,8 +445,8 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }
   onSelect: (i: number) => void;
 }) {
   const isActive = hoveredExp === i;
-  const companyText = useResolve(exp.company, isActive);
-  const roleText    = useResolve(exp.role,    isActive);
+  // hovering sends a wave of light across the company and role; the words stay readable
+  const wave: ManifestMode = isActive ? 'glint' : 'idle';
 
   return (
     <div
@@ -539,13 +473,13 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2">
         <div className="flex items-center gap-3 min-w-0">
           <CompanyLogo exp={exp} />
-          <h4 className="text-xl font-bold tracking-tight">{companyText}</h4>
+          <h4 className="text-xl font-bold tracking-tight"><Manifest text={exp.company} mode={wave} /></h4>
         </div>
         <span className="text-xs font-mono bg-foreground/5 px-2 py-1 self-start sm:self-auto">{exp.period}</span>
       </div>
       {/* The hovered role reads at full strength; the rest sit a little softer (but still readable: no hover on phones). */}
       <p className={`text-sm font-bold mb-4 transition-colors duration-300 ${isActive ? 'text-foreground/90' : 'text-foreground/70'}`}>
-        {roleText}
+        <Manifest text={exp.role} mode={wave} />
         <span className={`font-normal transition-colors duration-300 ${isActive ? 'text-foreground/70' : 'text-foreground/50'}`}> · {exp.location}</span>
       </p>
       <ul className="space-y-2">
@@ -566,9 +500,6 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }
 
 // ─── Portfolio ────────────────────────────────────────────────────────────────
 export default function Portfolio() {
-  const projectsLabel    = useCyclingLabel(['PROJECTS', 'VĪSIŌ_CREĀTŌRIS'] as const);
-  const experienceLabel  = useCyclingLabel(['EXPERIENCE', 'EXPERIENTIA'] as const);
-  const projectsSubLabel = useCyclingLabel(['A collection of experimental builds and production-ready systems.', 'Fabricae experimentales et systemata parata.'] as const);
   const [hoveredExp, setHoveredExp] = useState<number | null>(null);
   const [selectedExp, setSelectedExp] = useState(0);
   const [castId, setCastId] = useState(0); // bumps each time the circle "casts"
@@ -697,9 +628,9 @@ export default function Portfolio() {
             <Incantation as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
               {"// QUEST_LOG"}
             </Incantation>
-            <h3 className="text-xl sm:text-2xl md:text-4xl font-display font-bold tracking-[0.08em] whitespace-nowrap overflow-hidden">{projectsLabel}</h3>
+            <Incantation as="h3" className="text-xl sm:text-2xl md:text-4xl font-display font-bold tracking-[0.08em] whitespace-nowrap overflow-x-clip">PROJECTS</Incantation>
           </div>
-          <p className="text-xs font-mono text-foreground/40 max-w-xs">{projectsSubLabel}</p>
+          <Incantation as="p" className="text-xs font-mono text-foreground/40 max-w-xs">A collection of experimental builds and production-ready systems.</Incantation>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {projects.map((p, i) => (
@@ -719,7 +650,7 @@ export default function Portfolio() {
               <Incantation as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
                 {"// CAMPAIGN_LOG"}
               </Incantation>
-              <h3 className="text-xl sm:text-2xl md:text-4xl font-display font-bold tracking-[0.08em] whitespace-nowrap overflow-hidden">{experienceLabel}</h3>
+              <Incantation as="h3" className="text-xl sm:text-2xl md:text-4xl font-display font-bold tracking-[0.08em] whitespace-nowrap overflow-x-clip">EXPERIENCE</Incantation>
             </div>
             <div className="hidden md:block">
               <ExperiencePanel exp={experiences[selectedExp]} />
