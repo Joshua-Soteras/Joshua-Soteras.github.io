@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useInView } from 'motion/react';
 import { prefersReducedMotion } from '@/lib/armiger';
 import { play } from '@/lib/sfx';
+import { WindowCorners } from './ArmsWindow';
 
 export type Part = { t: string; strong?: boolean };
 export type Block = { kind: 'lead' | 'bullet'; parts: Part[] };
@@ -81,10 +82,12 @@ export default function DialogueBox({
           skip();
         }
       }}
-      className={`ff-window relative p-5 pt-7 ${done ? '' : 'cursor-pointer'} ${className}`}
+      className={`arms-window relative p-7 ${done ? '' : 'cursor-pointer'} ${className}`}
     >
+      <WindowCorners />
+
       {/* name tag */}
-      <span className="absolute -top-3 left-5 px-3 py-0.5 text-[11px] font-display font-bold tracking-[0.3em] bg-background border border-glow/50 text-glow">
+      <span className="absolute -top-3 left-12 px-3 py-0.5 text-[11px] font-display font-bold tracking-[0.3em] bg-background border border-glow/50 text-glow">
         {speaker}
       </span>
 
@@ -111,7 +114,7 @@ export default function DialogueBox({
       {/* "press to continue" */}
       <span
         aria-hidden="true"
-        className={`absolute bottom-3 right-4 text-glow text-sm ${done ? 'dialogue-arrow' : 'opacity-0'}`}
+        className={`absolute bottom-3 right-12 text-glow text-sm ${done ? 'dialogue-arrow' : 'opacity-0'}`}
       >
         ▼
       </span>

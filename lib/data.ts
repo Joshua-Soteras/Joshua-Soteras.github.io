@@ -44,7 +44,7 @@ export type Experience = {
 
 export const PROJECTS: Project[] = [
   {
-    title: "VISIO_MEMORIA",
+    title: "VISIO MEMORIA",
     desc: "A real-time facial recognition pipeline combining YOLOv8-Face detection with DINOv3 ViT-B/16 embeddings, running locally on Apple Silicon with a planned FAISS + SQLite identity database.",
     tags: ["Python", "PyTorch", "YOLOv8", "DINOv3", "RAG"],
     image: "/assets/images/projects/vm_cropped.png",
@@ -81,7 +81,7 @@ export const PROJECTS: Project[] = [
 
 export const EXPERIENCES: Experience[] = [
   {
-    company: "SONY_PICTURES",
+    company: "SONY PICTURES ENTERTAINMENT",
     role: "AI Software Engineer Intern",
     location: "Culver City, CA",
     period: "SEP 2026 — PRESENT",
@@ -102,7 +102,7 @@ export const EXPERIENCES: Experience[] = [
     ],
   },
   {
-    company: "LEIDOS_QTC_MGMT",
+    company: "LEIDOS QTC MANAGEMENT",
     role: "Software Engineer Intern",
     location: "Los Angeles, CA",
     period: "AUG 2024 — MAY 2025",
@@ -123,7 +123,7 @@ export const EXPERIENCES: Experience[] = [
     ],
   },
   {
-    company: "AERY_LLC",
+    company: "AERY LLC",
     role: "Software Engineer",
     location: "Los Angeles, CA",
     period: "JAN 2025 — JUN 2025",
@@ -142,7 +142,7 @@ export const EXPERIENCES: Experience[] = [
     ],
   },
   {
-    company: "CSULA",
+    company: "CALIFORNIA STATE UNIVERSITY, LOS ANGELES",
     role: "Computer Science Teaching Associate",
     location: "Los Angeles, CA",
     period: "AUG 2025 — PRESENT",

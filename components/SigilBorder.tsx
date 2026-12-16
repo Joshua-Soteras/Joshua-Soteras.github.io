@@ -13,6 +13,8 @@ interface SigilBorderProps {
   size?: keyof typeof CORNER_SIZES;
   /** Corners breathe softly even when idle (used for the contact icons). */
   idlePulse?: boolean;
+  /** Set false when the child draws its own corners; the click ripple stays. */
+  corners?: boolean;
 }
 
 function Corner({ pos, edges, dot, size }: { pos: string; edges: string; dot: string; size: string }) {
@@ -27,7 +29,7 @@ function Corner({ pos, edges, dot, size }: { pos: string; edges: string; dot: st
  * Wraps an element with four sigil corners (an L-bracket capped with a small diamond).
  * Hover lights them up; a click casts a ripple of light from the pointer.
  */
-export default function SigilBorder({ children, className = '', size = 'md', idlePulse = false }: SigilBorderProps) {
+export default function SigilBorder({ children, className = '', size = 'md', idlePulse = false, corners = true }: SigilBorderProps) {
   const [hovered, setHovered] = useState(false);
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
 
@@ -50,7 +52,7 @@ export default function SigilBorder({ children, className = '', size = 'md', idl
     >
       {children}
 
-      <div
+      {corners && <div
         className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${cornerState}`}
         style={hovered ? { filter: 'drop-shadow(0 0 4px var(--glow))' } : undefined}
       >
@@ -58,7 +60,7 @@ export default function SigilBorder({ children, className = '', size = 'md', idl
         <Corner size={s} pos="-top-1 -right-1" edges="border-t-2 border-r-2" dot="-top-[3px] -right-[3px]" />
         <Corner size={s} pos="-bottom-1 -left-1" edges="border-b-2 border-l-2" dot="-bottom-[3px] -left-[3px]" />
         <Corner size={s} pos="-bottom-1 -right-1" edges="border-b-2 border-r-2" dot="-bottom-[3px] -right-[3px]" />
-      </div>
+      </div>}
 
       {ripples.map((p) => (
         <span

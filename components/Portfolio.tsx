@@ -7,7 +7,9 @@ import GitHubIcon from './GitHubIcon';
 import Incantation from './Incantation';
 import Manifest, { igniteDuration, igniteStep, type ManifestMode } from './Manifest';
 import SigilBorder from './SigilBorder';
+import { WeaponMount, WindowCorners } from './ArmsWindow';
 import TransmutationCircle from './TransmutationCircle';
+import TargetPortrait, { SeerBackdrop } from './TargetPortrait';
 import SwordCursor from './SwordCursor';
 import { ArmigerBurst } from './Armiger';
 import { prefersReducedMotion } from '@/lib/armiger';
@@ -15,7 +17,7 @@ import { MoonDisc } from './Moon';
 import DialogueBox, { type Block } from './DialogueBox';
 import Skills from './Skills';
 import { play as playSfx } from '@/lib/sfx';
-import { PROJECTS as projects, EXPERIENCES as experiences, type Experience } from '@/lib/data';
+import { PROJECTS as projects, EXPERIENCES as experiences, CONTACT_LINKS, type Experience } from '@/lib/data';
 
 // ─── Hero headline ────────────────────────────────────────────────────────────
 const PHRASES = [
@@ -69,7 +71,7 @@ function AnimatedName() {
   const { secondAt } = phraseTiming(phrase, lead);
 
   return (
-    <h1 className="font-display text-[clamp(1.5rem,8.4vw,1.875rem)] sm:text-5xl md:text-4xl lg:text-5xl xl:text-[3.5rem] font-bold tracking-[0.06em] overflow-x-clip whitespace-nowrap leading-[1.1]">
+    <h1 className="font-title text-[clamp(2.5rem,13.5vw,3.5rem)] sm:text-7xl md:text-6xl lg:text-7xl xl:text-[5.5rem] tracking-[0.06em] overflow-x-clip whitespace-nowrap leading-[1.15]">
       <Manifest key={`${idx}-1`} text={phrase.l1} mode={mode} sweep delayMs={lead} className="inline-block" />{' '}
       <br />
       <Manifest key={`${idx}-2`} text={phrase.l2} mode={mode} sweep delayMs={secondAt} className="inline-block" />
@@ -175,22 +177,24 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1 }}
       viewport={{ once: true }}
-      className="group relative border border-foreground/10 bg-background/35 backdrop-blur-[2px] p-6 hover:border-glow/50 transition-all cursor-pointer overflow-hidden h-full"
+      className="group arms-window relative p-7 cursor-pointer overflow-hidden h-full"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       <div className="card-glow absolute inset-0 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity" />
+      <WindowCorners />
 
-      <div className="relative z-10 space-y-4">
+      <div className="@container relative z-10 space-y-4">
         <div className="flex justify-between items-start gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+          {/* narrow cards put the title under its emblem, so long words never break in two */}
+          <div className="flex flex-col items-start @min-[18.5rem]:flex-row @min-[18.5rem]:items-center gap-3 min-w-0">
             {image && (
-              <div className="w-9 h-9 shrink-0 overflow-hidden border border-foreground/20">
+              <WeaponMount className="-ml-1.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={image} alt="" className="w-full h-full object-cover" />
-              </div>
+              </WeaponMount>
             )}
-            <h3 className="text-xl font-bold tracking-tighter transition-[text-shadow] group-hover:glow-text">
+            <h3 className="min-w-0 break-words font-title text-2xl sm:text-3xl leading-tight tracking-[0.07em] transition-[text-shadow] group-hover:glow-text">
               {title}
             </h3>
           </div>
@@ -281,8 +285,9 @@ function VictusCard({ index }: { index: number }) {
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1 }}
       viewport={{ once: true }}
-      className="animate-arcane-border relative border bg-background/35 backdrop-blur-[2px] p-6 overflow-hidden h-full cursor-default"
+      className="group arms-window animate-arcane-border relative p-7 overflow-hidden h-full cursor-default"
     >
+      <WindowCorners />
       {/* The seal: a faint transmutation circle keeping the scroll shut */}
       <div aria-hidden="true" className="absolute -right-12 -bottom-12 w-56 opacity-[0.16] pointer-events-none">
         <TransmutationCircle />
@@ -297,12 +302,12 @@ function VictusCard({ index }: { index: number }) {
 
         {/* Header */}
         <div className="flex justify-between items-start gap-2 mb-4">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 shrink-0 border border-foreground/20 flex items-center justify-center bg-foreground/5">
+          <div className="flex items-center gap-3">
+            <WeaponMount className="-ml-1.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/assets/images/projects/anon.svg" alt="" className="w-6 h-6 opacity-60 animate-sigil-breathe" />
-            </div>
-            <h3 className="text-xl font-bold tracking-tighter glow-text">
+              <img src="/assets/images/projects/anon.svg" alt="" className="w-full h-full p-1 invert opacity-70" />
+            </WeaponMount>
+            <h3 className="font-title text-2xl sm:text-3xl leading-tight tracking-[0.07em] glow-text">
               CIBI
             </h3>
           </div>
@@ -346,23 +351,18 @@ function VictusCard({ index }: { index: number }) {
 
 // ─── Experience ───────────────────────────────────────────────────────────────
 function CompanyLogo({ exp }: { exp: Experience }) {
+  const plate = exp.logo && exp.logoBackdrop === 'light';
   return (
-    <div
-      className={`w-9 h-9 shrink-0 overflow-hidden border border-foreground/20 flex items-center justify-center ${
-        exp.logo && exp.logoBackdrop === 'light' ? 'bg-white' : 'bg-foreground/5'
-      }`}
-    >
-      {exp.logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={exp.logo}
-          alt=""
-          className="w-full h-full object-contain p-1 grayscale group-hover:grayscale-0 transition-[filter]"
-        />
-      ) : (
-        <span className="text-[11px] font-bold font-mono tracking-tighter text-foreground/70">{exp.monogram}</span>
-      )}
-    </div>
+    <WeaponMount size={72} className="-ml-1.5">
+      <span className={`flex h-full w-full items-center justify-center ${plate ? 'bg-white' : ''}`}>
+        {exp.logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={exp.logo} alt="" className="w-[28px] h-[28px] object-contain grayscale group-hover:grayscale-0 transition-[filter]" />
+        ) : (
+          <span className="text-[11px] font-bold font-mono tracking-tighter text-foreground/80">{exp.monogram}</span>
+        )}
+      </span>
+    </WeaponMount>
   );
 }
 
@@ -407,7 +407,7 @@ function ExpImages({ exp }: { exp: Experience }) {
   if (process.env.NODE_ENV === 'production') return null;
   return (
     <div className="relative aspect-video border border-dashed border-foreground/25 flex items-center justify-center overflow-hidden">
-      <span className="text-[9px] font-mono tracking-widest text-foreground/30">NO_SIGNAL // ADD IMAGES</span>
+      <span className="text-[9px] font-mono tracking-widest text-foreground/30">NO SIGNAL — ADD IMAGES</span>
     </div>
   );
 }
@@ -420,13 +420,15 @@ function ExperiencePanel({ exp }: { exp: Experience }) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className="ff-window p-5 space-y-4"
+      className="group arms-window exp-panel relative p-6 space-y-4"
     >
-      <div className="flex items-center gap-3">
+      <WindowCorners />
+      {/* the name drops under the mount when the column is too narrow to hold both */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <CompanyLogo exp={exp} />
-        <div className="min-w-0">
-          <div className="text-[8px] font-mono tracking-widest text-foreground/40">▶ SELECTED_LOG</div>
-          <h4 className="text-base font-bold tracking-tight truncate"><Manifest text={exp.company} mode="ignite" /></h4>
+        <div className="min-w-0 flex-1 basis-36">
+          <div className="text-[8px] font-mono tracking-widest text-foreground/40">▶ SELECTED LOG</div>
+          <h4 className="font-title text-2xl leading-tight tracking-[0.06em]"><Manifest text={exp.company} mode="ignite" /></h4>
         </div>
       </div>
       <p className="text-sm text-foreground/85 leading-relaxed">{exp.summary}</p>
@@ -454,14 +456,14 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }
       onMouseEnter={() => { setHoveredExp(i); onSelect(i); }}
       onMouseLeave={() => setHoveredExp(null)}
       onFocus={() => onSelect(i)}
-      className={`group relative pl-8 border-l transition-all duration-300 outline-none focus-visible:ring-1 focus-visible:ring-foreground/40 ${
+      className={`group relative pl-5 sm:pl-8 border-l transition-all duration-300 outline-none focus-visible:ring-1 focus-visible:ring-foreground/40 ${
         isActive
           ? 'exp-active'
           : hoveredExp !== null
             ? 'exp-dimmed border-foreground/20'
             : 'border-foreground/20'
       }`}
-      style={{ opacity: hoveredExp !== null && !isActive ? 0.4 : 1 }}
+      style={{ opacity: hoveredExp !== null && !isActive ? 0.55 : 1 }}
     >
       <div className="absolute -left-[5px] top-0 w-[9px] h-[9px] rotate-45 bg-foreground group-hover:bg-glow transition-colors" />
       {/* The sword marks the role shown in the detail panel */}
@@ -470,12 +472,15 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }
           <SwordCursor className="w-6 h-[7.5px]" />
         </span>
       )}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2">
+      {/* framed like a project card; only the role shown in the panel takes the light of the grid's target */}
+      <div className={`arms-window relative p-6 sm:p-7${selected ? ' target-glow is-active' : ''}`}>
+      <WindowCorners />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-2 gap-2">
         <div className="flex items-center gap-3 min-w-0">
           <CompanyLogo exp={exp} />
-          <h4 className="text-xl font-bold tracking-tight"><Manifest text={exp.company} mode={wave} /></h4>
+          <h4 className="min-w-0 font-title text-2xl sm:text-3xl leading-tight tracking-[0.07em]"><Manifest text={exp.company} mode={wave} /></h4>
         </div>
-        <span className="text-xs font-mono bg-foreground/5 px-2 py-1 self-start sm:self-auto">{exp.period}</span>
+        <span className="shrink-0 text-xs font-mono bg-foreground/5 px-2 py-1 self-start lg:self-auto">{exp.period}</span>
       </div>
       {/* The hovered role reads at full strength; the rest sit a little softer (but still readable: no hover on phones). */}
       <p className={`text-sm font-bold mb-4 transition-colors duration-300 ${isActive ? 'text-foreground/90' : 'text-foreground/70'}`}>
@@ -494,36 +499,21 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }
       <div className="md:hidden mt-4">
         <ExpDetails exp={exp} />
       </div>
+      </div>
     </div>
   );
 }
 
 // ─── Portfolio ────────────────────────────────────────────────────────────────
+const HERO_LINKS = [
+  { label: 'GitHub', href: CONTACT_LINKS.github, Icon: GitHubIcon, external: true },
+  { label: 'LinkedIn', href: CONTACT_LINKS.linkedin, Icon: Linkedin, external: true },
+  { label: 'Email', href: CONTACT_LINKS.email, Icon: Mail, external: false },
+];
+
 export default function Portfolio() {
   const [hoveredExp, setHoveredExp] = useState<number | null>(null);
   const [selectedExp, setSelectedExp] = useState(0);
-  const [castId, setCastId] = useState(0); // bumps each time the circle "casts"
-
-  const lastCastRef = useRef(-Infinity); // when the circle last cast, so hovering can't spam it
-
-  // Every so often the circle casts: rings of light, crystal shards, and the Royal Arms
-  // swirl around the portrait before launching away.
-  useEffect(() => {
-    let castTimer: ReturnType<typeof setTimeout>;
-    const cast = () => {
-      const sinceLast = performance.now() - lastCastRef.current;
-      if (sinceLast < 6000) {
-        // a summon (e.g. from hovering) is still playing — let it finish
-        castTimer = setTimeout(cast, 6500 - sinceLast);
-        return;
-      }
-      lastCastRef.current = performance.now();
-      setCastId((c) => c + 1);
-      castTimer = setTimeout(cast, 10000 + Math.random() * 5000);
-    };
-    castTimer = setTimeout(cast, 3500 + Math.random() * 2000);
-    return () => clearTimeout(castTimer);
-  }, []);
 
   return (
     <main className="min-h-screen pb-20 overflow-x-clip">
@@ -532,14 +522,13 @@ export default function Portfolio() {
       <section id="about" className="max-w-7xl mx-auto px-4 py-24 md:py-32 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
         <motion.div
           initial={{ opacity: 0, x: -50 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
+          animate={{ opacity: 1, x: 0 }} // the landing view: nothing to scroll to
           className="space-y-6"
         >
           <div className="space-y-3">
             {/* Static label — about section is the landing view, no scroll trigger needed */}
-            <h2 className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
-              {"// Computer Vision / AI Software Engineer"}
+            <h2 className="text-xl sm:text-2xl font-title text-foreground/60 tracking-[0.18em]">
+              Computer Vision / AI Software Engineer
             </h2>
             <AnimatedName />
             <div aria-hidden="true" className="h-px w-full max-w-md bg-gradient-to-r from-foreground/70 via-glow/50 to-transparent" />
@@ -547,60 +536,52 @@ export default function Portfolio() {
 
           <DialogueBox speaker="JOSHUA" blocks={ABOUT_BLOCKS} className="max-w-lg" />
 
-          <div className="flex flex-wrap gap-y-3 gap-x-2 sm:gap-x-4 items-center">
-            <SigilBorder>
-              <a
-                href="/assets/docs/resume.pdf"
-                download="Joshua_Soteras_Resume.pdf"
-                className="px-4 py-2.5 text-xs tracking-[0.15em] whitespace-nowrap sm:px-6 sm:py-3 sm:text-sm sm:tracking-widest bg-foreground text-background font-bold hover:scale-105 transition-transform active:scale-95 inline-block"
-              >
-                DOWNLOAD RESUME
-              </a>
-            </SigilBorder>
-            <div className="flex items-center gap-4 px-2 sm:gap-6 sm:px-4">
-              <SigilBorder size="sm">
-                <a href="https://github.com/Joshua-Soteras" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="block p-1">
-                  <GitHubIcon className="w-5 h-5 icon-glow" />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-4 sm:gap-x-6">
+            {/* a small arms window, lettered like the titles */}
+            <a
+              href={CONTACT_LINKS.resume}
+              download="Joshua_Soteras_Resume.pdf"
+              className="group arms-window arms-button relative inline-flex items-center whitespace-nowrap px-7 py-3 sm:px-9 font-title text-xl sm:text-2xl leading-none tracking-[0.18em] text-foreground hover:glow-text focus-visible:glow-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glow/70 transition-transform active:scale-95"
+            >
+              <WindowCorners />
+              Download Resume
+            </a>
+            {/* the links sit in weapon mounts, like the emblems on the project cards */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              {HERO_LINKS.map(({ label, href, Icon, external }) => (
+                <a
+                  key={label}
+                  href={href}
+                  {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  aria-label={label}
+                  className="group rounded-full focus-visible:outline-2 focus-visible:outline-glow/70 transition-transform active:scale-95"
+                >
+                  <WeaponMount size={56}>
+                    <Icon className="w-full h-full p-1.5 text-[#e8f1fb]" />
+                  </WeaponMount>
                 </a>
-              </SigilBorder>
-              <SigilBorder size="sm">
-                <a href="https://www.linkedin.com/in/joshua-soteras/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="block p-1">
-                  <Linkedin className="w-5 h-5 icon-glow" />
-                </a>
-              </SigilBorder>
-              <SigilBorder size="sm">
-                <a href="mailto:soterasjoshua@gmail.com" aria-label="Email" className="block p-1">
-                  <Mail className="w-5 h-5 icon-glow" />
-                </a>
-              </SigilBorder>
+              ))}
             </div>
           </div>
         </motion.div>
 
-        {/* The portrait, held inside a transmutation circle that casts every few seconds */}
+        {/* The portrait, targeted like a node of the Ascension Grid, with the Royal Arms circling it */}
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true }}
+          animate={{ opacity: 1, scale: 1 }}
           className="relative max-w-md mx-auto w-full"
-          // hovering the portrait calls the Royal Arms (not more than once every ~6s)
-          onMouseEnter={() => {
-            const now = performance.now();
-            if (now - lastCastRef.current < 6000) return;
-            lastCastRef.current = now;
-            setCastId((c) => c + 1);
-            playSfx('cast');
-          }}
         >
-          {/* The moon hangs above the circle, like it does over the title in the game */}
-          <MoonDisc interactive className="hidden md:block absolute -top-36 left-1/2 -translate-x-1/2 w-[110px] h-[110px]" />
-          <TransmutationCircle castId={castId} armiger>
+          <SeerBackdrop />
+          {/* The moon hangs above the portrait, like it does over the title in the game */}
+          <MoonDisc interactive className="hidden md:block absolute -top-[158px] left-1/2 -translate-x-1/2 w-[150px] h-[150px]" />
+          <TargetPortrait>
             <div className="relative w-full h-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/assets/images/profile.png"
                 alt="Joshua Soteras"
-                className="absolute inset-0 w-full h-full object-cover object-center"
+                // the slight zoom hides a see-through strip down each side of the file
+                className="absolute inset-0 w-full h-full object-cover object-center scale-[1.04]"
                 style={{ filter: 'grayscale(0.7) contrast(1.05) brightness(0.95)' }}
               />
               {/* cool moonlight tint toward the rim */}
@@ -608,38 +589,9 @@ export default function Portfolio() {
                 className="absolute inset-0 pointer-events-none"
                 style={{ background: 'radial-gradient(circle, transparent 45%, color-mix(in srgb, var(--arcane) 40%, transparent) 100%)', mixBlendMode: 'soft-light' }}
               />
-              {/* the flash of a cast */}
-              {castId > 0 && (
-                <div
-                  key={castId}
-                  className="animate-cast-flash absolute inset-0 pointer-events-none"
-                  style={{ background: 'radial-gradient(circle, rgb(255 255 255 / 0.95), color-mix(in srgb, var(--glow) 60%, transparent) 60%, transparent 85%)' }}
-                />
-              )}
             </div>
-          </TransmutationCircle>
+          </TargetPortrait>
         </motion.div>
-      </section>
-
-      {/* ── Projects ───────────────────────────────────────────────────────── */}
-      <section id="projects" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/5">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
-          <div className="space-y-2">
-            <Incantation as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
-              {"// QUEST_LOG"}
-            </Incantation>
-            <Incantation as="h3" className="text-xl sm:text-2xl md:text-4xl font-display font-bold tracking-[0.08em] whitespace-nowrap overflow-x-clip">PROJECTS</Incantation>
-          </div>
-          <Incantation as="p" className="text-xs font-mono text-foreground/40 max-w-xs">A collection of experimental builds and production-ready systems.</Incantation>
-        </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {projects.map((p, i) => (
-            <SigilBorder key={i} size="sm" className="block">
-              <ProjectCard {...p} index={i} />
-            </SigilBorder>
-          ))}
-          <VictusCard index={projects.length} />
-        </div>
       </section>
 
       {/* ── Experience ─────────────────────────────────────────────────────── */}
@@ -647,16 +599,16 @@ export default function Portfolio() {
         <div className="grid md:grid-cols-3 gap-12">
           <div className="space-y-8 md:sticky md:top-24 md:self-start">
             <div className="space-y-2">
-              <Incantation as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
-                {"// CAMPAIGN_LOG"}
+              <Incantation as="h2" className="text-xl sm:text-2xl font-title text-foreground/60 tracking-[0.18em]">
+                CAMPAIGN LOG
               </Incantation>
-              <Incantation as="h3" className="text-xl sm:text-2xl md:text-4xl font-display font-bold tracking-[0.08em] whitespace-nowrap overflow-x-clip">EXPERIENCE</Incantation>
+              <Incantation as="h3" className="text-4xl sm:text-5xl lg:text-6xl font-title tracking-[0.08em] whitespace-nowrap overflow-x-clip">EXPERIENCE</Incantation>
             </div>
             <div className="hidden md:block">
               <ExperiencePanel exp={experiences[selectedExp]} />
             </div>
           </div>
-          <div className="md:col-span-2 space-y-12">
+          <div className="md:col-span-2 space-y-8">
             {experiences.map((exp, i) => (
               <motion.div
                 key={i}
@@ -668,6 +620,27 @@ export default function Portfolio() {
               </motion.div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ── Projects ───────────────────────────────────────────────────────── */}
+      <section id="projects" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/5">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+          <div className="space-y-2">
+            <Incantation as="h2" className="text-xl sm:text-2xl font-title text-foreground/60 tracking-[0.18em]">
+              QUEST LOG
+            </Incantation>
+            <Incantation as="h3" className="text-4xl sm:text-5xl lg:text-6xl font-title tracking-[0.08em] whitespace-nowrap overflow-x-clip">PROJECTS</Incantation>
+          </div>
+          <Incantation as="p" className="text-xs font-mono text-foreground/40 max-w-xs">A collection of experimental builds and production-ready systems.</Incantation>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {projects.map((p, i) => (
+            <SigilBorder key={i} size="sm" corners={false} className="block">
+              <ProjectCard {...p} index={i} />
+            </SigilBorder>
+          ))}
+          <VictusCard index={projects.length} />
         </div>
       </section>
 

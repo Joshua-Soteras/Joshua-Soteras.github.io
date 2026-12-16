@@ -35,20 +35,20 @@
   --term-fg: #cfe6ff;
   --sky-top: #cddae8;
   --sky-bottom: #f1eee4;
-  --cloud: rgb(255 255 255 / 0.6);
+  --cloud-filter: brightness(0) invert(1) opacity(0.7); /* the night cloud textures, as plain white */
   --night: 0;
 }
 
 .dark {
-  --background: #060b14;
+  --background: #0a1216;
   --foreground: #dce6ee;
   --accent: #d08a43;
   --arcane: #5f98ee;
   --glow: #a8d0ff;
   --blade-tip: #ffffff;
-  --sky-top: #0b182b;
-  --sky-bottom: #04070d;
-  --cloud: rgb(140 172 210 / 0.17);
+  --sky-top: #0d171c; /* the dark teal-slate of a moonlit, overcast night */
+  --sky-bottom: #142328;
+  --cloud-filter: none;
   --night: 1;
 }
 
@@ -62,6 +62,15 @@ body {
   background: color-mix(in srgb, var(--arcane) 45%, transparent);
 }
 
+/* Big titles in the Final Fantasy lettering. It only draws capitals (its few lowercase letters are a
+   different style), so the text is uppercased; Cinzel supplies spaces and anything else. */
+.font-title {
+  font-family: var(--font-ff), var(--font-display), serif;
+  font-weight: 400;
+  font-synthesis: none;
+  text-transform: uppercase;
+}
+
 /* ── Night sky ────────────────────────────────────────────────────────────── */
 @keyframes twinkle {
   0%, 100% { opacity: 0.2; }
@@ -69,11 +78,26 @@ body {
 }
 .animate-twinkle { animation: twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite; }
 
-@keyframes drift {
-  from { transform: translateX(-6%); }
-  to   { transform: translateX(6%); }
+/* Clouds: each layer holds two copies of a texture that tiles left to right, and slides by exactly
+   one copy, so the loop has no seam. A copy is at least 1200px wide so phones don't squash it. */
+.cloud-layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(2 * max(100vw, 1200px));
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
+  filter: var(--cloud-filter);
+  animation: cloud-drift var(--dur, 180s) linear infinite;
+  will-change: transform;
 }
-.animate-drift { animation: drift var(--dur, 90s) ease-in-out infinite alternate; }
+@keyframes cloud-drift {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud-layer { animation: none; }
+}
 
 /* Faint background stars: far dimmer than .animate-twinkle, so they never compete with the content.
    The base opacity is also what they rest at when reduced motion switches the animation off. */
@@ -150,10 +174,144 @@ body {
   .mf-blade { display: none; }
 }
 
+/* ── Arms window: the project cards, after FFXV's weapon menu ─────────────────
+   A muted slate panel with a second line set inside its edge, a faint woven texture, and filigree
+   in the corners (components/ArmsWindow.tsx). Hovering lights the frame and the weapon mount. */
+.arms-window {
+  border: 1px solid color-mix(in srgb, var(--foreground) 24%, transparent);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--foreground) 5.5%, transparent) 0.8px, transparent 1.3px) 0 0 / 7px 7px,
+    linear-gradient(180deg, color-mix(in srgb, #66748f 24%, transparent), color-mix(in srgb, var(--background) 62%, transparent));
+  --arms-inset:
+    inset 0 0 0 4px color-mix(in srgb, var(--background) 40%, transparent),
+    inset 0 0 0 5px color-mix(in srgb, var(--foreground) 17%, transparent);
+  box-shadow: var(--arms-inset), 0 10px 30px -16px rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(3px);
+  transition: border-color 0.3s;
+}
+.group:hover.arms-window { border-color: color-mix(in srgb, var(--glow) 60%, transparent); }
+
+.arms-corner {
+  position: absolute;
+  margin: 0; /* a box that spaces its children (space-y-*) must not nudge the corners off its edges */
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+  stroke: currentColor;
+  color: color-mix(in srgb, var(--foreground) 52%, transparent);
+  transition: color 0.3s, filter 0.3s;
+}
+.arms-leaf { fill: currentColor; }
+/* a button-sized window keeps its corners in proportion */
+.arms-button > .arms-corner { width: 24px; height: 24px; }
+.group:hover > .arms-corner { color: var(--glow); filter: drop-shadow(0 0 4px var(--glow)); }
+
+.arms-mount {
+  fill: color-mix(in srgb, var(--foreground) 13%, transparent);
+  stroke: color-mix(in srgb, var(--foreground) 46%, transparent);
+  stroke-width: 1.4;
+  transition: stroke 0.3s, fill 0.3s;
+}
+.arms-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--foreground) 34%, transparent);
+  stroke-width: 1;
+  transition: stroke 0.3s;
+}
+.arms-socket { fill: rgb(12 16 26 / 0.9); stroke: color-mix(in srgb, var(--foreground) 45%, transparent); stroke-width: 1.4; }
+.arms-flare {
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  top: 50%;
+  height: 1.5px;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--glow) 32%, var(--blade-tip) 50%, var(--glow) 68%, transparent);
+  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--glow) 70%, transparent);
+  transition: opacity 0.3s;
+}
+.group:hover .arms-mount { stroke: var(--glow); fill: color-mix(in srgb, var(--arcane) 26%, transparent); }
+.group:hover .arms-socket { stroke: var(--glow); }
+/* on the whole drawing: Safari ignores filter functions on shapes inside an SVG */
+.group:hover .arms-mount-svg { filter: drop-shadow(0 0 4px var(--glow)); }
+.group:hover .arms-flare { opacity: 0.8; }
+
+/* The light of the Ascension Grid's target, on the selected role's card and logo mount: pale
+   white-blue with a soft halo at night, ink blue on the dawn sky. */
+.target-glow { --target-ink: #eaf2ff; --target-halo: 168 196 255; }
+html:not(.dark) .target-glow { --target-ink: #2c5bb5; --target-halo: 61 115 212; }
+.arms-window.target-glow {
+  border-color: color-mix(in srgb, var(--target-ink) 58%, transparent);
+  box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.18), 0 0 18px -2px rgb(var(--target-halo) / 0.42),
+    inset 0 0 18px -6px rgb(var(--target-halo) / 0.35);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.arms-window.target-glow.is-active {
+  border-color: var(--target-ink);
+  animation: target-breathe 3.2s ease-in-out infinite;
+}
+@keyframes target-breathe {
+  0%, 100% {
+    box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.4), 0 0 22px -2px rgb(var(--target-halo) / 0.55),
+      inset 0 0 22px -6px rgb(var(--target-halo) / var(--inner-low, 0.25));
+  }
+  50% {
+    box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.6), 0 0 34px 1px rgb(var(--target-halo) / 0.7),
+      inset 0 0 30px -6px rgb(var(--target-halo) / var(--inner-high, 0.32));
+  }
+}
+/* reduced motion ends every animation at once, so give the chosen card its glow outright */
+@media (prefers-reduced-motion: reduce) {
+  .arms-window.target-glow.is-active {
+    animation: none;
+    box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.5), 0 0 28px 0 rgb(var(--target-halo) / 0.65);
+  }
+}
+.arms-window.target-glow > .arms-corner { color: var(--target-ink); filter: drop-shadow(0 0 3px rgb(var(--target-halo) / 0.8)); }
+/* a soft blue washes over the selected role card while it's hovered. Under the text (z-index -1,
+   inside the card's own stacking context). */
+.arms-window.target-glow { isolation: isolate; }
+.arms-window.target-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--arcane) 9%, transparent), color-mix(in srgb, var(--arcane) 2%, transparent));
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--arcane) 5%, transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.group:hover .arms-window.target-glow::before,
+.group:focus-visible .arms-window.target-glow::before { opacity: 1; }
+/* the side card keeps a little of its blue, faint enough to read over */
+.arms-window.exp-panel {
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--foreground) 5.5%, transparent) 0.8px, transparent 1.3px) 0 0 / 7px 7px,
+    linear-gradient(180deg, color-mix(in srgb, var(--arcane) 9%, transparent), color-mix(in srgb, var(--arcane) 2%, transparent)),
+    linear-gradient(180deg, color-mix(in srgb, #66748f 24%, transparent), color-mix(in srgb, var(--background) 62%, transparent));
+}
+.target-glow .arms-mount, .target-glow .arms-socket { stroke: var(--target-ink); }
+.target-glow .arms-mount-svg { filter: drop-shadow(0 0 4px rgb(var(--target-halo) / 0.75)); }
+.target-glow.is-active .arms-mount-svg { filter: drop-shadow(0 0 7px rgb(var(--target-halo) / 1)); }
+
 /* ── Transmutation circle ─────────────────────────────────────────────────── */
 @keyframes sigil-spin { to { transform: rotate(360deg); } }
 .sigil-spin     { transform-origin: 200px 200px; animation: sigil-spin 120s linear infinite; }
 .sigil-spin-rev { transform-origin: 200px 200px; animation: sigil-spin 160s linear infinite reverse; }
+
+/* The portrait's frame (TargetPortrait): the grid's target selector, dimmed, and the Seer's crest */
+.target-frame { color: #eaf2ff; opacity: 0.6; }
+.target-spin  { transform-origin: 200px 200px; animation: sigil-spin 48s linear infinite; }
+.seer-backdrop {
+  opacity: 0.2;
+  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 104%);
+  mask-image: radial-gradient(closest-side, #000 58%, transparent 104%);
+}
+/* pale light would vanish on the dawn sky, so both turn to ink */
+html:not(.dark) .target-frame { color: #27456f; opacity: 0.7; }
+html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180deg); }
 
 @keyframes sigil-breathe {
   0%, 100% { opacity: 0.55; }
@@ -161,15 +319,7 @@ body {
 }
 .animate-sigil-breathe { animation: sigil-breathe 3.2s ease-in-out infinite; }
 
-/* "Cast": a ring of light expanding out of the portrait */
-@keyframes cast-pulse {
-  0%   { transform: scale(1);   opacity: 0.95; stroke-width: 3; }
-  100% { transform: scale(1.7); opacity: 0;    stroke-width: 0.5; }
-}
-.sigil-cast   { transform-origin: 200px 200px; animation: cast-pulse 1.1s ease-out both; }
-.sigil-cast-2 { animation-delay: 0.18s; }
-
-/* Crystal shards thrown out when the Armiger is called */
+/* Crystal shards thrown out by the warp between sections */
 @keyframes shard-burst {
   0%   { transform: translate(0, 0) scale(1);   opacity: 0; }
   15%  {                                         opacity: 1; }
@@ -185,13 +335,6 @@ body {
   100% { opacity: 0; }
 }
 .armiger-halo { opacity: 0; animation: armiger-halo var(--halo-dur, 2.2s) ease-in-out both; }
-
-@keyframes cast-flash {
-  0%   { opacity: 0; }
-  30%  { opacity: 0.9; }
-  100% { opacity: 0; }
-}
-.animate-cast-flash { animation: cast-flash 1.1s ease-out forwards; }
 
 /* ── Sigil corners: click ripple ──────────────────────────────────────────── */
 @keyframes ripple {
@@ -238,11 +381,11 @@ body {
 @keyframes arcane-border {
   0%, 100% {
     border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
-    box-shadow: 0 0 0 0 transparent;
+    box-shadow: var(--arms-inset, 0 0 0 0 transparent), 0 0 0 0 transparent;
   }
   50% {
     border-color: color-mix(in srgb, var(--glow) 60%, transparent);
-    box-shadow: 0 0 18px -4px color-mix(in srgb, var(--glow) 45%, transparent);
+    box-shadow: var(--arms-inset, 0 0 0 0 transparent), 0 0 18px -4px color-mix(in srgb, var(--glow) 45%, transparent);
   }
 }
 .animate-arcane-border { animation: arcane-border 4.5s ease-in-out infinite; }
@@ -253,23 +396,6 @@ body {
 }
 .exp-active { animation: exp-border-pulse 2.4s ease-in-out infinite; }
 .exp-dimmed { border-left-color: color-mix(in srgb, var(--foreground) 8%, transparent); }
-
-/* ── Menu window (FFXV-style glass panel) ─────────────────────────────────── */
-.ff-window {
-  position: relative;
-  border: 1px solid color-mix(in srgb, var(--foreground) 35%, transparent);
-  border-radius: 4px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--arcane) 14%, transparent) 0%,
-    color-mix(in srgb, var(--background) 72%, transparent) 100%
-  );
-  backdrop-filter: blur(6px);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--background) 80%, transparent),
-    inset 0 0 24px color-mix(in srgb, var(--arcane) 9%, transparent),
-    0 10px 30px -14px rgb(0 0 0 / 0.55);
-}
 
 /* Respect users who ask for less motion */
 /* ── Warp: the jump between sections ──────────────────────────────────────── */
@@ -436,20 +562,113 @@ body {
 }
 .unleash-banner { animation: unleash-banner 3.2s ease-out 0.25s both; }
 
-/* ── Skills constellations: the lines between stars ─────────────────────────────
-   Visible by default (full-length dash, no offset). Only once the card has scrolled into view does
-   `.constellation-seen` replay them as a draw-in, so if that never runs the lines are still there. */
-.sky-line {
-  stroke: var(--glow);
-  stroke-dasharray: var(--len);
-  stroke-dashoffset: 0;
+/* ── Ascension Grid ─────────────────────────────────────────────────────────────
+   The skills menu (components/ascension/). Its art is pale light drawn for a dark ground, so the panel
+   keeps the night colours in Dawn too, on a smokier glass. */
+.ascension {
+  --background: #0a1216;
+  --foreground: #dce6ee;
+  --glow: #a8d0ff;
+  --arcane: #5f98ee;
+  --accent: #d08a43;
+  color: var(--foreground);
 }
-.constellation-seen .sky-line {
-  animation: sky-line-draw 0.9s ease-out both;
-  animation-delay: var(--d, 0s);
+html:not(.dark) .ascension.arms-window {
+  background:
+    radial-gradient(circle, rgb(220 230 238 / 0.055) 0.8px, transparent 1.3px) 0 0 / 7px 7px,
+    linear-gradient(180deg, rgb(24 37 48 / 0.88), rgb(12 22 29 / 0.88));
 }
-@keyframes sky-line-draw {
-  from { stroke-dashoffset: var(--len); }
+.asc-step, .asc-tab { cursor: pointer; border: 1px solid transparent; color: color-mix(in srgb, var(--foreground) 60%, transparent); }
+.asc-step { width: 34px; height: 44px; align-items: center; justify-content: center; }
+.asc-tab { width: 46px; height: 44px; padding: 0; border-color: rgb(200 215 235 / 0.18); background: rgb(12 18 24 / 0.55); }
+.asc-tab[aria-selected="true"] {
+  color: #e9f1ff;
+  border-color: rgb(170 200 255 / 0.65);
+  background: radial-gradient(circle, #5d77c9 0%, #2b3766 45%, rgb(22 29 44 / 0.85) 80%);
+}
+.asc-step:hover, .asc-tab:hover { color: #fff; }
+.asc-step:focus-visible, .asc-tab:focus-visible, .asc-pause:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+.asc-band {
+  order: 0;
+  min-height: 92px;
+  padding: 10px 20px;
+  font-size: 12px;
+  line-height: 1.55;
+  background: rgb(8 14 19 / 0.45);
+  border-block: 1px solid rgb(220 232 245 / 0.18);
+}
+.asc-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 960 / 660;
+  max-height: clamp(460px, calc(100vh - 270px), 680px);
+  overflow: hidden;
+  isolation: isolate;
+  /* a faint spotlight behind the graph; the night sky still shows through */
+  background: radial-gradient(ellipse 55% 68% at 50% 46%, rgb(104 126 143 / 0.24), rgb(104 126 143 / 0.08) 55%, transparent 78%);
+}
+.asc-stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.asc-stage > svg:not(.asc-nodes) { pointer-events: none; }
+.asc-crest {
+  opacity: 0.18;
+  -webkit-mask-image: radial-gradient(ellipse 66% 76% at 50% 46%, #000 48%, rgb(0 0 0 / 0.42) 100%);
+  mask-image: radial-gradient(ellipse 66% 76% at 50% 46%, #000 48%, rgb(0 0 0 / 0.42) 100%);
+}
+.asc-shimmer { mix-blend-mode: plus-lighter; }
+.asc-shimmer-a { opacity: 0.75; }
+.asc-shimmer-b { opacity: 0.35; }
+.asc-motion .asc-shimmer-a { animation: asc-shimmer 2.6s ease-in-out infinite alternate; }
+.asc-motion .asc-shimmer-b { animation: asc-shimmer 2.6s ease-in-out -2.6s infinite alternate; }
+@keyframes asc-shimmer { from { opacity: 0.12; } to { opacity: 1; } }
+.asc-node { cursor: pointer; outline: none; }
+.asc-focus { opacity: 0; }
+.asc-node:focus-visible .asc-focus { opacity: 1; }
+.asc-label {
+  font-size: 14px;
+  fill: #eaf1f7;
+  paint-order: stroke;
+  stroke: rgb(10 18 24 / 0.85);
+  stroke-width: 4.5px;
+  stroke-linejoin: round;
+}
+.asc-reticle { pointer-events: none; }
+.asc-motion .asc-reticle { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.asc-motion .asc-arrive { animation: asc-arrive 0.32s ease-out; }
+@keyframes asc-arrive { from { transform: scale(1.32); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.asc-flare { mix-blend-mode: plus-lighter; }
+.asc-motion .asc-flare { animation: asc-flare 3.2s ease-in-out infinite; }
+@keyframes asc-flare { 0%, 100% { opacity: 0.68; } 50% { opacity: 1; } }
+.asc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  padding: 10px 52px 14px;
+  font-size: 10px;
+  color: color-mix(in srgb, var(--foreground) 65%, transparent);
+  border-top: 1px solid rgb(220 232 245 / 0.14);
+}
+.asc-foot li { display: flex; align-items: center; gap: 6px; }
+.asc-key { width: 11px; height: 11px; border-radius: 50%; border: 2px solid; background: #222733; }
+.asc-key-gold { border-color: #d3d39c; }
+.asc-key-violet { border: 2px dotted #c4baff; }
+.asc-key-green { width: 12px; height: 12px; border: 3px double #9fd8b4; }
+.asc-key-plain { border: 1px dotted #fff; background: transparent; }
+.asc-pause { cursor: pointer; min-height: 28px; padding: 4px 10px; border: 1px solid rgb(220 232 245 / 0.3); color: var(--foreground); }
+@media (min-width: 1024px) {
+  .asc-band { min-height: 76px; }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  .asc-label { font-size: 16px; }
+}
+@media (max-width: 640px) {
+  /* the description moves under the grid, near the thumb */
+  .asc-band { order: 1; min-height: 108px; padding-inline: 14px; }
+  .asc-foot { order: 2; }
+  .asc-tab { width: 41px; }
+  .asc-stage { aspect-ratio: 500 / 682; max-height: none; }
+  .asc-label { font-size: 17px; }
 }
 
 /* ── Contact sky: the lines of both constellations ───────────────────────────────
@@ -466,7 +685,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .constellation-seen .sky-line { animation: none; }
   .contact-seen .contact-line { animation: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

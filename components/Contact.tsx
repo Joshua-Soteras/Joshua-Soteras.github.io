@@ -4,6 +4,7 @@ import { useState, type ComponentType, type SVGProps } from 'react';
 import { motion } from 'motion/react';
 import { Binary, BookOpen, FileText, Linkedin, Mail, Volume2, VolumeX } from 'lucide-react';
 import GitHubIcon from './GitHubIcon';
+import PlantedSword from './PlantedSword';
 import { CONTACT_LINKS } from '@/lib/data';
 import { play, setSound, useSoundOn } from '@/lib/sfx';
 
@@ -263,16 +264,16 @@ export default function Contact() {
           />
         ))}
 
-        {/* layer 2's name, hung over the arch. The beam of firelight runs up through the gap between
-            "//" and "GUIDES" (the two halves are equal width), so it never strikes through a letter. */}
+        {/* layer 2's name, hung over the arch. An empty half as wide as the word sits on the other
+            side, so the beam of firelight runs up beside "GUIDES" and never strikes through a letter. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center whitespace-nowrap font-mono text-[9px] sm:text-[10px] tracking-[0.45em] text-accent"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center whitespace-nowrap font-title text-base sm:text-xl tracking-[0.2em] text-accent"
           style={{ left: '50%', top: '64.5%' }}
         >
-          <span className="w-[7em] text-right">{'//'}</span>
+          <span className="w-[7em] text-right">GUIDES</span>
           <span className="w-[1.4em]" />
-          <span className="w-[7em]">GUIDES</span>
+          <span className="w-[7em]" />
         </span>
 
         {/* the contact stars: each one is a link */}
@@ -337,7 +338,8 @@ export default function Contact() {
           })}
         </ul>
 
-        {/* the fire itself, and the Kona beside it */}
+        {/* the fire itself, a sword planted in the ground on one side of it and the Kona on the other */}
+        <PlantedSword className="pointer-events-none absolute -bottom-1 left-[calc(50%-8.5rem)] w-14 h-auto" />
         <div className="absolute inset-x-0 bottom-0 flex justify-center pointer-events-none">
           <Campfire />
         </div>

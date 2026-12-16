@@ -3,65 +3,44 @@
 import { useState, useEffect, useRef, useCallback, useId, useMemo, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import { MoonDisc } from './Moon';
-import { ArmigerDefs, ArmigerLayer } from './Armiger';
-import { loaderGeometry, useArmigerLoader, type Geometry } from '@/lib/armiger';
+import { CloudLayers, StarField } from './NightSky';
+import { ArmigerDefs, ArmigerLayer, CrystalPieces, CrystalTrail, FormWindows } from './Armiger';
+import { ARMS_COUNT, LOADER_TRAIL, loaderGeometry, prefersReducedMotion, useArmigerOrbit } from '@/lib/armiger';
 
-const SESSION_KEY = 'soteras:booted';
+const NUMERAL = "[font-family:'Times_New_Roman',Times,serif] text-[1.15em] tracking-normal";
 
-const BOOT_LOGS = [
-  '> LIGHTING THE HEARTH...',
-  '> GRINDING KONA BEANS...',
-  '> SUMMONING THE CRYSTAL...',
-  '> DRAWING THE CIRCLE...',
-  '> OPENING THE ROYAL ARCHIVES...',
-  '> ACCESS GRANTED.',
-];
+const FIRST_MS = 350; // the first weapon is called
+const STEP_MS = 360; // ...then one more each step
+const SETTLE_MS = 800; // the last one finishes forming before UNLEASH appears
+const LEAVE_MS = 650; // the burst is well under way when the site starts to show
 
 // The boot screen is always night, whatever the page theme: pin the weapon colours it draws with.
 const NIGHT_VARS = {
   '--glow': '#a8d0ff',
   '--arcane': '#5f98ee',
   '--blade-tip': '#ffffff',
-  '--background': '#060b14',
+  '--background': '#0a1216',
+  '--cloud-filter': 'none',
 } as CSSProperties;
-
-/** The dotted paths the blades ride, split in two like a card's: far half behind the title, near half in front. */
-function LoaderHalos({ g, side, on }: { g: Geometry; side: 'back' | 'front'; on: boolean }) {
-  const sweep = side === 'back' ? 1 : 0;
-  return (
-    <g style={{ opacity: on ? 0.4 : 0, transition: 'opacity 0.6s ease' }}>
-      {g.rings.map((ring, i) => (
-        <g
-          key={i}
-          transform={`translate(${g.cx} ${g.cy + (ring.dy ?? 0)}) rotate(${((g.tilt * 180) / Math.PI).toFixed(2)})`}
-          fill="none"
-          stroke="var(--glow)"
-          strokeWidth={i === 0 ? 1.4 : 1}
-          strokeDasharray="2 7"
-          strokeLinecap="round"
-        >
-          <path d={`M ${-ring.rx} 0 A ${ring.rx} ${ring.ry} 0 0 ${sweep} ${ring.rx} 0`} />
-        </g>
-      ))}
-    </g>
-  );
-}
 
 /**
  * BootSequence Component
- * The intro: the Royal Arms gather and circle the title as the load climbs, then plunge when it
- * completes. A scroll of log lines runs beneath. Click or press any key to skip; it only plays
- * once per session.
+ * The intro, where the Royal Arms are the loading bar: one is summoned, then two, then three, each
+ * crystallising into an orbit around the title, hanging tip-down. When all are in, UNLEASH appears and waits.
+ * A click or key at any point, mid-summon included, shatters whatever has arrived into crystal and
+ * opens the site. It plays on every load.
  *
  * The parent owns the lifecycle — it mounts this inside <AnimatePresence> and
  * unmounts it when onComplete fires, which plays the exit animation below.
  * The boot screen is always night, regardless of the page theme.
  */
 export default function BootSequence({ onComplete }: { onComplete: () => void }) {
-  const [progress, setProgress] = useState(0);
-  const [logs, setLogs] = useState<string[]>([]);
+  const [count, setCount] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [unleashed, setUnleashed] = useState(false);
   const doneRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -70,51 +49,26 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
   const finish = useCallback(() => {
     if (doneRef.current) return;
     doneRef.current = true;
-    try {
-      sessionStorage.setItem(SESSION_KEY, '1');
-    } catch {
-      /* storage can be unavailable (private mode) — not worth failing over */
-    }
     onCompleteRef.current();
   }, []);
 
-  // Already played this session → go straight to the site
-  useEffect(() => {
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem(SESSION_KEY) === '1';
-    } catch {
-      /* ignore */
-    }
-    if (seen) finish();
-  }, [finish]);
-
-  // Progress bar (random jumps) + log lines over time
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setProgress((prev) => Math.min(prev + (Math.random() > 0.8 ? 15 : 2), 100));
-    }, 100);
-    const logTimers = BOOT_LOGS.map((log, i) =>
-      setTimeout(() => setLogs((prev) => [...prev, log]), i * 600)
-    );
-    return () => {
-      clearInterval(timer);
-      logTimers.forEach(clearTimeout);
-    };
-  }, []);
-
-  // The ring: blades arrive as the load climbs, then plunge once it completes
+  // The weapons themselves
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const stage = useRef<HTMLDivElement>(null);
   const back = useRef<(SVGGElement | null)[]>([]);
   const front = useRef<(SVGGElement | null)[]>([]);
-  const progressRef = useRef(0);
-  const launchedAt = useRef<number | null>(null);
+  const shardsBack = useRef<(SVGGElement | null)[]>([]);
+  const shardsFront = useRef<(SVGGElement | null)[]>([]);
+  const trailBack = useRef<(SVGGElement | null)[]>([]);
+  const trailFront = useRef<(SVGGElement | null)[]>([]);
+  const reveals = useRef<(SVGRectElement | null)[]>([]);
+  const countRef = useRef(0);
+  const unleashedAt = useRef<number | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
   useEffect(() => {
-    progressRef.current = progress / 100;
-  }, [progress]);
+    countRef.current = count;
+  }, [count]);
 
   useEffect(() => {
     const el = stage.current;
@@ -127,89 +81,122 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
   }, []);
 
   const geometry = useMemo(() => loaderGeometry(size.w, size.h), [size]);
-  useArmigerLoader(size.w > 0, progressRef, launchedAt, back, front, geometry);
+  useArmigerOrbit(
+    size.w > 0,
+    { summoned: countRef, brokenAt: unleashedAt, back, front, shardsBack, shardsFront, trailBack, trailFront, reveals },
+    geometry,
+    LOADER_TRAIL,
+  );
 
-  // Finish once the bar is full AND every log has printed: the blades plunge, then we go
-  const ready = progress >= 100 && logs.length === BOOT_LOGS.length;
+  // The load: one weapon at a time, then the prompt. It is counted in frames actually shown, so a
+  // stutter while the page is still loading holds the summoning back instead of calling several at once.
+  const measured = size.w > 0;
   useEffect(() => {
-    if (!ready) return;
-    launchedAt.current = performance.now();
-    const t = setTimeout(finish, 750);
-    return () => clearTimeout(t);
-  }, [ready, finish]);
-
-  // Skip: any key or click
-  useEffect(() => {
-    window.addEventListener('keydown', finish);
-    window.addEventListener('pointerdown', finish);
-    return () => {
-      window.removeEventListener('keydown', finish);
-      window.removeEventListener('pointerdown', finish);
+    if (!measured) return;
+    let raf = 0;
+    let last = performance.now();
+    let shown = 0; // ms of animation the visitor has seen
+    const readyAt = FIRST_MS + (ARMS_COUNT - 1) * STEP_MS + SETTLE_MS;
+    const tick = (now: number) => {
+      if (unleashedAt.current !== null) return;
+      shown += Math.min(50, now - last);
+      last = now;
+      if (shown >= FIRST_MS) setCount(Math.min(ARMS_COUNT, 1 + Math.floor((shown - FIRST_MS) / STEP_MS)));
+      if (shown >= readyAt) setReady(true);
+      else raf = requestAnimationFrame(tick);
     };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [measured]);
+
+  const unleash = useCallback(() => {
+    if (unleashedAt.current !== null) return;
+    unleashedAt.current = performance.now();
+    setUnleashed(true);
+    // with nothing summoned yet there is nothing to shatter, and with reduced motion nothing moves
+    leaveTimer.current = setTimeout(finish, countRef.current === 0 || prefersReducedMotion() ? 0 : LEAVE_MS);
   }, [finish]);
 
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+
+  // Any click, tap or ordinary key unleashes, whether or not the summoning has finished
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // shortcuts (reload, new tab…), bare modifiers and focus moves are not an answer to the prompt
+      if (e.metaKey || e.ctrlKey || e.altKey || /^(Shift|Control|Alt|Meta|CapsLock|Tab|F\d+)$/.test(e.key)) return;
+      unleash();
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (e.button === 0) unleash();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointer);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointer);
+    };
+  }, [unleash]);
+
   const viewBox = `0 0 ${size.w || 1} ${size.h || 1}`;
-  const haloOn = progress > 0 && !ready;
 
   return (
     <motion.div
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.1 }}
+      exit={{ opacity: 0, scale: 1.1, pointerEvents: 'none', transition: { duration: 0.6 } }}
       style={NIGHT_VARS}
-      className="fixed inset-0 z-[100] overflow-hidden bg-[radial-gradient(ellipse_at_80%_0%,#14284a_0%,#060b14_62%)] text-[#dce6ee] flex flex-col items-center justify-center p-4 font-mono cursor-pointer"
+      className="fixed inset-0 z-[100] overflow-hidden bg-[linear-gradient(180deg,#0d171c,#142328)] text-[#dce6ee] flex flex-col items-center justify-center p-4 font-mono cursor-pointer"
     >
+      <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
+        <StarField />
+        <CloudLayers />
+      </div>
       <MoonDisc always className="absolute -top-20 -right-12 w-[240px] h-[240px] md:w-[300px] md:h-[300px]" />
 
-      <div className="relative w-full max-w-md space-y-5">
+      <div className="relative w-full max-w-2xl flex flex-col items-center">
         {/* Title card, ringed by the Royal Arms: the far half of the orbit passes behind the
-            title, the near half in front of it */}
-        <div ref={stage} className="relative h-[200px] flex items-center justify-center">
+            title, the near half in front of it. Everything they do stays inside this box. */}
+        <div ref={stage} className="relative h-[270px] w-full flex items-center justify-center">
           <ArmigerDefs uid={uid} />
-          <ArmigerLayer uid={uid} layer={back} viewBox={viewBox}>
-            {size.w > 0 && <LoaderHalos g={geometry} side="back" on={haloOn} />}
+          <FormWindows uid={uid} reveals={reveals} />
+          <ArmigerLayer uid={uid} layer={back} viewBox={viewBox} echoes={false}>
+            <CrystalPieces pool={shardsBack} />
+            <CrystalTrail pool={trailBack} look={LOADER_TRAIL} />
           </ArmigerLayer>
           <div className="relative text-center space-y-3">
-            <h1 className="font-display text-3xl font-bold tracking-[0.35em] pl-[0.35em]">SOTERAS</h1>
+            <h1 className="font-title text-5xl tracking-[0.3em] pl-[0.3em]">SOTERAS</h1>
             <div className="h-px w-full bg-gradient-to-r from-transparent via-[#7fb2ff]/60 to-transparent" />
             <p className="text-[10px] tracking-[0.4em] text-[#dce6ee]/50">PORTFOLIO · MMXXVI</p>
           </div>
-          <ArmigerLayer uid={uid} layer={front} viewBox={viewBox}>
-            {size.w > 0 && <LoaderHalos g={geometry} side="front" on={haloOn} />}
+          <ArmigerLayer uid={uid} layer={front} viewBox={viewBox} echoes={false}>
+            <CrystalPieces pool={shardsFront} />
+            <CrystalTrail pool={trailFront} look={LOADER_TRAIL} />
           </ArmigerLayer>
         </div>
 
-        {/* Load bar */}
-        <div className="space-y-2">
-          <div className="h-[3px] w-full bg-white/10 overflow-hidden relative">
-            <motion.div
-              className="h-full bg-gradient-to-r from-[#5f98ee] to-[#dce6ee] shadow-[0_0_10px_#5f98ee]"
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              transition={{ type: 'spring', bounce: 0 }}
-            />
-          </div>
-          <div className="flex justify-between text-xs opacity-70">
-            <span>SUMMONING: {Math.round(progress)}%</span>
-            <span>STATUS: {progress < 100 ? 'LOADING' : 'READY'}</span>
-          </div>
-        </div>
+        {/* The load, counted in weapons */}
+        <motion.p aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: count > 0 && !unleashed ? 1 : 0 }} className="h-9 font-title text-2xl tracking-[0.25em] pl-[0.25em] text-[#dce6ee]/70">
+          {/* the lettering has no numerals, and the fallback's "1" reads as a bar: use a plain serif */}
+          <span className={NUMERAL}>{Math.max(1, count)}</span> of <span className={NUMERAL}>{ARMS_COUNT}</span>
+        </motion.p>
 
-        {/* Logs */}
-        <div className="h-[7.5rem] overflow-hidden text-sm space-y-1">
-          {logs.map((log, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              className={log.includes('GRANTED') ? 'text-[#a8d0ff] font-bold' : ''}
+        <div className="h-24 flex items-center justify-center">
+          {ready && (
+            <motion.button
+              type="button"
+              onClick={unleash}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: unleashed ? 0 : 1, y: 0 }}
+              className="flex items-center gap-3 sm:gap-5 px-4 py-2 cursor-pointer outline-none rounded-sm focus-visible:ring-1 focus-visible:ring-[#a8d0ff]/60"
             >
-              {log}
-            </motion.div>
-          ))}
+              <span aria-hidden="true" className="animate-sigil-breathe h-px w-8 sm:w-16 bg-gradient-to-r from-transparent to-[#a8d0ff]" />
+              <span className="font-title text-4xl sm:text-5xl tracking-[0.3em] pl-[0.3em] text-[#eef6ff] [text-shadow:0_0_16px_#5f98ee]">Unleash</span>
+              <span aria-hidden="true" className="animate-sigil-breathe h-px w-8 sm:w-16 bg-gradient-to-l from-transparent to-[#a8d0ff]" />
+            </motion.button>
+          )}
         </div>
 
-        <p className="text-[10px] tracking-[0.3em] opacity-40 text-center">
-          [ PRESS ANY KEY TO SKIP ]
+        <p role="status" className="sr-only">
+          {ready ? `All ${ARMS_COUNT} royal arms summoned. Press Unleash to enter.` : 'Summoning the royal arms.'}
         </p>
       </div>
     </motion.div>

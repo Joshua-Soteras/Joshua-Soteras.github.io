@@ -20,8 +20,8 @@ export default function Home() {
 
   return (
     <div className="relative min-h-screen">
-      {/* Small corner moon on phones. On desktop the moon hangs over the transmutation circle (see Portfolio). */}
-      <MoonDisc className="md:hidden absolute z-0 top-[76px] right-5 w-14 h-14" />
+      {/* Small corner moon on phones. On desktop the moon hangs over the portrait (see Portfolio). */}
+      <MoonDisc className="md:hidden absolute z-0 top-[76px] right-5 w-16 h-16" />
 
       {/*
         The BootSequence covers the screen until it calls onComplete.
@@ -51,11 +51,11 @@ export default function Home() {
           {/* Contact: a campfire whose light climbs to a constellation of ways to reach me */}
           <section id="contact" className="max-w-7xl mx-auto px-4 pt-24 pb-6 border-t border-foreground/10">
             <div className="text-center space-y-4 mb-8">
-              <Incantation as="h2" className="text-sm font-mono text-foreground/50 uppercase tracking-[0.3em]">
-                {"// BEACON"}
+              <Incantation as="h2" className="text-xl sm:text-2xl font-title text-foreground/60 tracking-[0.18em]">
+                BEACON
               </Incantation>
-              <Incantation as="h3" className="font-display text-[clamp(1.1rem,5.6vw,1.875rem)] sm:text-3xl md:text-4xl font-bold tracking-[0.06em] sm:tracking-[0.12em] max-w-full overflow-x-clip">
-                ESTABLISH_CONNECTION
+              <Incantation as="h3" className="font-title text-[clamp(1.75rem,10vw,2.25rem)] sm:text-5xl lg:text-6xl tracking-[0.06em] sm:tracking-[0.12em] max-w-full overflow-x-clip">
+                ESTABLISH CONNECTION
               </Incantation>
               <Incantation as="p" className="text-foreground/60 max-w-md mx-auto text-sm">
                 Follow the firelight up to the stars. Each one is a way to reach me.

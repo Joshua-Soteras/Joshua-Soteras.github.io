@@ -27,8 +27,8 @@ export default function Navigation() {
 
   const tabs = [
     { name: 'ABOUT', id: 'about' },
-    { name: 'PROJECTS', id: 'projects' },
     { name: 'EXPERIENCE', id: 'experience' },
+    { name: 'PROJECTS', id: 'projects' },
     { name: 'SKILLS', id: 'skills', hideOnPhones: true }, // no room for a fifth tab on a phone
     { name: 'CONTACT', id: 'contact' },
   ];
@@ -43,7 +43,7 @@ export default function Navigation() {
         {/* Logo / Brand */}
         <div className="flex items-center gap-2 font-display font-bold tracking-[0.2em]">
           <CrossedArms className="w-6 h-6 text-glow" />
-          <span className="hidden lg:inline">SOTERAS</span>
+          <span className="hidden lg:inline font-title text-[1.75rem] leading-none tracking-[0.2em]">SOTERAS</span>
         </div>
 
         {/* Tabs & toggles */}

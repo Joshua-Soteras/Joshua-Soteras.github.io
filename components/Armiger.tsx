@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BLADES, cardGeometry, useArmiger, type BladeShape, type Geometry } from '@/lib/armiger';
+import { BLADES, SHARDS, cardGeometry, trailSlots, useArmiger, type BladeShape, type Geometry, type TrailLook } from '@/lib/armiger';
 import SwordGlyph from './SwordGlyph';
 
 type Layers = { current: (SVGGElement | null)[] };
@@ -59,13 +59,15 @@ export function ArmigerLayer({
   layer,
   viewBox = '0 0 400 400',
   hideInsideBox = false,
+  echoes = true,
   children,
 }: {
   uid: string;
   layer: Layers;
   viewBox?: string;
   hideInsideBox?: boolean;
-  children?: ReactNode; // drawn underneath the blades (the orbit halos)
+  echoes?: boolean; // faint copies of each blade behind it; off where the blades shed crystal instead
+  children?: ReactNode; // drawn underneath the blades (orbit halos, crystal trails)
 }) {
   return (
     <svg
@@ -84,12 +86,81 @@ export function ArmigerLayer({
           }}
         >
           {/* echoes trailing behind the blade (local +y is "behind" the tip) */}
-          <use href={`#${uid}-${blade.shape satisfies BladeShape}`} transform="translate(0 30)" opacity="0.1" />
-          <use href={`#${uid}-${blade.shape satisfies BladeShape}`} transform="translate(0 15)" opacity="0.25" />
+          {echoes && (
+            <>
+              <use href={`#${uid}-${blade.shape satisfies BladeShape}`} transform="translate(0 30)" opacity="0.1" />
+              <use href={`#${uid}-${blade.shape satisfies BladeShape}`} transform="translate(0 15)" opacity="0.25" />
+            </>
+          )}
           <use href={`#${uid}-${blade.shape satisfies BladeShape}`} />
         </g>
       ))}
     </svg>
+  );
+}
+
+/** The crystal each weapon forms from and breaks into: one pool per layer, moved by the orbit hook. */
+export function CrystalPieces({ pool }: { pool: Layers }) {
+  return (
+    <>
+      {SHARDS.map((s, i) => (
+        <g
+          key={i}
+          opacity="0"
+          ref={(el) => {
+            pool.current[i] = el;
+          }}
+        >
+          <path d={`M0 ${-s.h}L${s.w} ${-s.h * 0.2}L0 ${s.h}Z`} fill="#dcebff" />
+          <path d={`M0 ${-s.h}L${-s.w} ${s.h * 0.15}L0 ${s.h}Z`} fill="var(--arcane)" />
+          <path d={`M0 ${-s.h}L${s.w} ${-s.h * 0.2}L0 ${s.h}L${-s.w} ${s.h * 0.15}Z`} fill="none" stroke="#fff" strokeWidth="0.8" />
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** One window per weapon, opened from pommel to tip as it forms. `uid` matches the layers' own. */
+export function FormWindows({ uid, reveals }: { uid: string; reveals: { current: (SVGRectElement | null)[] } }) {
+  return (
+    <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
+      <defs>
+        {BLADES.map((_, i) => (
+          <clipPath key={i} id={`${uid}-form-${i}`}>
+            <rect
+              ref={(el) => {
+                reveals.current[i] = el;
+              }}
+              x="-10"
+              y="102"
+              width="40"
+              height="0"
+            />
+          </clipPath>
+        ))}
+      </defs>
+    </svg>
+  );
+}
+
+/** The flakes of crystal that blades shed as they circle: a fixed pool that the animation hook moves about. */
+export function CrystalTrail({ pool, look }: { pool: Layers; look: TrailLook }) {
+  const { width, length } = look;
+  return (
+    <>
+      {Array.from({ length: BLADES.length * trailSlots(look) }, (_, i) => (
+        <g
+          key={i}
+          opacity="0"
+          ref={(el) => {
+            pool.current[i] = el;
+          }}
+        >
+          <path d={`M0 ${-length}L${width} 0L0 ${length}Z`} fill="#dcebff" />
+          <path d={`M0 ${-length}L${-width} 0L0 ${length}Z`} fill="var(--arcane)" />
+        </g>
+      ))}
+    </>
   );
 }
 
