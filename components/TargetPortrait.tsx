@@ -153,7 +153,7 @@ export default function TargetPortrait({ children }: Props) {
       </svg>
 
       {/* arms circling behind the portrait */}
-      <ArmigerLayer uid={uid} layer={back} echoes={false}>
+      <ArmigerLayer uid={uid} layer={back} side="back" echoes={false}>
         <CrystalPieces pool={shardsBack} />
         <CrystalTrail pool={trailBack} look={PORTRAIT_TRAIL} />
       </ArmigerLayer>
@@ -164,7 +164,7 @@ export default function TargetPortrait({ children }: Props) {
       </div>
 
       {/* arms passing in front of the portrait */}
-      <ArmigerLayer uid={uid} layer={front} echoes={false}>
+      <ArmigerLayer uid={uid} layer={front} side="front" echoes={false}>
         <CrystalPieces pool={shardsFront} />
         <CrystalTrail pool={trailFront} look={PORTRAIT_TRAIL} />
       </ArmigerLayer>

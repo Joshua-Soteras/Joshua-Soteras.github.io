@@ -78,6 +78,9 @@ body {
 }
 .animate-twinkle { animation: twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite; }
 
+/* The glow around the weapons (the Royal Arms layers). Lite mode switches it off. */
+.armiger-glow { filter: drop-shadow(0 0 7px var(--glow)); }
+
 /* Clouds: each layer holds two copies of a texture that tiles left to right, and slides by exactly
    one copy, so the loop has no seam. A copy is at least 1200px wide so phones don't squash it. */
 .cloud-layer {
@@ -89,7 +92,7 @@ body {
   background-size: 50% 100%;
   background-repeat: repeat-x;
   filter: var(--cloud-filter);
-  animation: cloud-drift var(--dur, 180s) linear infinite;
+  animation: cloud-drift var(--dur, 180s) steps(var(--steps, 3600)) infinite;
   will-change: transform;
 }
 @keyframes cloud-drift {
@@ -186,7 +189,6 @@ body {
     inset 0 0 0 4px color-mix(in srgb, var(--background) 40%, transparent),
     inset 0 0 0 5px color-mix(in srgb, var(--foreground) 17%, transparent);
   box-shadow: var(--arms-inset), 0 10px 30px -16px rgb(0 0 0 / 0.55);
-  backdrop-filter: blur(3px);
   transition: border-color 0.3s;
 }
 .group:hover.arms-window { border-color: color-mix(in srgb, var(--glow) 60%, transparent); }
@@ -229,6 +231,9 @@ body {
   pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--glow) 32%, var(--blade-tip) 50%, var(--glow) 68%, transparent);
   box-shadow: 0 0 9px 1px color-mix(in srgb, var(--glow) 70%, transparent);
+  /* the middle is cut out so the light never crosses the logo: the round window is 29%-71% of the streak */
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 25%, transparent 29%, transparent 71%, #000 75%, #000 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 25%, transparent 29%, transparent 71%, #000 75%, #000 100%);
   transition: opacity 0.3s;
 }
 .group:hover .arms-mount { stroke: var(--glow); fill: color-mix(in srgb, var(--arcane) 26%, transparent); }
@@ -249,17 +254,25 @@ html:not(.dark) .target-glow { --target-ink: #2c5bb5; --target-halo: 61 115 212;
 }
 .arms-window.target-glow.is-active {
   border-color: var(--target-ink);
+  box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.4), 0 0 22px -2px rgb(var(--target-halo) / 0.55),
+    inset 0 0 22px -6px rgb(var(--target-halo) / var(--inner-low, 0.25));
+}
+/* The slow pulse is a second, brighter glow laid over the first and faded in and out. Fading is done on
+   the compositor; animating box-shadow itself would repaint the whole card on every frame. */
+.arms-window.target-glow.is-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgb(var(--target-halo) / 0.2), 0 0 34px 1px rgb(var(--target-halo) / 0.42),
+    inset 0 0 30px -6px rgb(var(--target-halo) / var(--inner-high, 0.32));
+  opacity: 0;
   animation: target-breathe 3.2s ease-in-out infinite;
 }
 @keyframes target-breathe {
-  0%, 100% {
-    box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.4), 0 0 22px -2px rgb(var(--target-halo) / 0.55),
-      inset 0 0 22px -6px rgb(var(--target-halo) / var(--inner-low, 0.25));
-  }
-  50% {
-    box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.6), 0 0 34px 1px rgb(var(--target-halo) / 0.7),
-      inset 0 0 30px -6px rgb(var(--target-halo) / var(--inner-high, 0.32));
-  }
+  0%, 100% { opacity: 0; }
+  50%      { opacity: 1; }
 }
 /* reduced motion ends every animation at once, so give the chosen card its glow outright */
 @media (prefers-reduced-motion: reduce) {
@@ -433,13 +446,6 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
   animation: shoot var(--dur, 1.4s) cubic-bezier(0.25, 0.1, 0.5, 1) forwards;
 }
 
-/* ── Dialogue box: the "press to continue" arrow ──────────────────────────── */
-@keyframes dialogue-arrow {
-  0%, 100% { transform: translateY(0);   opacity: 0.9; }
-  50%      { transform: translateY(4px); opacity: 0.45; }
-}
-.dialogue-arrow { animation: dialogue-arrow 1s ease-in-out infinite; }
-
 /* ── The haven (campfire + Kona) ─────────────────────────────────────────── */
 @keyframes flame-flicker {
   0%, 100% { transform: scale(1, 1)       skewX(0deg); }
@@ -463,6 +469,118 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
   50%      { opacity: 0.78; transform: scale(1.08); }
 }
 .fire-glow { animation: fire-glow 2.2s ease-in-out infinite; }
+
+/* ── The realistic fire (full look; components/Contact.tsx, Campfire) ───────────
+   Lite mode shows the plain fire above instead: .fire-lite is only drawn in lite mode, .fire-full
+   only outside it. The tongues pivot at their own bases and each runs on its own odd length of time
+   (nothing here is a multiple of anything else), so the flame never visibly loops. */
+.fire-lite { display: none; }
+html[data-perf='lite'] .fire-lite { display: inline; }
+html[data-perf='lite'] .fire-full { display: none; }
+
+.tongue { transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes tongue-a {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  17%      { transform: scale(0.93, 1.07) skewX(3deg); }
+  36%      { transform: scale(1.04, 0.93) skewX(-2deg); }
+  58%      { transform: scale(0.96, 1.11) skewX(4deg); }
+  81%      { transform: scale(1.02, 0.96) skewX(-3deg); }
+}
+@keyframes tongue-b {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  23%      { transform: scale(1.05, 0.94) skewX(-4deg); }
+  44%      { transform: scale(0.94, 1.1) skewX(2deg); }
+  69%      { transform: scale(1.03, 0.97) skewX(-1deg); }
+  88%      { transform: scale(0.97, 1.06) skewX(3deg); }
+}
+@keyframes tongue-c {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  12%      { transform: scale(0.95, 1.09) skewX(-3deg); }
+  41%      { transform: scale(1.06, 0.92) skewX(3deg); }
+  63%      { transform: scale(0.92, 1.12) skewX(-4deg); }
+  86%      { transform: scale(1.03, 0.98) skewX(2deg); }
+}
+.tongue-1    { animation: tongue-a 1.31s ease-in-out infinite; }
+.tongue-2    { animation: tongue-b 0.97s ease-in-out -0.3s infinite; }
+.tongue-3    { animation: tongue-c 1.13s ease-in-out -0.7s infinite; }
+.tongue-4    { animation: tongue-b 0.89s ease-in-out -0.2s infinite; }
+.tongue-5    { animation: tongue-a 0.73s ease-in-out -0.5s infinite; }
+.tongue-6    { animation: tongue-c 0.79s ease-in-out -0.1s infinite; }
+.tongue-7    { animation: tongue-a 0.67s ease-in-out -0.4s infinite; }
+.tongue-core { animation: tongue-c 0.61s ease-in-out -0.25s infinite; }
+
+/* a small flame tears off a tip, drifts and gutters out */
+@keyframes lick-rise {
+  0%   { transform: translate(0, 0) scale(0.7); opacity: 0; }
+  18%  { opacity: 0.9; }
+  100% { transform: translate(var(--lx, 0px), -28px) scale(0.2); opacity: 0; }
+}
+.lick { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: lick-rise var(--dur, 1.3s) ease-out var(--delay, 0s) infinite; }
+
+/* sparks: one wrapper sways side to side while the spark itself climbs, shrinks and cools to red */
+@keyframes spark-sway {
+  0%, 100% { transform: translateX(calc(var(--sway, 6px) * -1)); }
+  50%      { transform: translateX(var(--sway, 6px)); }
+}
+@keyframes spark-rise {
+  0%   { transform: translateY(0) scale(1);   opacity: 0; fill: #fff0a0; }
+  10%  { opacity: 1; }
+  55%  { fill: #ffa63a; }
+  100% { transform: translateY(var(--rise, -64px)) scale(0.35); opacity: 0; fill: #c4361a; }
+}
+.spark-sway { animation: spark-sway var(--sd, 2.4s) ease-in-out var(--delay, 0s) infinite; }
+.spark-rise { opacity: 0; transform-box: fill-box; transform-origin: center; animation: spark-rise var(--dur, 3s) cubic-bezier(0.2, 0.6, 0.4, 1) var(--delay, 0s) infinite; }
+
+/* smoke: faint, slow, widening as it climbs */
+@keyframes smoke-rise {
+  0%   { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  25%  { opacity: 0.11; }
+  100% { transform: translate(var(--drift, 6px), -46px) scale(2); opacity: 0; }
+}
+.smoke { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: smoke-rise var(--dur, 6s) ease-out var(--delay, 0s) infinite; }
+
+/* the coals under the logs never glow evenly */
+@keyframes coals-glow {
+  0%, 100% { opacity: 0.75; }
+  14%      { opacity: 0.95; }
+  31%      { opacity: 0.7; }
+  52%      { opacity: 1; }
+  73%      { opacity: 0.8; }
+  88%      { opacity: 0.92; }
+}
+.coals { animation: coals-glow 2.3s linear infinite; }
+.coals-b { animation-duration: 1.7s; animation-delay: -0.6s; }
+@keyframes coal-glint { 0%, 100% { opacity: 0.1; } 40% { opacity: 0.95; } 62% { opacity: 0.35; } }
+.coal-glint { animation: coal-glint 1.9s ease-in-out var(--delay, 0s) infinite; }
+
+/* the light the fire throws on the ground and up the beam flickers, rather than breathing evenly */
+@keyframes fire-light-flicker {
+  0%   { opacity: 0.62; transform: scale(1); }
+  11%  { opacity: 0.9;  transform: scale(1.05); }
+  24%  { opacity: 0.7;  transform: scale(1.01); }
+  38%  { opacity: 1;    transform: scale(1.09); }
+  53%  { opacity: 0.74; transform: scale(1.02); }
+  69%  { opacity: 0.95; transform: scale(1.07); }
+  84%  { opacity: 0.68; transform: scale(1.01); }
+  100% { opacity: 0.62; transform: scale(1); }
+}
+.fire-light { transform-box: fill-box; transform-origin: 50% 50%; animation: fire-light-flicker 1.9s linear infinite; }
+@keyframes beam-flicker {
+  0%   { opacity: 0.9; }
+  7%   { opacity: 0.8; }
+  13%  { opacity: 0.97; }
+  21%  { opacity: 0.84; }
+  30%  { opacity: 1; }
+  38%  { opacity: 0.87; }
+  47%  { opacity: 0.79; }
+  55%  { opacity: 0.95; }
+  63%  { opacity: 0.85; }
+  72%  { opacity: 0.99; }
+  81%  { opacity: 0.82; }
+  90%  { opacity: 0.93; }
+  100% { opacity: 0.9; }
+}
+html:not([data-perf='lite']) .haven-beam { animation: beam-flicker 2.7s linear infinite; }
 
 @keyframes steam-rise {
   0%   { transform: translateY(6px);   opacity: 0; }
@@ -709,4 +827,48 @@ html:not(.dark) .ascension.arms-window {
 ::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--foreground) 55%, var(--background));
   border: 2px solid var(--background);
+}
+
+/* ── Keeping it smooth ───────────────────────────────────────────────────────
+   lib/perf.ts and components/PerfGovernor.tsx drive these two. The sky keeps drifting while you scroll. */
+
+/* 1. Sections well out of view stop animating altogether (see useOffscreenPause). */
+[data-offscreen] *,
+[data-offscreen] *::before,
+[data-offscreen] *::after {
+  animation-play-state: paused !important;
+}
+
+/* 2. Lite mode: set when the page can't keep up (or by ?perf=lite). Everything you read or click
+   stays; the decoration that costs a repaint on every frame goes. */
+html[data-perf='lite'] .cloud-layer { animation: none; will-change: auto; }
+html[data-perf='lite'] .animate-twinkle { animation: none; opacity: 0.7; }
+html[data-perf='lite'] .animate-twinkle-dim { animation: none; }
+html[data-perf='lite'] .armiger-glow { filter: none; }
+html[data-perf='lite'] .arms-window.target-glow.is-active::after { animation: none; opacity: 0.5; }
+html[data-perf='lite'] .animate-arcane-border,
+html[data-perf='lite'] .exp-active,
+html[data-perf='lite'] .animate-sigil-breathe,
+html[data-perf='lite'] .sigil-spin,
+html[data-perf='lite'] .sigil-spin-rev,
+html[data-perf='lite'] .target-spin { animation: none; }
+html[data-perf='lite'] .asc-motion .asc-shimmer-a,
+html[data-perf='lite'] .asc-motion .asc-shimmer-b,
+html[data-perf='lite'] .asc-motion .asc-flare { animation: none; }
+html[data-perf='lite'] .shooting-star { display: none; }
+/* letters still arrive in the weapons' colours, just without the blurred glow around each one */
+@keyframes mf-ignite-lite {
+  0%   { opacity: 0; color: transparent; }
+  30%  { opacity: 1; color: var(--blade-tip); }
+  65%  { opacity: 1; color: var(--glow); }
+}
+@keyframes mf-dissolve-lite { to { opacity: 0; color: transparent; } }
+html[data-perf='lite'] .mf-ignite .mf-letter { animation-name: mf-ignite-lite; }
+html[data-perf='lite'] .mf-dissolve .mf-letter { animation-name: mf-dissolve-lite; }
+html[data-perf='lite'] .mf-glint .mf-letter { animation: none; }
+html[data-perf='lite'] .mf-blade { display: none; }
+
+/* Lite mode: the Royal Arms keep their silhouettes but lose their engraving, shine and dark inlay */
+html[data-perf='lite'] .arm-detail {
+  display: none;
 }

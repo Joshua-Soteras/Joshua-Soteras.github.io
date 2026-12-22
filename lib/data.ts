@@ -34,6 +34,8 @@ export type Experience = {
   logo?: string;
   /** Set to 'light' for a logo drawn in dark ink or a dark colour (it would sink into the dark tile, most of all in the grayscale state): it gets a white plate. */
   logoBackdrop?: 'light';
+  /** Set to 'fill' for a logo that is a full-bleed square tile (Aery's purple one): it fills the whole round mount instead of sitting small inside it, which left a dark ring and clipped corners. */
+  logoFit?: 'fill';
   /** Short plain-language summary for the hover panel. */
   summary: string;
   metrics: { value: string; label: string }[];
@@ -47,34 +49,34 @@ export const PROJECTS: Project[] = [
     title: "VISIO MEMORIA",
     desc: "A real-time facial recognition pipeline combining YOLOv8-Face detection with DINOv3 ViT-B/16 embeddings, running locally on Apple Silicon with a planned FAISS + SQLite identity database.",
     tags: ["Python", "PyTorch", "YOLOv8", "DINOv3", "RAG"],
-    image: "/assets/images/projects/vm_cropped.png",
+    image: "/assets/images/projects/vm_cropped.webp",
     href: "https://github.com/Joshua-Soteras/Visio_Memoria",
   },
   {
     title: "END-TO-END DIFFERENTIABLE 3D RECONSTRUCTION",
     desc: "Building a unified, end-to-end differentiable pipeline that addresses current constraints in Structure from Motion (SfM) for more robust, context-aware 3D spatial models.",
     tags: ["Python", "PyTorch", "COLMAP", "DINOv3"],
-    image: "/assets/images/projects/thesis-logo.png",
+    image: "/assets/images/projects/thesis-logo.webp",
   },
   {
     title: "AGENT-BAY",
     desc: "An intelligent e-commerce platform using Google ADK's Agent-to-Agent protocol to automatically create, manage, and negotiate product listings across eBay and Etsy with AI-powered pricing strategies.",
     tags: ["Google ADK", "Python", "React", "FastAPI"],
-    image: "/assets/images/projects/agentbay-logo.png",
+    image: "/assets/images/projects/agentbay-logo.webp",
     href: "https://github.com/sskarz/AgentBay",
   },
   {
     title: "CONSTELLATION TRACKER",
     desc: "A web app that turns daily habits into constellations in the night sky. Each completed day lights up a star — connect them all to complete the constellation. 3rd place at FullyHacks 2025.",
     tags: ["React", "OpenAI", "Cerebras"],
-    image: "/assets/images/projects/constellation-tracker.png",
+    image: "/assets/images/projects/constellation-tracker.webp",
     href: "https://github.com/sskarz/constellation-tracker",
   },
   {
     title: "SIGHT",
     desc: "A React web app for the visually impaired featuring YOLOv5 object detection with 92% accuracy across 80 object classes and sub-200ms inference time for real-time awareness.",
     tags: ["YOLOv5", "JavaScript", "React", "Node.js"],
-    image: "/assets/images/projects/sightIcon.svg",
+    image: "/assets/images/projects/sight-eye.svg",
     href: "https://github.com/jasonly027/Sight",
   },
 ];
@@ -129,6 +131,7 @@ export const EXPERIENCES: Experience[] = [
     period: "JAN 2025 — JUN 2025",
     monogram: "AE",
     logo: "/assets/images/companies/aery.webp",
+    logoFit: "fill",
     summary: "Shipped a cross-platform email client with a swipe-card UI where summarizing, categorizing and smart replies run on-device. Tuned model and memory trade-offs with ExecuTorch and secured sessions with OAuth 2.0 + JWT.",
     metrics: [
       { value: "3x", label: "ON-DEVICE INFERENCE SPEED" },
@@ -148,6 +151,7 @@ export const EXPERIENCES: Experience[] = [
     period: "AUG 2025 — PRESENT",
     monogram: "CS",
     logo: "/assets/images/companies/csula.svg",
+    logoBackdrop: "light",
     summary: "Teaching associate for Data Structures, Algorithms and OOP: targeted technical instruction plus weekly lab facilitation.",
     metrics: [
       { value: "60+", label: "STUDENTS MENTORED" },

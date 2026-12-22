@@ -66,10 +66,10 @@ export default function ArmigerUnleashed() {
       <div className="unleash-flash absolute inset-0" />
 
       <ArmigerDefs uid={uid} />
-      <ArmigerLayer uid={uid} layer={back} viewBox={viewBox}>
+      <ArmigerLayer uid={uid} layer={back} side="back" viewBox={viewBox}>
         <OrbitHalos g={geometry} side="back" castId={run.id} />
       </ArmigerLayer>
-      <ArmigerLayer uid={uid} layer={front} viewBox={viewBox}>
+      <ArmigerLayer uid={uid} layer={front} side="front" viewBox={viewBox}>
         <OrbitHalos g={geometry} side="front" castId={run.id} />
       </ArmigerLayer>
 

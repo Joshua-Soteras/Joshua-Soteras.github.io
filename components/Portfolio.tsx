@@ -13,11 +13,18 @@ import TargetPortrait, { SeerBackdrop } from './TargetPortrait';
 import SwordCursor from './SwordCursor';
 import { ArmigerBurst } from './Armiger';
 import { prefersReducedMotion } from '@/lib/armiger';
+import { useOffscreenPause } from '@/lib/perf';
 import { MoonDisc } from './Moon';
-import DialogueBox, { type Block } from './DialogueBox';
-import Skills from './Skills';
+import dynamic from 'next/dynamic';
 import { play as playSfx } from '@/lib/sfx';
 import { PROJECTS as projects, EXPERIENCES as experiences, CONTACT_LINKS, type Experience } from '@/lib/data';
+
+// The skills grid is a chunk of its own: it is fetched while the intro plays (see app/page.tsx), not with
+// the first page of code. Until it arrives the section's place (and its #skills anchor) is already held.
+const Skills = dynamic(() => import('./Skills'), {
+  ssr: false,
+  loading: () => <section id="skills" aria-hidden="true" className="min-h-screen" />,
+});
 
 // ─── Hero headline ────────────────────────────────────────────────────────────
 const PHRASES = [
@@ -79,38 +86,11 @@ function AnimatedName() {
   );
 }
 
-// What Joshua "says" in the About dialogue box (see DialogueBox).
-const ABOUT_BLOCKS: Block[] = [
-  {
-    kind: 'lead',
-    parts: [
-      { t: 'Specializing in the intersection of ' },
-      { t: 'Spatial Intelligence', strong: true },
-      { t: ' and ' },
-      { t: 'Scalable Engineering.', strong: true },
-    ],
-  },
-  {
-    kind: 'bullet',
-    parts: [
-      { t: '3D Computer Vision', strong: true },
-      { t: ' — Expertise in 3D Reconstruction, Image Processing, and spatial data.' },
-    ],
-  },
-  {
-    kind: 'bullet',
-    parts: [
-      { t: 'Edge & On-Device ML', strong: true },
-      { t: ' — Optimizing high-performance AI models for local execution.' },
-    ],
-  },
-  {
-    kind: 'bullet',
-    parts: [
-      { t: 'Full-Stack & Cloud', strong: true },
-      { t: ' — Architecting end-to-end AI applications on modern cloud infrastructure.' },
-    ],
-  },
+// The About text: one line, then three things I do.
+const ABOUT_POINTS = [
+  { title: '3D Computer Vision', text: 'Expertise in 3D Reconstruction, Image Processing, and spatial data.' },
+  { title: 'Edge & On-Device ML', text: 'Optimizing high-performance AI models for local execution.' },
+  { title: 'Full-Stack & Cloud', text: 'Architecting end-to-end AI applications on modern cloud infrastructure.' },
 ];
 
 // ─── Click → Armiger ──────────────────────────────────────────────────────────
@@ -191,7 +171,7 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
             {image && (
               <WeaponMount className="-ml-1.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={image} alt="" className="w-full h-full object-cover" />
+                <img src={image} alt="" width={192} height={192} loading="lazy" decoding="async" className="w-full h-full object-cover" />
               </WeaponMount>
             )}
             <h3 className="min-w-0 break-words font-title text-2xl sm:text-3xl leading-tight tracking-[0.07em] transition-[text-shadow] group-hover:glow-text">
@@ -275,8 +255,8 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
   );
 }
 
-// ─── VictusCard (the sealed scroll) ───────────────────────────────────────────
-function VictusCard({ index }: { index: number }) {
+// ─── SealedCard (the sealed scroll: the next project, HEXMOIRE) ───────────────
+function SealedCard({ index }: { index: number }) {
   const { burstId, play } = useCardBurst();
   return (
     <div className="relative h-full" onClick={play}>
@@ -305,10 +285,10 @@ function VictusCard({ index }: { index: number }) {
           <div className="flex items-center gap-3">
             <WeaponMount className="-ml-1.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/assets/images/projects/anon.svg" alt="" className="w-full h-full p-1 invert opacity-70" />
+              <img src="/assets/images/projects/anon.svg" alt="" loading="lazy" decoding="async" className="w-full h-full p-1 invert opacity-70" />
             </WeaponMount>
             <h3 className="font-title text-2xl sm:text-3xl leading-tight tracking-[0.07em] glow-text">
-              CIBI
+              HEXMOIRE
             </h3>
           </div>
           <span className="text-[8px] font-mono border border-foreground/30 px-1.5 py-0.5 text-foreground/40 shrink-0">
@@ -331,7 +311,7 @@ function VictusCard({ index }: { index: number }) {
           </div>
           <div className="flex gap-3">
             <span className="text-foreground/30 w-14 shrink-0">ETA</span>
-            <span className="text-foreground/60">MAR_2026</span>
+            <span className="text-foreground/60">TBD</span>
           </div>
         </div>
 
@@ -352,12 +332,20 @@ function VictusCard({ index }: { index: number }) {
 // ─── Experience ───────────────────────────────────────────────────────────────
 function CompanyLogo({ exp }: { exp: Experience }) {
   const plate = exp.logo && exp.logoBackdrop === 'light';
+  // a full-bleed tile fills the round mount edge to edge; every other logo sits centred inside it
+  const fill = exp.logoFit === 'fill';
   return (
     <WeaponMount size={72} className="-ml-1.5">
       <span className={`flex h-full w-full items-center justify-center ${plate ? 'bg-white' : ''}`}>
         {exp.logo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={exp.logo} alt="" className="w-[28px] h-[28px] object-contain grayscale group-hover:grayscale-0 transition-[filter]" />
+          <img
+            src={exp.logo}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className={`${fill ? 'h-full w-full object-cover' : 'h-[28px] w-[28px] object-contain'} grayscale group-hover:grayscale-0 transition-[filter]`}
+          />
         ) : (
           <span className="text-[11px] font-bold font-mono tracking-tighter text-foreground/80">{exp.monogram}</span>
         )}
@@ -398,7 +386,7 @@ function ExpImages({ exp }: { exp: Experience }) {
           <div key={src} className="border border-foreground/20 p-1">
             {/* max-h keeps a tall portrait photo from pushing the sticky panel off-screen; landscape photos are unaffected */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt="" className="w-full h-auto max-h-64 object-cover object-[50%_70%] grayscale hover:grayscale-0 transition-[filter]" />
+            <img src={src} alt="" loading="lazy" decoding="async" className="w-full h-auto max-h-64 object-cover object-[50%_70%] grayscale hover:grayscale-0 transition-[filter]" />
           </div>
         ))}
       </div>
@@ -512,6 +500,10 @@ const HERO_LINKS = [
 ];
 
 export default function Portfolio() {
+  // sections far out of view stop animating (see lib/perf.ts)
+  const aboutRef = useOffscreenPause<HTMLElement>();
+  const experienceRef = useOffscreenPause<HTMLElement>();
+  const projectsRef = useOffscreenPause<HTMLElement>();
   const [hoveredExp, setHoveredExp] = useState<number | null>(null);
   const [selectedExp, setSelectedExp] = useState(0);
 
@@ -519,7 +511,7 @@ export default function Portfolio() {
     <main className="min-h-screen pb-20 overflow-x-clip">
 
       {/* ── About ──────────────────────────────────────────────────────────── */}
-      <section id="about" className="max-w-7xl mx-auto px-4 py-24 md:py-32 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+      <section ref={aboutRef} id="about" className="max-w-7xl mx-auto px-4 py-24 md:py-32 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
         <motion.div
           initial={{ opacity: 0, x: -50 }}
           animate={{ opacity: 1, x: 0 }} // the landing view: nothing to scroll to
@@ -534,7 +526,26 @@ export default function Portfolio() {
             <div aria-hidden="true" className="h-px w-full max-w-md bg-gradient-to-r from-foreground/70 via-glow/50 to-transparent" />
           </div>
 
-          <DialogueBox speaker="JOSHUA" blocks={ABOUT_BLOCKS} className="max-w-lg" />
+          {/* in the same framed card as the Experience and Projects cards; the words are there from the first frame, nothing types itself out */}
+          <div className="arms-window relative max-w-lg p-7">
+            <WindowCorners />
+            <div className="space-y-4">
+              <p className="text-lg text-foreground/80 leading-relaxed">
+                Specializing in the intersection of <strong className="font-bold text-foreground">Spatial Intelligence</strong> and{' '}
+                <strong className="font-bold text-foreground">Scalable Engineering.</strong>
+              </p>
+              <ul className="space-y-3 text-sm text-foreground/70 leading-relaxed">
+                {ABOUT_POINTS.map((point) => (
+                  <li key={point.title} className="flex gap-3">
+                    <span className="text-glow/70 select-none mt-0.5" aria-hidden="true">◆</span>
+                    <span>
+                      <strong className="font-bold text-foreground">{point.title}</strong> — {point.text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-4 sm:gap-x-6">
             {/* a small arms window, lettered like the titles */}
@@ -569,7 +580,9 @@ export default function Portfolio() {
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="relative max-w-md mx-auto w-full"
+          // 2.5rem narrower than the column: the Royal Arms overhang the portrait box by about 5.5% a side, and the page clips
+          // sideways overflow, so on a phone they would lose their tips at the screen edge
+          className="relative max-w-md mx-auto w-[calc(100%-2.5rem)]"
         >
           <SeerBackdrop />
           {/* The moon hangs above the portrait, like it does over the title in the game */}
@@ -578,8 +591,9 @@ export default function Portfolio() {
             <div className="relative w-full h-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/images/profile.png"
+                src="/assets/images/profile.webp"
                 alt="Joshua Soteras"
+                decoding="async"
                 // the slight zoom hides a see-through strip down each side of the file
                 className="absolute inset-0 w-full h-full object-cover object-center scale-[1.04]"
                 style={{ filter: 'grayscale(0.7) contrast(1.05) brightness(0.95)' }}
@@ -595,7 +609,7 @@ export default function Portfolio() {
       </section>
 
       {/* ── Experience ─────────────────────────────────────────────────────── */}
-      <section id="experience" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/5">
+      <section ref={experienceRef} id="experience" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/5">
         <div className="grid md:grid-cols-3 gap-12">
           <div className="space-y-8 md:sticky md:top-24 md:self-start">
             <div className="space-y-2">
@@ -624,7 +638,7 @@ export default function Portfolio() {
       </section>
 
       {/* ── Projects ───────────────────────────────────────────────────────── */}
-      <section id="projects" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/5">
+      <section ref={projectsRef} id="projects" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/5">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
           <div className="space-y-2">
             <Incantation as="h2" className="text-xl sm:text-2xl font-title text-foreground/60 tracking-[0.18em]">
@@ -640,7 +654,7 @@ export default function Portfolio() {
               <ProjectCard {...p} index={i} />
             </SigilBorder>
           ))}
-          <VictusCard index={projects.length} />
+          <SealedCard index={projects.length} />
         </div>
       </section>
 

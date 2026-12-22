@@ -158,7 +158,7 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
         <div ref={stage} className="relative h-[270px] w-full flex items-center justify-center">
           <ArmigerDefs uid={uid} />
           <FormWindows uid={uid} reveals={reveals} />
-          <ArmigerLayer uid={uid} layer={back} viewBox={viewBox} echoes={false}>
+          <ArmigerLayer uid={uid} layer={back} side="back" viewBox={viewBox} echoes={false}>
             <CrystalPieces pool={shardsBack} />
             <CrystalTrail pool={trailBack} look={LOADER_TRAIL} />
           </ArmigerLayer>
@@ -167,7 +167,7 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
             <div className="h-px w-full bg-gradient-to-r from-transparent via-[#7fb2ff]/60 to-transparent" />
             <p className="text-[10px] tracking-[0.4em] text-[#dce6ee]/50">PORTFOLIO · MMXXVI</p>
           </div>
-          <ArmigerLayer uid={uid} layer={front} viewBox={viewBox} echoes={false}>
+          <ArmigerLayer uid={uid} layer={front} side="front" viewBox={viewBox} echoes={false}>
             <CrystalPieces pool={shardsFront} />
             <CrystalTrail pool={trailFront} look={LOADER_TRAIL} />
           </ArmigerLayer>

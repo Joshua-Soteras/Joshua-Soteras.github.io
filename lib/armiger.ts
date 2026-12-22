@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { perf } from './perf';
+import { LAYOUT, ringsFor, type Ring } from './orbitLayouts';
 
 /**
  * The "Armiger": spectral Royal Arms that materialise around a target, orbit it in a ring
@@ -9,20 +11,42 @@ import { useEffect, useRef } from 'react';
  * viewBox, project cards use a 1:1 pixel viewBox sized to the card.
  */
 
-export type BladeShape = 'sword' | 'greatsword' | 'spear';
+/** The thirteen Royal Arms of the Kings of Lucis plus the plain sword and a MacBook Pro (drawn in components/RoyalArms.tsx). */
+export type BladeShape =
+  | 'laptop' // the MacBook Pro, closed, with its logo: a joke arm, wider than tall
+  | 'sword' // the plain Royal Arms sword, the one the cursor uses (components/SwordGlyph.tsx)
+  | 'father' // Sword of the Father
+  | 'tall' // Greatsword of the Tall
+  | 'axe' // Axe of the Conqueror
+  | 'shield' // Shield of the Just
+  | 'mace' // Mace of the Fierce
+  | 'wise' // Sword of the Wise
+  | 'mystic' // Blade of the Mystic
+  | 'katana' // Katana of the Warrior
+  | 'scepter' // Scepter of the Pious
+  | 'star' // Star of the Rogue
+  | 'wanderer' // Swords of the Wanderer
+  | 'bow' // Bow of the Clever
+  | 'trident'; // Trident of the Oracle
 type BladeSpec = { shape: BladeShape; ring: 0 | 1; phase: number };
 
-const OUTER: BladeShape[] = ['sword', 'greatsword', 'spear', 'sword', 'greatsword', 'spear', 'sword', 'greatsword'];
+/** Every arm with its ring and starting angle: set by the chosen layout, see lib/orbitLayouts.ts (ORBIT_LAYOUT). */
+export const BLADES: BladeSpec[] = LAYOUT.blades;
 
-export const BLADES: BladeSpec[] = [
-  // outer ring: eight royal arms
-  ...OUTER.map((shape, i): BladeSpec => ({ shape, ring: 0, phase: (i * Math.PI * 2) / OUTER.length })),
-  // inner ring: three daggers, circling the other way
-  ...[0, 1, 2].map((i): BladeSpec => ({ shape: 'sword', ring: 1, phase: 0.5 + (i * Math.PI * 2) / 3 })),
-];
+/** Whether anything rides ring `i` (an empty ring is not drawn). */
+export const ringInUse = (i: number) => BLADES.some((b) => b.ring === i);
 
-// rx/ry: ellipse radii; dir: spin direction; speed: rad/s; scale: blade size (1 = 100 units long)
-type Ring = { rx: number; ry: number; dir: 1 | -1; speed: number; scale: number; dy?: number };
+/**
+ * The order each layer draws the arms in (later = on top), as indices into BLADES. The orbit is seen from a little above, so
+ * the inner ring is nearer the viewer than the outer one on the far side and further than it on the near side:
+ * back layer (far side): outer ring first, inner ring over it; front layer (near side): inner ring first, outer ring over it.
+ * To make the outer ring always win, swap the back list for the front one.
+ */
+const ofRing = (ring: 0 | 1) => BLADES.flatMap((b, i) => (b.ring === ring ? [i] : []));
+export const DRAW_ORDER = { back: [...ofRing(0), ...ofRing(1)], front: [...ofRing(1), ...ofRing(0)] };
+
+/** Per-arm size multipliers from the layout (the star is as wide as it is tall, so it is shrunk when it shares a ring). */
+const SIZE_K = BLADES.map((b) => LAYOUT.size[b.shape] ?? 1);
 
 export type Geometry = {
   cx: number;
@@ -32,13 +56,8 @@ export type Geometry = {
   summon: number; // seconds: blades streak in
   orbit: number; // seconds: blades circle
   dismiss: number; // seconds: blades launch away and fade
-  /**
-   * Upright mode (project cards): blades hang vertically with the tip pointing DOWN, leaning
-   * slightly into their direction of travel, and plunge straight down (`drop` px) tip-first on
-   * the way out. Without it the blades point along their path and fly outward (the portrait).
-   */
-  upright?: boolean;
-  drop?: number;
+  /** How far (px) the blades climb, tip first, on the way out. They always stand upright, tip to the north. */
+  rise: number;
 };
 
 /** A wide tilted ring in a 400×400 box: useArmiger's default. */
@@ -46,13 +65,11 @@ export const CIRCLE_GEOMETRY: Geometry = {
   cx: 200,
   cy: 214, // sits a little low so the front pass crosses the chest, not the face
   tilt: -0.28,
-  rings: [
-    { rx: 196, ry: 72, dir: 1, speed: 1.1, scale: 1.05 },
-    { rx: 140, ry: 50, dir: -1, speed: 1.55, scale: 0.7 },
-  ],
+  rings: ringsFor('portrait', { rx: 196, ry: 72, dir: 1, speed: 1.1, scale: 1.05 }, { rx: 140, ry: 50, dir: -1, speed: 1.55, scale: 0.7 }),
   summon: 0.9,
   orbit: 3.6,
   dismiss: 0.7,
+  rise: 220,
 };
 
 /**
@@ -67,35 +84,29 @@ export function cardGeometry(w: number, h: number): Geometry {
     cx: w / 2,
     cy: h / 2,
     tilt: -0.06,
-    rings: [
-      { rx, ry, dir: 1, speed: 3.6, scale: 0.72, dy: 16 },
-      { rx: rx - 28, ry: ry * 0.85, dir: -1, speed: 4.4, scale: 0.5, dy: -36 },
-    ],
+    rings: ringsFor('card', { rx, ry, dir: 1, speed: 3.6, scale: 0.72, dy: 16 }, { rx: rx - 28, ry: ry * 0.85, dir: -1, speed: 4.4, scale: 0.5, dy: -36 }),
     summon: 0.3,
     orbit: 1.5,
     dismiss: 0.6,
-    upright: true,
-    drop: 300,
+    rise: 300,
   };
 }
 
 /** Fired to unleash every Royal Arm across the whole screen (Konami code, terminal command). */
 export const UNLEASH_EVENT = 'soteras:unleashed';
 
-/** The whole viewport: two huge tilted rings, blades flying tip-first along them. */
+/** The whole viewport: two huge tilted rings of upright blades, which lift away at the end. */
 export function unleashedGeometry(w: number, h: number): Geometry {
   const k = Math.min(2.4, Math.max(1.2, Math.min(w, h) / 420)); // blade size, relative to the screen
   return {
     cx: w / 2,
     cy: h / 2,
     tilt: -0.14,
-    rings: [
-      { rx: w * 0.44, ry: h * 0.26, dir: 1, speed: 2.1, scale: k, dy: 20 },
-      { rx: w * 0.3, ry: h * 0.17, dir: -1, speed: 2.8, scale: k * 0.7, dy: -30 },
-    ],
+    rings: ringsFor('unleashed', { rx: w * 0.44, ry: h * 0.26, dir: 1, speed: 2.1, scale: k, dy: 20 }, { rx: w * 0.3, ry: h * 0.17, dir: -1, speed: 2.8, scale: k * 0.7, dy: -30 }),
     summon: 0.5,
     orbit: 2.6,
     dismiss: 0.9,
+    rise: h * 0.9,
   };
 }
 
@@ -105,9 +116,23 @@ export function prefersReducedMotion() {
 
 type Layers = { current: (SVGGElement | null)[] };
 
+/**
+ * Sets an SVG attribute only if its value is different from the last one set through here. The orbit
+ * runs every frame over hundreds of tiny shapes, most of them hidden; rewriting a hidden shape's opacity
+ * to "0" sixty times a second still makes the browser re-check its style each time.
+ */
+function put(el: Element | null | undefined, name: 'opacity' | 'transform', value: string) {
+  if (!el) return;
+  const memo = el as unknown as Record<string, string | undefined>;
+  const key = name === 'opacity' ? '__o' : '__t';
+  if (memo[key] === value) return;
+  memo[key] = value;
+  el.setAttribute(name, value);
+}
+
 function hideAll(back: Layers, front: Layers) {
   for (const layer of [back, front]) {
-    layer.current.forEach((g) => g?.setAttribute('opacity', '0'));
+    layer.current.forEach((g) => put(g, 'opacity', '0'));
   }
 }
 
@@ -148,16 +173,16 @@ function crystalTrail(back: Layers, front: Layers, look: TrailLook) {
         if (!f) return;
         const age = (now - f.born) / look.ms;
         const here = (f.front ? front : back).current[j];
-        (f.front ? back : front).current[j]?.setAttribute('opacity', '0');
+        put((f.front ? back : front).current[j], 'opacity', '0');
         if (!here) return;
         if (age >= 1) {
-          here.setAttribute('opacity', '0');
+          put(here, 'opacity', '0');
           flakes[j] = null;
           return;
         }
         const k = f.k * (1 - 0.5 * age);
-        here.setAttribute('transform', `translate(${f.x.toFixed(2)} ${(f.y + look.sink * age).toFixed(2)}) rotate(${f.turn.toFixed(1)}) scale(${k.toFixed(3)})`);
-        here.setAttribute('opacity', (look.opacity * (1 - age) * (f.front ? 1 : look.farK)).toFixed(3));
+        put(here, 'transform', `translate(${f.x.toFixed(2)} ${(f.y + look.sink * age).toFixed(2)}) rotate(${f.turn.toFixed(1)}) scale(${k.toFixed(3)})`);
+        put(here, 'opacity', (look.opacity * (1 - age) * (f.front ? 1 : look.farK)).toFixed(3));
       });
     },
     clear: () => hideAll(back, front),
@@ -170,7 +195,7 @@ export type BladeState = {
   alpha: number;
   sizeK: number;
   spinBoost: number; // extra radians of spin, so a blade arrives spinning fast and settles
-  drop: number; // upright mode: how far the blade has plunged since being dismissed
+  lift: number; // how far the blade has climbed since being dismissed
 };
 
 /** The state shared by every blade of a fixed sequence at time `t`. */
@@ -179,7 +204,7 @@ function phaseState(t: number, g: Geometry): BladeState {
   let alpha = 1;
   let sizeK = 1;
   let spinBoost = 0;
-  let drop = 0;
+  let lift = 0;
 
   if (t < g.summon) {
     const s = t / g.summon;
@@ -192,16 +217,12 @@ function phaseState(t: number, g: Geometry): BladeState {
     radiusK = 1 + 0.025 * Math.sin((t - g.summon) * 2.2);
   } else {
     const d = (t - g.summon - g.orbit) / g.dismiss;
-    if (g.upright) {
-      radiusK = 1 + 0.2 * d;
-      drop = (g.drop ?? 0) * d * d; // accelerates downward, tip-first
-    } else {
-      radiusK = 1 + 1.6 * d * d * d; // accelerates away
-    }
+    radiusK = 1 + 0.2 * d;
+    lift = g.rise * d * d; // accelerates upward, tip-first
     alpha = 1 - d;
     sizeK = 1 - 0.35 * d;
   }
-  return { radiusK, alpha, sizeK, spinBoost, drop };
+  return { radiusK, alpha, sizeK, spinBoost, lift };
 }
 
 function place(t: number, g: Geometry, back: Layers, front: Layers) {
@@ -215,16 +236,16 @@ function placeBlades(t: number, g: Geometry, back: Layers, front: Layers, stateO
   const sinT = Math.sin(g.tilt);
 
   BLADES.forEach((blade, i) => {
-    const { radiusK, alpha, sizeK, spinBoost, drop } = stateOf(i);
+    const { radiusK, alpha, sizeK, spinBoost, lift } = stateOf(i);
     const ring = g.rings[blade.ring];
     const th = blade.phase + ring.dir * (ring.speed * t + spinBoost);
 
     // position on the ellipse, then tilt the whole ring
     const ex = ring.rx * radiusK * Math.cos(th);
     const ey = ring.ry * radiusK * Math.sin(th);
-    const bob = g.upright ? 3 * Math.sin(t * 4 + blade.phase * 3) : 0; // weapons hover, they don't glide
+    const bob = 3 * Math.sin(t * 4 + blade.phase * 3); // weapons hover, they don't glide
     const x = g.cx + ex * cosT - ey * sinT;
-    const y = g.cy + (ring.dy ?? 0) + ex * sinT + ey * cosT + bob + drop;
+    const y = g.cy + (ring.dy ?? 0) + ex * sinT + ey * cosT + bob - lift;
 
     // direction of travel
     const tx = -ring.rx * Math.sin(th) * ring.dir;
@@ -232,31 +253,27 @@ function placeBlades(t: number, g: Geometry, back: Layers, front: Layers, stateO
     const hx = tx * cosT - ty * sinT;
     const hy = tx * sinT + ty * cosT;
 
-    // portrait: blades fly tip-first along the path. cards: hang tip-down, tip leaning into the
-    // motion (shapes are drawn tip-up, so 180° flips them; a clockwise turn then swings the
-    // tip LEFT, hence the subtraction)
-    const angle = g.upright
-      ? 180 - (hx / (Math.hypot(hx, hy) || 1)) * 10
-      : (Math.atan2(hy, hx) * 180) / Math.PI + 90; // shapes are drawn tip-up
+    // always upright, tip to the north (the shapes are drawn tip-up), leaning a little into the motion
+    // (a clockwise turn swings the tip to the right, so a blade moving right leans right)
+    const angle = (hx / (Math.hypot(hx, hy) || 1)) * 10;
 
     const depth = Math.sin(th); // > 0: lower half of the ring → nearer the viewer
     const isFront = depth > 0;
-    const scale = ring.scale * sizeK * (1 + (g.upright ? 0.3 : 0.22) * depth);
+    const scale = ring.scale * sizeK * SIZE_K[i] * (1 + 0.3 * depth);
     const transform = `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${angle.toFixed(1)}) scale(${scale.toFixed(3)}) translate(-10 -50)`;
     const opacity = (alpha * (isFront ? 1 : 0.72)).toFixed(3);
 
     const here = (isFront ? front : back).current[i];
     const other = (isFront ? back : front).current[i];
-    here?.setAttribute('transform', transform);
-    here?.setAttribute('opacity', opacity);
-    other?.setAttribute('opacity', '0');
+    put(here, 'transform', transform);
+    put(here, 'opacity', opacity);
+    put(other, 'opacity', '0');
 
-    if (g.upright && here) {
-      // afterimages trail sideways, opposite to the direction of travel (children 0/1 are the
-      // echoes). The blade is flipped 180°, so its local x axis runs against the screen's.
+    if (here) {
+      // afterimages trail sideways, opposite to the direction of travel (children 0/1 are the echoes)
       const side = hx >= 0 ? 1 : -1;
-      here.children[0]?.setAttribute('transform', `translate(${side * 16} 0)`);
-      here.children[1]?.setAttribute('transform', `translate(${side * 8} 0)`);
+      put(here.children[0], 'transform', `translate(${-side * 16} 0)`);
+      put(here.children[1], 'transform', `translate(${-side * 8} 0)`);
     }
   });
 }
@@ -303,22 +320,63 @@ export function useArmiger(
 
 // ─── The orbit that stays: the boot screen and the portrait ──────────────────
 
-/** An orbit with no timed sequence, so only the shape of its rings. */
-export type OrbitShape = Pick<Geometry, 'cx' | 'cy' | 'tilt' | 'rings'>;
+/**
+ * An orbit with no timed sequence, so only the shape of its rings. `even` (0 to 1, default 0) spaces the weapons
+ * evenly along the ellipse's length instead of evenly by angle: by angle they bunch up at the two ends, where the
+ * ellipse is steepest, and spread thin across the middle, which shows when a portrait hides the far side.
+ */
+export type OrbitShape = Pick<Geometry, 'cx' | 'cy' | 'tilt' | 'rings'> & { even?: number };
+
+const ARC_STEPS = 360;
+const arcTables = new Map<string, number[]>();
+/** For one ellipse: the angle reached after each 1/360th of its length, built once per shape. */
+function arcAngles(rx: number, ry: number) {
+  const key = `${rx}|${ry}`;
+  const known = arcTables.get(key);
+  if (known) return known;
+  const fine = ARC_STEPS * 4;
+  const cum = [0];
+  for (let i = 1; i <= fine; i++) {
+    const th = ((i - 0.5) / fine) * Math.PI * 2;
+    cum.push(cum[i - 1] + Math.hypot(rx * Math.sin(th), ry * Math.cos(th)));
+  }
+  const table: number[] = [];
+  let i = 1;
+  for (let j = 0; j <= ARC_STEPS; j++) {
+    const target = (cum[fine] * j) / ARC_STEPS;
+    while (i < fine && cum[i] < target) i++;
+    const within = (target - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+    table.push(((i - 1 + within) / fine) * Math.PI * 2);
+  }
+  arcTables.set(key, table);
+  return table;
+}
+
+/** The angle on an ellipse of a weapon that has gone `u` radians' worth round: plain, or eased toward even spacing along its length. */
+export function ringAngle(ring: { rx: number; ry: number }, u: number, even = 0) {
+  if (even <= 0) return u;
+  const turn = Math.PI * 2;
+  const f = (((u / turn) % 1) + 1) % 1;
+  const table = arcAngles(ring.rx, ring.ry);
+  const pos = f * ARC_STEPS;
+  const j = Math.min(ARC_STEPS - 1, Math.floor(pos));
+  const along = table[j] + (table[j + 1] - table[j]) * (pos - j);
+  const plain = f * turn;
+  return plain + even * (along - plain);
+}
 
 /** Two halos circling the boot screen's title. */
 export function loaderGeometry(w: number, h: number): OrbitShape {
   const rx = Math.max(60, Math.min(w / 2 - 20, 260));
   const ry = Math.max(28, rx * 0.22);
-  const k = Math.max(0.72, Math.min(1, rx / 210)); // smaller blades where the screen is narrow
+  // smaller blades where the screen is narrow: they shrink faster than the ring does, or fifteen of them crowd a phone
+  // (tools/ring_air.js: the air between neighbours at 320 to 430 px wide was 0.03 to 0.13 of an arm, now 0.17 to 0.21)
+  const k = Math.max(0.55, Math.min(1, Math.pow(rx / 210, 1.5)));
   return {
     cx: w / 2,
     cy: h / 2,
     tilt: -0.05,
-    rings: [
-      { rx, ry, dir: 1, speed: 1.2, scale: 0.72 * k, dy: 14 },
-      { rx: rx - 36, ry: ry * 0.85, dir: -1, speed: 1.6, scale: 0.5 * k, dy: -30 },
-    ],
+    rings: ringsFor('loader', { rx, ry, dir: 1, speed: 1.2, scale: 0.72 * k, dy: 14 }, { rx: rx - 36, ry: ry * 0.85, dir: -1, speed: 1.6, scale: 0.5 * k, dy: -30 }),
   };
 }
 
@@ -327,14 +385,14 @@ export const PORTRAIT_GEOMETRY: OrbitShape = {
   cx: 200,
   cy: 232,
   tilt: -0.12,
-  rings: [
-    { rx: 196, ry: 64, dir: 1, speed: 1, scale: 0.8 },
-    { rx: 146, ry: 46, dir: -1, speed: 1.35, scale: 0.56, dy: -24 },
-  ],
+  even: LAYOUT.heroEven, // the photo hides the middle of the far side, so (for one ring) keep the rest from bunching at the two ends
+  // Arms 0.66 / 0.47 (were 0.8 / 0.56) on rings 200 / 150 wide (were 196 / 146): measured (tools/ring_air.js) to leave the same air
+  // between neighbours as the loading screen has. The arms still overhang the 400 box by about 22 units a side (see Portfolio.tsx).
+  rings: ringsFor('portrait', { rx: 200, ry: 65, dir: 1, speed: 1, scale: 0.66 }, { rx: 150, ry: 47, dir: -1, speed: 1.35, scale: 0.47, dy: -24 }),
 };
 
 /** The order the blades arrive in (indices into BLADES): opposite ones together, so the ring fills out evenly. */
-const ARRIVAL = [0, 8, 4, 2, 9, 6, 1, 10, 5, 3, 7];
+const ARRIVAL = LAYOUT.arrival;
 export const ARMS_COUNT = ARRIVAL.length;
 const FORM_S = 0.7; // how long one blade takes to crystallise into place
 const FORM_LEAD = 0.22; // share of that in which crystal gathers before any steel shows
@@ -342,11 +400,23 @@ const FORM_SLIDE = 34; // how far it slides down as it forms, in the blade's own
 const CRYSTAL_S = 0.16; // broken: each blade turns to crystal...
 const BURST_S = 1; // ...then bursts apart
 
-/** Where each weapon breaks, in its 20×100 drawing: centre x, y, half-length and half-width of each piece. */
+/** Where each weapon breaks, in its drawing (100 tall, centred on x = 10): centre x, y, half-length and half-width of each piece. */
 const BREAKS: Record<BladeShape, [number, number, number, number][]> = {
+  laptop: [[10, 33, 4, 24], [-4, 45, 9, 10], [10, 45, 9, 5], [24, 45, 9, 10], [10, 57, 4, 24], [-3, 63, 3, 12], [10, 63, 3, 8], [23, 63, 3, 12]],
   sword: [[10, 9, 9, 3.4], [8, 25, 10, 3], [12, 33, 10, 3], [10, 49, 11, 4], [4, 62, 6, 3], [16, 63, 6, 3], [10, 75, 10, 2.2], [10, 89, 5, 4]],
-  greatsword: [[10, 10, 11, 5], [7, 27, 12, 4], [13, 31, 12, 4], [7, 47, 11, 4], [13, 50, 10, 4], [3, 61, 6, 3], [17, 61, 6, 3], [10, 77, 11, 2.4], [10, 92, 5, 4.4]],
-  spear: [[10, 9, 10, 5], [10, 22, 7, 3.4], [10, 36, 9, 2], [10, 52, 9, 2], [10, 68, 9, 2], [10, 83, 9, 2], [10, 96, 5, 2]],
+  father: [[10, 14, 14, 4], [10, 38, 12, 5], [10, 58, 12, 6], [2, 65, 8, 6], [19, 68, 8, 4], [10, 76, 7, 5], [10, 88, 8, 3.2], [10, 96, 5, 5]],
+  tall: [[11, 10, 10, 9], [11, 28, 10, 9], [11, 46, 10, 9], [11, 62, 8, 10], [-8, 63, 6, 5], [10, 76, 8, 8], [10, 88, 6, 3], [10, 96, 5, 4]],
+  axe: [[10, 6, 7, 3], [-14, 10, 14, 4], [30, 16, 10, 12], [30, 36, 10, 8], [10, 24, 8, 6], [0, 44, 8, 4], [10, 52, 10, 2], [10, 72, 10, 2], [10, 92, 7, 2.4]],
+  shield: [[-1, 8, 8, 5], [21, 8, 8, 5], [10, 22, 9, 12], [2, 42, 12, 6], [18, 42, 12, 6], [10, 60, 12, 7], [10, 80, 10, 5], [10, 94, 8, 3]],
+  mace: [[10, 5, 5, 10], [10, 12, 5, 10], [10, 19, 5, 10], [10, 26, 5, 10], [10, 35, 6, 6], [10, 45, 7, 10], [10, 66, 12, 2], [10, 88, 10, 2.4], [10, 96, 6, 3]],
+  wise: [[10, 8, 9, 3], [10, 26, 10, 3.6], [10, 44, 10, 4], [10, 58, 6, 10], [10, 68, 5, 4], [10, 80, 10, 2.6], [10, 96, 6, 3.4]],
+  mystic: [[10, 8, 8, 3], [10, 24, 10, 5], [10, 42, 10, 6.4], [10, 56, 8, 5], [10, 66, 6, 13], [10, 84, 10, 2.4], [10, 96, 5, 4]],
+  katana: [[14, 8, 9, 3], [11, 26, 10, 3.4], [11, 46, 10, 3.4], [10, 62, 7, 4], [10, 70, 3, 7.4], [10, 84, 12, 3], [10, 97, 4, 3.4]],
+  scepter: [[10, 5, 6, 2], [10, 17, 9, 6], [10, 28, 7, 5], [10, 36, 8, 12], [10, 50, 10, 4], [10, 68, 10, 4.6], [10, 84, 10, 4], [10, 96, 6, 2.4]],
+  star: [[10, 12, 10, 4], [10, 28, 8, 5], [34, 50, 10, 4], [20, 46, 6, 5], [10, 50, 6, 6], [0, 54, 6, 5], [-14, 50, 10, 4], [10, 72, 8, 5], [10, 88, 10, 4]],
+  wanderer: [[10, 8, 9, 5], [10, 24, 9, 7], [10, 38, 5, 8], [10, 50, 12, 3], [10, 62, 5, 8], [10, 76, 9, 7], [10, 92, 9, 5]],
+  bow: [[10, 4, 5, 2], [-8, 20, 10, 4], [28, 20, 10, 4], [10, 30, 8, 5], [10, 50, 12, 4], [10, 72, 12, 4], [14, 66, 5, 3], [10, 95, 6, 3.4]],
+  trident: [[10, 8, 10, 3.6], [0, 14, 9, 2.4], [20, 14, 9, 2.4], [10, 30, 5, 6], [10, 46, 8, 3], [10, 62, 10, 2], [10, 80, 12, 1.6], [10, 96, 6, 2]],
 };
 
 /** One crystal piece of a weapon, and how it flies (deterministic, so every render agrees). */
@@ -375,8 +445,8 @@ export type OrbitRefs = {
 };
 
 /**
- * Drives weapons that hang upright, tip down, and circle until broken. Each one called crystallises
- * into the turning ring, its pieces gathering while the steel slides into being, pommel first; after
+ * Drives weapons that stand upright, tip to the north, and circle until broken. Each one called crystallises
+ * into the turning ring, its pieces gathering while the steel rises into being, pommel first; after
  * that it sheds crystal. Once `brokenAt` is set every blade turns to crystal and bursts. Raise `round`
  * (after clearing `brokenAt` and `summoned`) to call them all again. With reduced motion they stand
  * still in a row under the middle, and nothing bursts.
@@ -400,9 +470,11 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
     const formed = BLADES.map(() => 0); // progress of each blade's forming; 1 = whole (keeps counting)
 
     const trail = crystalTrail(trailBack, trailFront, trailLook);
+    let wasLite = false;
+    let wake: ReturnType<typeof setTimeout> | undefined;
     // a crystal piece goes in the layer its blade is on; its twin in the other layer is put away
     const piece = (j: number, isFront: boolean) => {
-      (isFront ? shardsBack : shardsFront).current[j]?.setAttribute('opacity', '0');
+      put((isFront ? shardsBack : shardsFront).current[j], 'opacity', '0');
       return (isFront ? shardsFront : shardsBack).current[j];
     };
 
@@ -411,8 +483,8 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
       const blade = BLADES[i];
       const at = arrivedAt[i];
       if (at === null) {
-        back.current[i]?.setAttribute('opacity', '0');
-        front.current[i]?.setAttribute('opacity', '0');
+        put(back.current[i], 'opacity', '0');
+        put(front.current[i], 'opacity', '0');
         return;
       }
 
@@ -421,7 +493,7 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
       let scale: number;
       let alpha = 1;
       let isFront = true;
-      let steel = 1; // how much of the blade has formed, from the pommel down
+      let steel = 1; // how much of the blade has formed, from the pommel up
       if (still) {
         const spacing = Math.min(38, (g.cx * 2 - 16) / BLADES.length);
         x = g.cx + (ARRIVAL.indexOf(i) - (BLADES.length - 1) / 2) * spacing;
@@ -431,31 +503,31 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
         const ring = g.rings[blade.ring];
         formed[i] = (now - at) / 1000 / FORM_S;
         const p = Math.min(1, formed[i]);
-        const th = blade.phase + ring.dir * ring.speed * spin;
+        const th = ringAngle(ring, blade.phase + ring.dir * ring.speed * spin, g.even);
         const cosT = Math.cos(g.tilt);
         const sinT = Math.sin(g.tilt);
         const ex = ring.rx * Math.cos(th);
         const ey = ring.ry * Math.sin(th);
         const depth = Math.sin(th); // > 0: lower half of the ring → nearer the viewer
         isFront = depth > 0;
-        scale = ring.scale * (1 + 0.3 * depth);
+        scale = ring.scale * SIZE_K[i] * (1 + 0.3 * depth);
         alpha = isFront ? 1 : 0.72;
         steel = Math.max(0, (p - FORM_LEAD) / (1 - FORM_LEAD));
         x = g.cx + ex * cosT - ey * sinT;
-        // it slides down into its place on the ring as it forms
-        y = g.cy + (ring.dy ?? 0) + ex * sinT + ey * cosT + 3 * Math.sin(spin * 4 + blade.phase * 3) - FORM_SLIDE * scale * Math.pow(1 - p, 3);
-        if (p >= 1) trail.shed(i, now, x, y + (Math.random() * 65 - 25) * scale, scale, isFront);
+        // it rises into its place on the ring as it forms
+        y = g.cy + (ring.dy ?? 0) + ex * sinT + ey * cosT + 3 * Math.sin(spin * 4 + blade.phase * 3) + FORM_SLIDE * scale * Math.pow(1 - p, 3);
+        if (p >= 1 && !perf.lite) trail.shed(i, now, x, y + (25 - Math.random() * 65) * scale, scale, isFront);
       }
       held[i] = { x, y, scale, front: isFront };
 
       const here = (isFront ? front : back).current[i];
       const other = (isFront ? back : front).current[i];
-      other?.setAttribute('opacity', '0');
+      put(other, 'opacity', '0');
       other?.removeAttribute('clip-path');
       if (!here) return;
-      // always exactly upright, tip down: 180° turns the tip-up drawing over, with no lean
-      here.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(180) scale(${scale.toFixed(3)}) translate(-10 -50)`);
-      here.setAttribute('opacity', alpha.toFixed(3));
+      // always exactly upright, tip to the north, with no lean (the shapes are drawn tip-up)
+      put(here, 'transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(3)}) translate(-10 -50)`);
+      put(here, 'opacity', alpha.toFixed(3));
       // the clip is read in the blade's own drawing (tip 0, pommel 100), so it opens pommel first
       const reveal = reveals.current[i];
       if (steel < 1 && reveal?.parentElement) {
@@ -476,15 +548,15 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
         const due = FORM_LEAD + (1 - FORM_LEAD) * (1 - s.y / 100);
         const alpha = p <= 0 ? 0 : p < due ? Math.min(1, (p / due) * 1.6) : Math.max(0, 1 - (p - due) / 0.18);
         if (alpha === 0) {
-          el.setAttribute('opacity', '0');
+          put(el, 'opacity', '0');
           return;
         }
         const h = held[s.blade];
         const away = Math.pow(1 - Math.min(1, p / due), 2); // 1 = scattered, 0 = home
-        const x = h.x - (s.x - 10) * h.scale + Math.sign(s.veer) * (14 + s.speed * 0.03) * away;
-        const y = h.y - (s.y - 50) * h.scale - (8 + Math.abs(s.veer) * 24) * away;
-        el.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(180 + s.turn * 0.25 * away).toFixed(1)}) scale(${(h.scale * 1.15).toFixed(3)})`);
-        el.setAttribute('opacity', (alpha * 0.95).toFixed(3));
+        const x = h.x + (s.x - 10) * h.scale + Math.sign(s.veer) * (14 + s.speed * 0.03) * away;
+        const y = h.y + (s.y - 50) * h.scale + (8 + Math.abs(s.veer) * 24) * away; // scattered below, rising home
+        put(el, 'transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(s.turn * 0.25 * away).toFixed(1)}) scale(${(h.scale * 1.15).toFixed(3)})`);
+        put(el, 'opacity', (alpha * 0.95).toFixed(3));
       });
     };
 
@@ -495,7 +567,7 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
       BLADES.forEach((_, i) => {
         for (const layer of [back, front]) {
           const el = layer.current[i];
-          if (el && el.getAttribute('opacity') !== '0') el.setAttribute('opacity', whole);
+          if (el && el.getAttribute('opacity') !== '0') put(el, 'opacity', whole);
         }
       });
       // ...which then fly apart, away from the middle, tumbling and fading
@@ -508,15 +580,15 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
         const el = piece(j, held[s.blade].front);
         if (!el) return;
         const h = held[s.blade];
-        const x0 = h.x - (s.x - 10) * h.scale;
-        const y0 = h.y - (s.y - 50) * h.scale;
+        const x0 = h.x + (s.x - 10) * h.scale;
+        const y0 = h.y + (s.y - 50) * h.scale;
         const out = Math.atan2(y0 - g.cy, x0 - g.cx) + s.veer;
         const far = s.speed * travel + Math.min(1, t / CRYSTAL_S) * 2.5; // the first crack, then the burst
         const x = x0 + Math.cos(out) * far;
         const y = y0 + Math.sin(out) * far + 90 * tau * tau;
         const k = h.scale * (1.7 - 0.9 * Math.min(1, tau / BURST_S));
-        el.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(180 + s.turn * tau).toFixed(1)}) scale(${k.toFixed(3)})`);
-        el.setAttribute('opacity', (formed * fade * (0.82 + 0.18 * Math.sin(tau * 28 + j))).toFixed(3));
+        put(el, 'transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(s.turn * tau).toFixed(1)}) scale(${k.toFixed(3)})`);
+        put(el, 'opacity', (formed * fade * (0.82 + 0.18 * Math.sin(tau * 28 + j))).toFixed(3));
       });
     };
 
@@ -524,10 +596,20 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (paused?.current) {
-        raf = requestAnimationFrame(tick);
+        // off screen: nothing to draw, so look again in a moment instead of waking the browser every frame
+        wake = setTimeout(() => {
+          raf = requestAnimationFrame(tick);
+        }, 250);
         return;
       }
       const t = brokenAt.current === null ? null : (now - brokenAt.current) / 1000;
+
+      // Lite mode (the page can't keep up): the weapons just form, with no gathering crystal and no trail
+      if (perf.lite && !wasLite) {
+        wasLite = true;
+        hideAll(shardsBack, shardsFront);
+        trail.clear();
+      }
 
       if (t === null) {
         if (!still) spin += dt;
@@ -535,8 +617,8 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
           if (arrivedAt[ARRIVAL[k]] === null) arrivedAt[ARRIVAL[k]] = now;
         }
         BLADES.forEach((_, i) => hang(i, now));
-        if (!still) assemble();
-        trail.draw(now);
+        if (!still && !perf.lite) assemble();
+        if (!perf.lite) trail.draw(now);
       } else if (!still) {
         shatter(t);
         trail.draw(now); // what was already shed finishes fading
@@ -548,6 +630,7 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
 
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(wake);
       hideAll(back, front);
       for (const layer of [back, front]) layer.current.forEach((g) => g?.removeAttribute('clip-path'));
       hideAll(shardsBack, shardsFront);

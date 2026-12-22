@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BLADES, SHARDS, cardGeometry, trailSlots, useArmiger, type BladeShape, type Geometry, type TrailLook } from '@/lib/armiger';
-import SwordGlyph from './SwordGlyph';
+import { BLADES, DRAW_ORDER, SHARDS, cardGeometry, ringInUse, trailSlots, useArmiger, type BladeShape, type Geometry, type TrailLook } from '@/lib/armiger';
+import { ARM_GLYPHS } from './RoyalArms';
 
 type Layers = { current: (SVGGElement | null)[] };
 
-/** Weapon silhouettes, drawn tip-up in a 20×100 box. Shared by every blade via <use>. */
+/** The Royal Arms, drawn tip-up in a box 100 tall, centred on x = 10 (see RoyalArms.tsx). Shared by every blade via <use>. */
 export function ArmigerDefs({ uid }: { uid: string }) {
   const paint = {
     fill: `url(#${uid}-grad)`,
@@ -23,23 +23,15 @@ export function ArmigerDefs({ uid }: { uid: string }) {
           <stop offset="1" style={{ stopColor: 'var(--arcane)' }} />
         </linearGradient>
 
-        <g id={`${uid}-sword`} {...paint}>
-          <SwordGlyph />
-        </g>
-
-        <g id={`${uid}-greatsword`} {...paint}>
-          <path d="M10 0 L17 12 L17 58 L3 58 L3 12 Z" />
-          <path d="M0 58 H20 V64 H0 Z" />
-          <path d="M8 64 H12 V88 H8 Z" />
-          <circle cx="10" cy="92" r="3.6" />
-          <path d="M10 8 V54" fill="none" stroke="var(--background)" strokeOpacity="0.4" strokeWidth="1" />
-        </g>
-
-        <g id={`${uid}-spear`} {...paint}>
-          <path d="M10 0 L15.5 17 L10 24 L4.5 17 Z" />
-          <path d="M6 24 H14 V26.5 H6 Z" />
-          <path d="M9 26 H11 V100 H9 Z" />
-        </g>
+        {/* the thirteen Royal Arms, each reused by every blade of that name */}
+        {(Object.keys(ARM_GLYPHS) as BladeShape[]).map((shape) => {
+          const Glyph = ARM_GLYPHS[shape];
+          return (
+            <g key={shape} id={`${uid}-${shape}`} {...paint}>
+              <Glyph />
+            </g>
+          );
+        })}
       </defs>
     </svg>
   );
@@ -57,6 +49,7 @@ const OUTSIDE_BOX =
 export function ArmigerLayer({
   uid,
   layer,
+  side,
   viewBox = '0 0 400 400',
   hideInsideBox = false,
   echoes = true,
@@ -64,6 +57,7 @@ export function ArmigerLayer({
 }: {
   uid: string;
   layer: Layers;
+  side: 'back' | 'front'; // which half of the orbit this layer draws: sets which ring's arms are on top
   viewBox?: string;
   hideInsideBox?: boolean;
   echoes?: boolean; // faint copies of each blade behind it; off where the blades shed crystal instead
@@ -72,12 +66,12 @@ export function ArmigerLayer({
   return (
     <svg
       viewBox={viewBox}
-      className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
-      style={{ filter: 'drop-shadow(0 0 7px var(--glow))', ...(hideInsideBox ? { clipPath: OUTSIDE_BOX } : {}) }}
+      className="armiger-glow absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+      style={hideInsideBox ? { clipPath: OUTSIDE_BOX } : undefined}
       aria-hidden="true"
     >
       {children}
-      {BLADES.map((blade, i) => (
+      {DRAW_ORDER[side].map((i) => (
         <g
           key={i}
           opacity="0"
@@ -88,11 +82,11 @@ export function ArmigerLayer({
           {/* echoes trailing behind the blade (local +y is "behind" the tip) */}
           {echoes && (
             <>
-              <use href={`#${uid}-${blade.shape satisfies BladeShape}`} transform="translate(0 30)" opacity="0.1" />
-              <use href={`#${uid}-${blade.shape satisfies BladeShape}`} transform="translate(0 15)" opacity="0.25" />
+              <use href={`#${uid}-${BLADES[i].shape satisfies BladeShape}`} transform="translate(0 30)" opacity="0.1" />
+              <use href={`#${uid}-${BLADES[i].shape satisfies BladeShape}`} transform="translate(0 15)" opacity="0.25" />
             </>
           )}
-          <use href={`#${uid}-${blade.shape satisfies BladeShape}`} />
+          <use href={`#${uid}-${BLADES[i].shape satisfies BladeShape}`} />
         </g>
       ))}
     </svg>
@@ -131,9 +125,9 @@ export function FormWindows({ uid, reveals }: { uid: string; reveals: { current:
               ref={(el) => {
                 reveals.current[i] = el;
               }}
-              x="-10"
+              x="-40"
               y="102"
-              width="40"
+              width="100"
               height="0"
             />
           </clipPath>
@@ -176,7 +170,7 @@ export function OrbitHalos({ g, side, castId }: { g: Geometry; side: 'back' | 'f
   const sweep = side === 'back' ? 1 : 0;
   return (
     <>
-      {g.rings.map((ring, i) => (
+      {g.rings.map((ring, i) => ringInUse(i) && (
         <g
           key={`${castId}-${i}`}
           className="armiger-halo"
@@ -226,11 +220,11 @@ export function ArmigerBurst({ castId }: { castId: number }) {
     <div ref={box} aria-hidden="true" className="absolute inset-0 z-20 pointer-events-none">
       <ArmigerDefs uid={uid} />
       {/* far side of the orbit: hidden wherever the card is, so blades pass BEHIND it */}
-      <ArmigerLayer uid={uid} layer={back} viewBox={viewBox} hideInsideBox>
+      <ArmigerLayer uid={uid} layer={back} side="back" viewBox={viewBox} hideInsideBox>
         {size.w > 0 && <OrbitHalos g={geometry} side="back" castId={castId} />}
       </ArmigerLayer>
       {/* near side: drawn over the card */}
-      <ArmigerLayer uid={uid} layer={front} viewBox={viewBox}>
+      <ArmigerLayer uid={uid} layer={front} side="front" viewBox={viewBox}>
         {size.w > 0 && <OrbitHalos g={geometry} side="front" castId={castId} />}
       </ArmigerLayer>
     </div>

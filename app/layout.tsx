@@ -5,6 +5,7 @@ import { ThemeProvider } from 'next-themes';
 import NightSky from '@/components/NightSky';
 import WarpOverlay from '@/components/WarpOverlay';
 import ArmigerUnleashed from '@/components/ArmigerUnleashed';
+import PerfGovernor from '@/components/PerfGovernor';
 import './globals.css';
 
 // Fira Code: monospaced body text and labels (the terminal side of the site).
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             storageKey is deliberately not the default "theme": earlier designs saved
             light/dark choices there, and those must not override night. */}
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey="soteras-theme">
+          <PerfGovernor />
           <NightSky />
           {children}
           <WarpOverlay />

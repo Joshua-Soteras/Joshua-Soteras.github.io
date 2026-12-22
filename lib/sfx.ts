@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
  * haven in the footer. The choice is remembered in localStorage.
  */
 
-export type Sfx = 'hover' | 'select' | 'type' | 'warp' | 'cast' | 'summon' | 'chime' | 'unleashed';
+export type Sfx = 'hover' | 'select' | 'warp' | 'cast' | 'summon' | 'chime' | 'unleashed';
 
 const KEY = 'soteras-sound';
 
@@ -121,7 +121,6 @@ const RECIPES: Record<Sfx, Recipe> = {
     tone(c, o, t, 880, 0.08, 0.04);
     tone(c, o, t + 0.06, 1320, 0.12, 0.04);
   },
-  type: (c, o, t) => tone(c, o, t, 760 + Math.random() * 120, 0.03, 0.012, 'triangle'),
   warp: (c, o, t) => {
     noise(c, o, t, 0.4, 0.07, 400, 4200);
     tone(c, o, t, 220, 0.34, 0.03, 'sine', 1300);
@@ -151,7 +150,7 @@ const RECIPES: Record<Sfx, Recipe> = {
 };
 
 const MIN_GAP_MS: Record<Sfx, number> = {
-  hover: 90, select: 120, type: 45, warp: 300, cast: 300, summon: 200, chime: 200, unleashed: 500,
+  hover: 90, select: 120, warp: 300, cast: 300, summon: 200, chime: 200, unleashed: 500,
 };
 
 /** Play a sound effect, if the visitor has turned sound on. Safe to call anywhere, any time. */

@@ -38,7 +38,7 @@ export default function Navigation() {
   const isNight = theme !== 'light';
 
   return (
-    <nav className="sticky top-0 z-40 w-full border-b border-foreground/10 bg-background/55 backdrop-blur-md">
+    <nav className="sticky top-0 z-40 w-full border-b border-foreground/10 bg-background/85">
       <div className="max-w-7xl mx-auto px-3 min-[360px]:px-4 h-16 flex items-center justify-between">
         {/* Logo / Brand */}
         <div className="flex items-center gap-2 font-display font-bold tracking-[0.2em]">

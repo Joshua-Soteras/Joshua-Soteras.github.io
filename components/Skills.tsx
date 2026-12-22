@@ -2,11 +2,13 @@
 
 import Incantation from './Incantation';
 import AscensionGrid from './ascension/AscensionGrid';
+import { useOffscreenPause } from '@/lib/perf';
 
 /** The skills section: the "Ascension Grid". */
 export default function Skills() {
+  const ref = useOffscreenPause<HTMLElement>();
   return (
-    <section id="skills" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/5">
+    <section ref={ref} id="skills" className="max-w-7xl mx-auto px-4 py-24 border-t border-foreground/5">
       <div className="space-y-2 mb-12">
         <Incantation as="h2" className="text-xl sm:text-2xl font-title text-foreground/60 tracking-[0.18em]">
           ABILITIES

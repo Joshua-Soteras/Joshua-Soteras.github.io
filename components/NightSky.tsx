@@ -13,7 +13,9 @@ function rng(seed: number) {
 }
 
 const rand = rng(15);
-const STARS = Array.from({ length: 80 }, () => {
+// Each twinkling star is its own animated element, so these stay few: the fine, still star field under
+// them (stars.webp) carries the density.
+const STARS = Array.from({ length: 32 }, () => {
   const roll = rand();
   return {
     x: rand() * 100,
@@ -25,7 +27,7 @@ const STARS = Array.from({ length: 80 }, () => {
 });
 // Very faint extra stars: tiny, pale, no glow, slow. They add depth to the sky without pulling the eye
 // off the portrait and photos (they replaced the old drifting orange fireflies).
-const DIM_STARS = Array.from({ length: 26 }, () => ({
+const DIM_STARS = Array.from({ length: 12 }, () => ({
   x: rand() * 100,
   y: rand() * 100,
   size: rand() < 0.25 ? 1.5 : 1,
@@ -56,7 +58,8 @@ export function CloudLayers() {
     <div
       key={c.name}
       className="cloud-layer"
-      style={{ backgroundImage: `url(${SKY}/cloud-${c.name}.webp)`, ...vars({ '--dur': `${c.dur}s` }) }}
+      // drifts in about 20 steps a second (CSS: .cloud-layer), each well under a pixel
+      style={{ backgroundImage: `url(${SKY}/cloud-${c.name}.webp)`, ...vars({ '--dur': `${c.dur}s`, '--steps': String(c.dur * 20) }) }}
     />
   ));
 }
