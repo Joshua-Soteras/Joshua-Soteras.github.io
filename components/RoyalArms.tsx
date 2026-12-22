@@ -3,7 +3,7 @@ import type { BladeShape } from '@/lib/armiger';
 import SwordGlyph from './SwordGlyph';
 
 /**
- * The thirteen Royal Arms (plus the plain sword, drawn in SwordGlyph.tsx, the same one the sword cursor uses, and a joke MacBook Pro), each drawn tip-up (north) in a box 100 tall, centred on x = 10. Most are about 20
+ * The thirteen Royal Arms (plus the plain sword, drawn in SwordGlyph.tsx, the same one the sword cursor uses, a plain spear and a joke MacBook Pro), each drawn tip-up (north) in a box 100 tall, centred on x = 10. Most are about 20
  * wide; the axe, shield, star and glaive reach out to either side. The silhouette takes the colour of the
  * parent <g> (the glowing gradient and stroke set in ArmigerDefs); the fine work (engraving, shine, dark grips)
  * is laid over it, and sits in `.arm-detail` groups so that lite mode can drop it.
@@ -447,8 +447,27 @@ function Laptop() {
   );
 }
 
+// ─── 16. The plain spear (the other of the three shapes the orbit began with; a placeholder that keeps the two rings even) ──
+/** A leaf-shaped head, a collar, a long shaft and a small foot. */
+function Spear() {
+  return (
+    <>
+      <path d="M10 0 L15.5 17 L10 24 L4.5 17 Z" />
+      <path d="M6 24 H14 V26.5 H6 Z" />
+      <path d="M9 26 H11 V100 H9 Z" />
+      <path d="M8 96.5 H12 V100 H8 Z" />
+      <g className="arm-detail">
+        <Engrave d="M10 3.4 V21.4" />
+        <Shine d="M10 5 L12.4 16" />
+        <Engrave d={every(3, 36, 5, (y) => `M9.2 ${y} H10.8`)} />
+      </g>
+    </>
+  );
+}
+
 export const ARM_GLYPHS: Record<BladeShape, () => ReactElement> = {
   sword: SwordGlyph,
+  spear: Spear,
   laptop: Laptop,
   father: Father,
   tall: Tall,
@@ -468,6 +487,7 @@ export const ARM_GLYPHS: Record<BladeShape, () => ReactElement> = {
 /** Display names, for labels and alt text. */
 export const ARM_NAMES: Record<BladeShape, string> = {
   sword: 'Royal Arms sword',
+  spear: 'Royal Arms spear',
   laptop: 'MacBook Pro',
   father: 'Sword of the Father',
   tall: 'Greatsword of the Tall',

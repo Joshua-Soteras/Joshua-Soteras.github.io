@@ -11,8 +11,9 @@ import { LAYOUT, ringsFor, type Ring } from './orbitLayouts';
  * viewBox, project cards use a 1:1 pixel viewBox sized to the card.
  */
 
-/** The thirteen Royal Arms of the Kings of Lucis plus the plain sword and a MacBook Pro (drawn in components/RoyalArms.tsx). */
+/** The thirteen Royal Arms of the Kings of Lucis plus the plain sword, a plain spear and a MacBook Pro (drawn in components/RoyalArms.tsx). */
 export type BladeShape =
+  | 'spear' // the plain spear, the third of the orbit's original shapes
   | 'laptop' // the MacBook Pro, closed, with its logo: a joke arm, wider than tall
   | 'sword' // the plain Royal Arms sword, the one the cursor uses (components/SwordGlyph.tsx)
   | 'father' // Sword of the Father
@@ -386,9 +387,12 @@ export const PORTRAIT_GEOMETRY: OrbitShape = {
   cy: 232,
   tilt: -0.12,
   even: LAYOUT.heroEven, // the photo hides the middle of the far side, so (for one ring) keep the rest from bunching at the two ends
-  // Arms 0.66 / 0.47 (were 0.8 / 0.56) on rings 200 / 150 wide (were 196 / 146): measured (tools/ring_air.js) to leave the same air
-  // between neighbours as the loading screen has. The arms still overhang the 400 box by about 22 units a side (see Portfolio.tsx).
-  rings: ringsFor('portrait', { rx: 200, ry: 65, dir: 1, speed: 1, scale: 0.66 }, { rx: 150, ry: 47, dir: -1, speed: 1.35, scale: 0.47, dy: -24 }),
+  // Arms 0.66 / 0.47 (were 0.8 / 0.56): measured (tools/ring_air.js) to leave the same air between neighbours as the loading screen has.
+  // The arms still overhang the 400 box by about 22 units a side (see Portfolio.tsx).
+  // The inner ring is 180 wide, not the 150 it was: with the arms staggered half a step, an inner arm 22.5 degrees from the end of
+  // its ring lines up in screen x with an outer arm 45 degrees from the end when the inner ring is about 153 wide (200 cos 45 = 153 cos 22.5),
+  // which doubled the overlap (62% of a turn against 15% at 180). Wider also shows more of the inner ring's far side past the photo.
+  rings: ringsFor('portrait', { rx: 200, ry: 65, dir: 1, speed: 1, scale: 0.66 }, { rx: 180, ry: 47, dir: -1, speed: 1.35, scale: 0.47, dy: -24 }),
 };
 
 /** The order the blades arrive in (indices into BLADES): opposite ones together, so the ring fills out evenly. */
@@ -402,6 +406,7 @@ const BURST_S = 1; // ...then bursts apart
 
 /** Where each weapon breaks, in its drawing (100 tall, centred on x = 10): centre x, y, half-length and half-width of each piece. */
 const BREAKS: Record<BladeShape, [number, number, number, number][]> = {
+  spear: [[10, 8, 9, 4], [10, 19, 5, 6], [10, 25, 2, 4.5], [10, 40, 13, 1.4], [10, 62, 11, 1.4], [10, 82, 10, 1.4], [10, 96, 4, 2]],
   laptop: [[10, 33, 4, 24], [-4, 45, 9, 10], [10, 45, 9, 5], [24, 45, 9, 10], [10, 57, 4, 24], [-3, 63, 3, 12], [10, 63, 3, 8], [23, 63, 3, 12]],
   sword: [[10, 9, 9, 3.4], [8, 25, 10, 3], [12, 33, 10, 3], [10, 49, 11, 4], [4, 62, 6, 3], [16, 63, 6, 3], [10, 75, 10, 2.2], [10, 89, 5, 4]],
   father: [[10, 14, 14, 4], [10, 38, 12, 5], [10, 58, 12, 6], [2, 65, 8, 6], [19, 68, 8, 4], [10, 76, 7, 5], [10, 88, 8, 3.2], [10, 96, 5, 5]],
