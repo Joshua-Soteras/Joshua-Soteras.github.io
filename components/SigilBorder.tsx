@@ -10,6 +10,8 @@ const CORNER_SIZES = {
 interface SigilBorderProps {
   children: React.ReactNode;
   className?: string;
+  /** An anchor for the element, e.g. the contact scene's weapons jump to a project card by id. */
+  id?: string;
   size?: keyof typeof CORNER_SIZES;
   /** Corners breathe softly even when idle (used for the contact icons). */
   idlePulse?: boolean;
@@ -29,7 +31,7 @@ function Corner({ pos, edges, dot, size }: { pos: string; edges: string; dot: st
  * Wraps an element with four sigil corners (an L-bracket capped with a small diamond).
  * Hover lights them up; a click casts a ripple of light from the pointer.
  */
-export default function SigilBorder({ children, className = '', size = 'md', idlePulse = false, corners = true }: SigilBorderProps) {
+export default function SigilBorder({ children, className = '', id, size = 'md', idlePulse = false, corners = true }: SigilBorderProps) {
   const [hovered, setHovered] = useState(false);
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
 
@@ -45,6 +47,7 @@ export default function SigilBorder({ children, className = '', size = 'md', idl
 
   return (
     <div
+      id={id}
       className={`relative ${className}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}

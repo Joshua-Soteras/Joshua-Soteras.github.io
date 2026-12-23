@@ -9,7 +9,7 @@ export const CONTACT_LINKS = {
   github: 'https://github.com/Joshua-Soteras',
   linkedin: 'https://www.linkedin.com/in/joshua-soteras/',
   resume: '/assets/docs/resume.pdf',
-  // Guides I've written, hung near the campfire (layer 2 of the contact sky).
+  // Guides I've written, hung round the blade (layer 2 of the contact sky).
   studentGuide: 'https://soteras.dev/student-guide/',
   dsaVisualizers: 'https://soteras.dev/DSA.github.io/',
 } as const;

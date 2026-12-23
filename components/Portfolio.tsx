@@ -18,6 +18,7 @@ import { MoonDisc } from './Moon';
 import dynamic from 'next/dynamic';
 import { play as playSfx } from '@/lib/sfx';
 import { PROJECTS as projects, EXPERIENCES as experiences, CONTACT_LINKS, type Experience } from '@/lib/data';
+import { experienceId, projectId, SEALED_PROJECT } from '@/lib/armTargets';
 
 // The skills grid is a chunk of its own: it is fetched while the intro plays (see app/page.tsx), not with
 // the first page of code. Until it arrives the section's place (and its #skills anchor) is already held.
@@ -259,7 +260,7 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
 function SealedCard({ index }: { index: number }) {
   const { burstId, play } = useCardBurst();
   return (
-    <div className="relative h-full" onClick={play}>
+    <div id={projectId(SEALED_PROJECT)} className="relative h-full scroll-mt-24" onClick={play}>
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -440,11 +441,12 @@ function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }
 
   return (
     <div
+      id={experienceId(exp.company)}
       tabIndex={0}
       onMouseEnter={() => { setHoveredExp(i); onSelect(i); }}
       onMouseLeave={() => setHoveredExp(null)}
       onFocus={() => onSelect(i)}
-      className={`group relative pl-5 sm:pl-8 border-l transition-all duration-300 outline-none focus-visible:ring-1 focus-visible:ring-foreground/40 ${
+      className={`group relative scroll-mt-24 pl-5 sm:pl-8 border-l transition-all duration-300 outline-none focus-visible:ring-1 focus-visible:ring-foreground/40 ${
         isActive
           ? 'exp-active'
           : hoveredExp !== null
@@ -650,7 +652,7 @@ export default function Portfolio() {
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {projects.map((p, i) => (
-            <SigilBorder key={i} size="sm" corners={false} className="block">
+            <SigilBorder key={i} id={projectId(p.title)} size="sm" corners={false} className="block scroll-mt-24">
               <ProjectCard {...p} index={i} />
             </SigilBorder>
           ))}

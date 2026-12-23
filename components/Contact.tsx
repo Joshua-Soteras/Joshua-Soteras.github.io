@@ -1,23 +1,28 @@
 'use client';
 
-import { useId, useState, type ComponentType, type SVGProps } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { motion } from 'motion/react';
 import { Binary, BookOpen, FileText, Linkedin, Mail, Volume2, VolumeX } from 'lucide-react';
 import GitHubIcon from './GitHubIcon';
-import PlantedSword from './PlantedSword';
+import { ArmLabel, type ArmHandlers } from './ArmLabel';
+import FatherBlade from './FatherBlade';
+import WeaponGraveyard from './WeaponGraveyard';
+import type { BladeShape } from '@/lib/armiger';
+import { ARM_POINTS } from '@/lib/armTargets';
 import { CONTACT_LINKS } from '@/lib/data';
 import { play, setSound, useSoundOn } from '@/lib/sfx';
+import { warpTo } from '@/lib/warp';
 
 /**
- * The contact section: a campfire at the bottom, and its light climbing up into the night sky,
- * where the ways to reach me hang as a constellation. Every contact star is a real link.
+ * The contact section: the Sword of the Father driven into a field of fallen weapons, and its light climbing up
+ * into the night sky, where the ways to reach me hang as a constellation. Every contact star is a real link.
  *
  * Positions are percentages of the scene, so the whole thing scales from phone to desktop.
- * Labels sit ABOVE their star because the rays of firelight arrive from below.
+ * Labels sit ABOVE their star because the rays of light arrive from below.
  *
  * Two layers:
  *   1  the sky constellation (email, GitHub, LinkedIn, resume), in the cool starlight blue;
- *   2  the guides I've written, a small arch of stars hung just above the flames, in the fire's amber.
+ *   2  the guides I've written, a small arch of stars hung just above the blade, in pale gold.
  */
 
 type Layer = 1 | 2;
@@ -40,23 +45,23 @@ const STARS: Star[] = [
   { id: 'email', layer: 1, label: 'EMAIL', hint: 'Send a moogle', href: CONTACT_LINKS.email, x: 50, y: 15, Icon: Mail },
   { id: 'github', layer: 1, label: 'GITHUB', hint: 'Joshua-Soteras', href: CONTACT_LINKS.github, x: 16, y: 35, Icon: GitHubIcon, external: true },
   { id: 'linkedin', layer: 1, label: 'LINKEDIN', hint: 'joshua-soteras', href: CONTACT_LINKS.linkedin, x: 84, y: 33, Icon: Linkedin, external: true },
-  { id: 'resume', layer: 1, label: 'RESUME', hint: 'Download the scroll', href: CONTACT_LINKS.resume, x: 26, y: 62, Icon: FileText, download: 'Joshua_Soteras_Resume.pdf' },
-  // layer 2: the guides, by the fire
-  { id: 'studentguide', layer: 2, label: 'STUDENT GUIDE', hint: 'A field guide for CS students', href: CONTACT_LINKS.studentGuide, x: 30, y: 80, Icon: BookOpen, external: true },
-  { id: 'dsa', layer: 2, label: 'DSA VISUALIZERS', hint: 'Algorithms you can watch', href: CONTACT_LINKS.dsaVisualizers, x: 74, y: 75, Icon: Binary, external: true },
+  { id: 'resume', layer: 1, label: 'RESUME', hint: 'Download the scroll', href: CONTACT_LINKS.resume, x: 26, y: 56, Icon: FileText, download: 'Joshua_Soteras_Resume.pdf' },
+  // layer 2: the guides, round the blade
+  { id: 'studentguide', layer: 2, label: 'STUDENT GUIDE', hint: 'A field guide for CS students', href: CONTACT_LINKS.studentGuide, x: 30, y: 75, Icon: BookOpen, external: true },
+  { id: 'dsa', layer: 2, label: 'DSA VISUALIZERS', hint: 'Algorithms you can watch', href: CONTACT_LINKS.dsaVisualizers, x: 74, y: 71, Icon: Binary, external: true },
   // (the two sit at different heights so their labels never run into each other on a phone)
 ];
 
 // Dim stars that complete each constellation's shape (not links).
 const FILLER: { id: string; layer: Layer; x: number; y: number }[] = [
-  { id: 'f1', layer: 1, x: 74, y: 60 },
+  { id: 'f1', layer: 1, x: 74, y: 54 },
   { id: 'f2', layer: 1, x: 5, y: 54 },
   { id: 'f3', layer: 1, x: 95, y: 47 },
   { id: 'f4', layer: 1, x: 33, y: 9 },
-  // the arch over the fire
-  { id: 'g1', layer: 2, x: 12, y: 83 },
-  { id: 'g2', layer: 2, x: 50, y: 70 },
-  { id: 'g3', layer: 2, x: 88, y: 81 },
+  // the arch over the blade
+  { id: 'g1', layer: 2, x: 12, y: 78 },
+  { id: 'g2', layer: 2, x: 50, y: 67 },
+  { id: 'g3', layer: 2, x: 88, y: 76 },
 ];
 
 const EDGES: [string, string][] = [
@@ -66,11 +71,12 @@ const EDGES: [string, string][] = [
   ['g1', 'studentguide'], ['studentguide', 'g2'], ['g2', 'dsa'], ['dsa', 'g3'],
 ];
 
-// Layer 1 is starlight blue; layer 2 borrows the fire's amber (the same copper the coffee uses).
-const TONE: Record<Layer, string> = { 1: 'var(--glow)', 2: 'var(--accent)' };
+// Layer 1 is starlight blue; layer 2 is the pale gold of the blade's guard.
+const TONE: Record<Layer, string> = { 1: 'var(--glow)', 2: 'var(--gold)' };
 
-// Where the firelight leaves the scene: the top of the flames.
-const FIRE = { x: 50, y: 85 };
+// Where the light leaves the blade: the glint on its pommel. The blade has a fixed height in rem and the scene a fixed
+// height at each breakpoint (see where it is placed below), so this is the same fraction of the scene on a phone and on a desktop.
+const FIRE = { x: 50, y: 83.6 };
 
 const pos = (id: string) => {
   const s = STARS.find((st) => st.id === id) ?? FILLER.find((f) => f.id === id)!;
@@ -80,7 +86,7 @@ const pos = (id: string) => {
 // A four-point sparkle, centred on 0,0 (same shape the skills constellations use).
 const SPARKLE = 'M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z';
 
-// Motes of ember that float up the beam (deterministic, so server and client agree).
+// Motes of light that float up the beam (deterministic, so server and client agree).
 const MOTES = [
   { dx: -3.5, dur: 5.2, delay: 0 }, { dx: 4, dur: 6.1, delay: 1.1 }, { dx: -1, dur: 5.6, delay: 2.4 },
   { dx: 6, dur: 6.6, delay: 3.2 }, { dx: -6.5, dur: 6.3, delay: 0.7 }, { dx: 2, dur: 5.0, delay: 4.1 },
@@ -88,233 +94,88 @@ const MOTES = [
   { dx: -8, dur: 7.2, delay: 3.6 }, { dx: 3, dur: 6.0, delay: 5.4 }, { dx: -2, dur: 5.4, delay: 0.3 },
 ];
 
-const EMBERS = [
-  { x: 52, dx: -10, dur: 2.4, delay: 0 },
-  { x: 64, dx: 12, dur: 3.1, delay: 0.8 },
-  { x: 58, dx: -4, dur: 2.7, delay: 1.5 },
-  { x: 70, dx: 8, dur: 3.4, delay: 2.1 },
-  { x: 48, dx: -14, dur: 2.9, delay: 0.4 },
-];
-
-// ── The realistic fire (full look). Lite mode shows the plain fire below instead (see .fire-lite). ──
-// Every tongue is anchored at the bottom of the fire (y 86) and tapers to a tip. Back to front: the
-// outer red-orange, the orange, the yellow, and a small white-hot core. Each sways and stretches on
-// its own timing (.tongue-N in globals.css), so the shape never repeats in a way the eye can follow.
-const TONGUES: { id: string; fill: 'outer' | 'mid' | 'inner'; d: string }[] = [
-  { id: 't1', fill: 'outer', d: 'M62 5 C63 22 82 34 81 58 C80 76 70 86 60 86 C49 86 39 75 40 56 C41 38 55 28 62 5 Z' },
-  { id: 't2', fill: 'outer', d: 'M43 22 C45 35 57 43 56 61 C55 76 53 86 48 86 C38 86 32 75 33 62 C34 48 42 37 43 22 Z' },
-  { id: 't3', fill: 'outer', d: 'M79 25 C77 38 87 49 85 65 C84 78 75 86 69 86 C62 86 63 71 66 61 C69 49 78 41 79 25 Z' },
-  { id: 't4', fill: 'mid', d: 'M59 17 C61 32 74 42 73 62 C72 78 66 86 60 86 C53 86 47 77 47 62 C47 46 57 36 59 17 Z' },
-  { id: 't5', fill: 'mid', d: 'M49 38 C50 47 56 53 55 64 C54 76 53 86 50 86 C44 86 41 78 42 68 C43 58 48 50 49 38 Z' },
-  { id: 't6', fill: 'mid', d: 'M71 37 C70 46 77 54 75 66 C74 77 70 86 66 86 C61 86 61 76 63 67 C65 57 70 49 71 37 Z' },
-  { id: 't7', fill: 'inner', d: 'M60 42 C62 54 69 62 68 72 C67 81 63 86 60 86 C56 86 52 81 52 72 C51 62 58 54 60 42 Z' },
-];
-// small flames that tear off the tips and die as they rise: where from (x, y), how far they drift, timing
-const LICKS = [
-  { x: 61, y: 12, lx: 4, dur: 1.5, delay: 0 }, { x: 44, y: 26, lx: -6, dur: 1.2, delay: 0.55 },
-  { x: 78, y: 30, lx: 7, dur: 1.35, delay: 1.1 }, { x: 58, y: 24, lx: -3, dur: 1.7, delay: 0.9 },
-];
-// sparks: start x, how high they climb, how far they sway, fall-off size, and timing. They cool as they rise.
-const SPARKS = [
-  { x: 56, r: 1.5, rise: -70, sway: 5, dur: 3.3, sd: 1.1, delay: 0 }, { x: 64, r: 1.1, rise: -58, sway: 7, dur: 2.6, sd: 0.9, delay: 0.7 },
-  { x: 60, r: 1.8, rise: -82, sway: 4, dur: 4.0, sd: 1.5, delay: 1.5 }, { x: 52, r: 1.0, rise: -52, sway: 6, dur: 2.4, sd: 1.0, delay: 2.1 },
-  { x: 68, r: 1.3, rise: -66, sway: 8, dur: 3.0, sd: 1.2, delay: 2.8 }, { x: 58, r: 0.9, rise: -48, sway: 5, dur: 2.2, sd: 0.8, delay: 3.4 },
-  { x: 62, r: 1.2, rise: -75, sway: 6, dur: 3.6, sd: 1.4, delay: 0.3 },
-];
-const SMOKE = [
-  { x: 60, drift: 9, dur: 6.4, delay: 0 }, { x: 55, drift: -7, dur: 7.2, delay: 2.4 }, { x: 65, drift: 12, dur: 5.8, delay: 4.1 },
-];
-const style = (v: Record<string, string>) => v as React.CSSProperties;
-
-function Campfire() {
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const fills = { outer: `url(#${uid}-outer)`, mid: `url(#${uid}-mid)`, inner: `url(#${uid}-inner)` };
-
-  return (
-    <svg viewBox="0 0 120 100" className="w-28 h-auto overflow-visible" aria-hidden="true">
-      <defs>
-        {/* heat runs up each tongue: white-yellow at the root, orange, then red as it thins and fades out at the tip */}
-        <linearGradient id={`${uid}-outer`} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#ff9a24" />
-          <stop offset="0.42" stopColor="#ee5a1c" />
-          <stop offset="0.82" stopColor="#c0321a" stopOpacity="0.8" />
-          <stop offset="1" stopColor="#8f1d12" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id={`${uid}-mid`} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#ffd25c" />
-          <stop offset="0.5" stopColor="#ff9c2e" />
-          <stop offset="1" stopColor="#f26a1f" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id={`${uid}-inner`} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#fff6c2" />
-          <stop offset="0.55" stopColor="#ffd860" />
-          <stop offset="1" stopColor="#ffb02e" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id={`${uid}-coals`}>
-          <stop offset="0" stopColor="#ffa040" stopOpacity="0.95" />
-          <stop offset="0.55" stopColor="#d9461a" stopOpacity="0.7" />
-          <stop offset="1" stopColor="#7a1d0a" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`${uid}-smoke`}>
-          <stop offset="0" stopColor="#b4bfd0" />
-          <stop offset="1" stopColor="#b4bfd0" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`${uid}-ground`}>
-          <stop offset="0" style={{ stopColor: 'var(--accent)' }} stopOpacity="0.6" />
-          <stop offset="1" style={{ stopColor: 'var(--accent)' }} stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {/* the lit ground (lite mode: the plain glow) */}
-      <g className="fire-lite">
-        <ellipse cx="60" cy="88" rx="56" ry="11" fill="var(--accent)" opacity="0.28" className="fire-glow" style={{ filter: 'blur(7px)', transformOrigin: '60px 88px' }} />
-      </g>
-      <g className="fire-full">
-        <ellipse cx="60" cy="88" rx="62" ry="13" fill={`url(#${uid}-ground)`} className="fire-light" />
-      </g>
-
-      {/* ring of stones */}
-      {[14, 28, 44, 76, 92, 106].map((x, i) => (
-        <ellipse key={x} cx={x} cy={i % 2 ? 93 : 91} rx="6" ry="4.5" fill="#3a4658" />
-      ))}
-
-      {/* crossed logs */}
-      <rect x="18" y="79" width="84" height="11" rx="5.5" fill="#4a2f1c" transform="rotate(-9 60 85)" />
-      <rect x="18" y="79" width="84" height="11" rx="5.5" fill="#5d3b22" transform="rotate(9 60 85)" />
-
-      {/* LITE: the plain fire: three flat flames and a few embers */}
-      <g className="fire-lite">
-        <path className="flame" fill="#e8742a" d="M60 8 C70 26 88 40 84 62 C82 78 66 86 60 86 C54 86 38 78 36 62 C32 42 52 32 60 8 Z" />
-        <path className="flame flame-b" fill="#f5a63c" d="M60 26 C67 40 78 50 75 66 C73 78 64 84 60 84 C56 84 47 78 45 66 C42 52 54 44 60 26 Z" />
-        <path className="flame flame-c" fill="#ffe28a" d="M60 48 C65 56 70 62 68 72 C67 80 62 83 60 83 C58 83 53 80 52 72 C50 62 56 56 60 48 Z" />
-        {EMBERS.map((e, i) => (
-          <circle
-            key={i}
-            className="ember"
-            cx={e.x}
-            cy="50"
-            r="1.4"
-            fill="#ffd27a"
-            style={style({ '--dx': `${e.dx}px`, '--dur': `${e.dur}s`, '--delay': `${e.delay}s` })}
-          />
-        ))}
-      </g>
-
-      {/* FULL: the fire */}
-      <g className="fire-full">
-        {/* the bed of coals under the logs, and the logs' lit edges */}
-        <ellipse cx="60" cy="85" rx="31" ry="6" fill={`url(#${uid}-coals)`} className="coals" />
-        <ellipse cx="60" cy="83" rx="22" ry="3.2" fill="#ff8a2a" opacity="0.32" className="coals coals-b" />
-        {[[47, 87], [72, 86], [58, 88], [66, 88]].map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r="1.1" fill="#ffc060" className="coal-glint" style={style({ '--delay': `${-i * 0.7}s` })} />
-        ))}
-
-        {/* smoke: faint, rising past the tips */}
-        {SMOKE.map((m, i) => (
-          <ellipse
-            key={i}
-            className="smoke"
-            cx={m.x}
-            cy="10"
-            rx="6"
-            ry="9"
-            fill={`url(#${uid}-smoke)`}
-            style={style({ '--drift': `${m.drift}px`, '--dur': `${m.dur}s`, '--delay': `${m.delay}s` })}
-          />
-        ))}
-
-        {/* the tongues, back to front */}
-        {TONGUES.map((t, i) => (
-          <path key={t.id} className={`tongue tongue-${i + 1}`} fill={fills[t.fill]} d={t.d} />
-        ))}
-        <path className="tongue tongue-core" fill="#fff8dc" opacity="0.92" d="M60 62 C62 68 65 73 64 79 C63 84 61 86 60 86 C58 86 56 84 56 79 C55 73 58 68 60 62 Z" />
-
-        {/* flames that tear off the tips */}
-        {LICKS.map((l, i) => (
-          <g key={i} transform={`translate(${l.x} ${l.y})`}>
-            <path
-              className="lick"
-              fill="#ffb347"
-              d="M0 -6 C2.4 -2.5 3.2 0.5 0 4 C-3.2 0.5 -2.4 -2.5 0 -6 Z"
-              style={style({ '--lx': `${l.lx}px`, '--dur': `${l.dur}s`, '--delay': `${l.delay}s` })}
-            />
-          </g>
-        ))}
-
-        {/* sparks: they climb in a wobble, cooling from yellow to red as they go */}
-        {SPARKS.map((sp, i) => (
-          <g key={i} transform={`translate(${sp.x} 58)`}>
-            <g className="spark-sway" style={style({ '--sway': `${sp.sway}px`, '--sd': `${sp.sd * 2}s`, '--delay': `${sp.delay}s` })}>
-              <circle
-                className="spark-rise"
-                r={sp.r}
-                fill="#ffd27a"
-                style={style({ '--rise': `${sp.rise}px`, '--dur': `${sp.dur}s`, '--delay': `${sp.delay}s` })}
-              />
-            </g>
-          </g>
-        ))}
-      </g>
-    </svg>
-  );
-}
-
-function Mug({ onSip }: { onSip: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onSip}
-      aria-label="Take a sip of Kona"
-      className="rounded-md outline-none focus-visible:ring-1 focus-visible:ring-glow/60 transition-transform active:scale-95"
-    >
-      <svg viewBox="0 0 70 84" className="w-14 h-auto overflow-visible" aria-hidden="true">
-        {/* steam */}
-        {[24, 34, 44].map((x, i) => (
-          <path
-            key={x}
-            className="steam"
-            d={`M${x} 26 q-4 -6 0 -12 q4 -6 0 -12`}
-            fill="none"
-            stroke="var(--foreground)"
-            strokeOpacity="0.5"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            style={{ ['--delay' as string]: `${i * 0.7}s` }}
-          />
-        ))}
-        {/* handle */}
-        <path d="M50 38 h5 a9 9 0 0 1 0 19 h-5" fill="none" stroke="var(--foreground)" strokeOpacity="0.55" strokeWidth="3.2" strokeLinecap="round" />
-        {/* body */}
-        <rect x="10" y="30" width="42" height="40" rx="6" fill="#222838" stroke="var(--glow)" strokeOpacity="0.5" strokeWidth="1.2" />
-        <ellipse cx="31" cy="31" rx="21" ry="4" fill="#3b2416" />
-        <text x="31" y="55" textAnchor="middle" fontSize="7" letterSpacing="1.5" fill="var(--glow)" fontFamily="var(--font-display)" fontWeight="700">
-          KONA
-        </text>
-      </svg>
-    </button>
-  );
-}
-
 export default function Contact() {
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [sips, setSips] = useState(0);
+  // The weapon whose name is showing (hovered, focused, or tapped once on a phone), and whether the last press was a finger.
+  const [armId, setArmId] = useState<BladeShape | null>(null);
+  const fingerRef = useRef(false);
   // Flips once the scene has scrolled into view; the constellation lines then draw themselves in (see globals.css).
   const [seen, setSeen] = useState(false);
   const soundOn = useSoundOn();
 
+  // Jump to what a weapon stands for with the same warp as the nav, and let the card or row glow once on arrival so the eye finds it.
+  const go = (shape: BladeShape) => {
+    const { id } = ARM_POINTS[shape];
+    play('select');
+    setArmId(null);
+    warpTo(id);
+    window.setTimeout(() => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('arm-arrive');
+      void el.offsetWidth; // restart the animation if it is already running
+      el.classList.add('arm-arrive');
+      window.setTimeout(() => el.classList.remove('arm-arrive'), 2200);
+    }, 700);
+  };
+  const arms: ArmHandlers = {
+    active: armId,
+    onDown: (pointerType) => {
+      fingerRef.current = pointerType !== 'mouse';
+    },
+    onEnter: (shape, pointerType) => {
+      if (pointerType !== 'mouse') return; // a finger's "enter" is its tap, handled by onClick
+      play('hover');
+      setArmId(shape);
+    },
+    onLeave: (shape, pointerType) => {
+      if (pointerType !== 'mouse') return; // a finger "leaves" the moment it lifts; the name must stay for the second tap
+      setArmId((cur) => (cur === shape ? null : cur));
+    },
+    // first tap: show the name; second tap (the same weapon, or the name): go
+    onClick: (shape) => {
+      if (fingerRef.current && armId !== shape) {
+        play('hover');
+        setArmId(shape);
+        return;
+      }
+      go(shape);
+    },
+    onFocus: (shape) => {
+      play('hover');
+      setArmId(shape);
+    },
+    onBlur: (shape) => setArmId((cur) => (cur === shape ? null : cur)),
+    onGo: go,
+  };
+  // a press anywhere but a weapon or its name puts the name away
+  useEffect(() => {
+    if (!armId) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.('[data-arm]')) setArmId(null);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [armId]);
+
   return (
     <div>
-      {/* The scene. --scene-h drives both its height and how far the embers climb. */}
+      {/* The scene. --scene-h drives both its height and how far the motes of light climb. */}
       <motion.div
         viewport={{ once: true, amount: 0.15 }}
         onViewportEnter={() => setSeen(true)}
-        className={`relative mx-auto max-w-3xl h-[var(--scene-h)] [--scene-h:34rem] sm:[--scene-h:40rem]${seen ? ' contact-seen' : ''}`}
+        className={`relative mx-auto max-w-3xl h-[var(--scene-h)] [--scene-h:46rem] sm:[--scene-h:56rem]${seen ? ' contact-seen' : ''}`}
+        style={{ ['--fire-y' as string]: `${FIRE.y}%` }}
       >
-        {/* the beam of firelight, and the starlight it catches */}
+        {/* the beam of light from the blade, and the starlight it catches */}
         <div aria-hidden="true" className="haven-beam pointer-events-none absolute inset-0" />
         <div aria-hidden="true" className="haven-skyglow pointer-events-none absolute inset-0" />
 
-        {/* embers floating up the beam toward the stars */}
+        {/* the weapons left standing in the earth round the blade, like the Keyblade Graveyard; behind the stars and the blade.
+            Each is a link to a project or a role (lib/armTargets.ts). */}
+        <WeaponGraveyard arms={arms} className="absolute bottom-0 left-1/2 w-[clamp(26rem,130%,62rem)] -translate-x-1/2" />
+
+        {/* motes of light floating up the beam toward the stars */}
         {MOTES.map((m, i) => (
           <span
             key={i}
@@ -330,7 +191,7 @@ export default function Contact() {
           />
         ))}
 
-        {/* rays from the fire to each contact star, and the lines of the constellation */}
+        {/* rays from the blade to each contact star, and the lines of the constellation */}
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full overflow-visible">
           {STARS.map((s, i) => {
             const lit = activeId === s.id;
@@ -338,7 +199,7 @@ export default function Contact() {
               <g key={`ray-${s.id}`}>
                 <line
                   x1={`${FIRE.x}%`} y1={`${FIRE.y}%`} x2={`${s.x}%`} y2={`${s.y}%`}
-                  stroke="var(--accent)"
+                  stroke="var(--glow)"
                   strokeWidth={lit ? 1.6 : 1}
                   strokeOpacity={lit ? 0.55 : 0.1}
                   style={{ transition: 'stroke-opacity .3s, stroke-width .3s' }}
@@ -348,7 +209,7 @@ export default function Contact() {
                   className="ray-pulse"
                   x1={`${FIRE.x}%`} y1={`${FIRE.y}%`} x2={`${s.x}%`} y2={`${s.y}%`}
                   pathLength={100}
-                  stroke="#ffd9a0"
+                  stroke="var(--glow)"
                   strokeWidth={2}
                   strokeLinecap="round"
                   style={{ ['--delay' as string]: `${-i * 0.9}s` }}
@@ -393,11 +254,11 @@ export default function Contact() {
         ))}
 
         {/* layer 2's name, hung over the arch. An empty half as wide as the word sits on the other
-            side, so the beam of firelight runs up beside "GUIDES" and never strikes through a letter. */}
+            side, so the beam of light runs up beside "GUIDES" and never strikes through a letter. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center whitespace-nowrap font-title text-base sm:text-xl tracking-[0.2em] text-accent"
-          style={{ left: '50%', top: '64.5%' }}
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center whitespace-nowrap font-title text-base sm:text-xl tracking-[0.2em] text-gold"
+          style={{ left: '50%', top: '62.5%' }}
         >
           <span className="w-[7em] text-right">GUIDES</span>
           <span className="w-[1.4em]" />
@@ -405,7 +266,7 @@ export default function Contact() {
         </span>
 
         {/* the contact stars: each one is a link */}
-        <ul className="absolute inset-0 m-0 p-0 list-none">
+        <ul className="pointer-events-none absolute inset-0 m-0 p-0 list-none">
           {STARS.map((s, i) => {
             const lit = activeId === s.id;
             return (
@@ -415,7 +276,7 @@ export default function Contact() {
                   {...(s.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   {...(s.download ? { download: s.download } : {})}
                   aria-label={`${s.label.charAt(0)}${s.label.slice(1).toLowerCase()}: ${s.hint}`}
-                  className="group absolute -translate-x-1/2 -translate-y-1/2 outline-none"
+                  className="group pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 outline-none"
                   style={{ left: `${s.x}%`, top: `${s.y}%` }}
                   onPointerEnter={(e) => {
                     if (e.pointerType !== 'mouse') return;
@@ -438,7 +299,7 @@ export default function Contact() {
                       {s.label}
                     </span>
                     <span
-                      className={`hidden sm:block text-[10px] font-mono transition-opacity ${lit ? `opacity-90 ${s.layer === 2 ? 'text-accent' : 'text-glow'}` : 'opacity-0'}`}
+                      className={`hidden sm:block text-[10px] font-mono transition-opacity ${lit ? `opacity-90 ${s.layer === 2 ? 'text-gold' : 'text-glow'}` : 'opacity-0'}`}
                     >
                       {s.hint}
                     </span>
@@ -466,33 +327,18 @@ export default function Contact() {
           })}
         </ul>
 
-        {/* the fire itself, a sword planted in the ground on one side of it and the Kona on the other */}
-        <PlantedSword className="pointer-events-none absolute -bottom-1 left-[calc(50%-8.5rem)] w-14 h-auto" />
-        <div className="absolute inset-x-0 bottom-0 flex justify-center pointer-events-none">
-          <Campfire />
-        </div>
-        <div className="absolute bottom-1 left-[calc(50%+5rem)] z-10">
-          <Mug
-            onSip={() => {
-              setSips((n) => n + 1);
-              play('chime');
-            }}
-          />
-          {sips > 0 && (
-            <span
-              key={sips}
-              aria-hidden="true"
-              className="sip-text pointer-events-none absolute left-1/2 -top-1 whitespace-nowrap text-[10px] font-mono font-bold tracking-widest text-accent"
-            >
-              FOCUS +10
-            </span>
-          )}
+        {/* the Sword of the Father, planted at the centre. It is 8.5rem tall on a phone and 10rem from sm up, in a scene
+            46rem / 56rem tall: its pommel is then 83.4% / 83.8% of the way down, which is what FIRE.y says (keep the three
+            in step if any is changed). Its name hangs over the pommel. */}
+        <div className="pointer-events-none absolute -bottom-2 left-1/2 aspect-[1/2] h-[8.5rem] -translate-x-1/2 sm:h-[10rem]">
+          <FatherBlade arms={arms} className="h-full w-full" />
+          {armId === 'father' && <ArmLabel shape="father" arms={arms} style={{ left: '50%', top: '0%' }} />}
         </div>
       </motion.div>
 
       <div className="flex flex-col items-center gap-3 mt-4">
-        <p className="font-display text-xs font-bold tracking-[0.45em] text-foreground/60">REST AT THE HAVEN</p>
-        <p className="text-[10px] font-mono text-foreground/40">The Kona&apos;s brewing. Follow the firelight to the stars.</p>
+        <p className="font-display text-xs font-bold tracking-[0.45em] text-foreground/60">WHERE THE ARMS REST</p>
+        <p className="text-[10px] font-mono text-foreground/40">The blades remember. Touch one, or follow the light to the stars.</p>
         <button
           type="button"
           onClick={() => setSound(!soundOn)}

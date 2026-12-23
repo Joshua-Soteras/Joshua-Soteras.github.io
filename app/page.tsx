@@ -10,7 +10,7 @@ import { MoonDisc } from '@/components/Moon';
 import { AnimatePresence, motion } from 'motion/react';
 import { useOffscreenPause } from '@/lib/perf';
 
-// The campfire (Contact) and the skills grid (Portfolio) each load as a chunk of their own, so the first
+// The contact scene (Contact) and the skills grid (Portfolio) each load as a chunk of their own, so the first
 // page of code stays small and the intro starts sooner. They are fetched once the intro has had a moment
 // to start, well before it ends. The placeholders hold each one's space, so nothing below jumps.
 const loadContact = () => import('@/components/Contact');
@@ -68,7 +68,7 @@ export default function Home() {
           {/* Main sections of the portfolio */}
           <Portfolio />
 
-          {/* Contact: a campfire whose light climbs to a constellation of ways to reach me */}
+          {/* Contact: a glowing Sword of the Father in a field of fallen weapons, its light climbing to a constellation of ways to reach me */}
           <section ref={contactRef} id="contact" className="max-w-7xl mx-auto px-4 pt-24 pb-6 border-t border-foreground/10">
             <div className="text-center space-y-4 mb-8">
               <Incantation as="h2" className="text-xl sm:text-2xl font-title text-foreground/60 tracking-[0.18em]">
