@@ -326,7 +326,7 @@ export function useArmiger(
  * evenly along the ellipse's length instead of evenly by angle: by angle they bunch up at the two ends, where the
  * ellipse is steepest, and spread thin across the middle, which shows when a portrait hides the far side.
  */
-export type OrbitShape = Pick<Geometry, 'cx' | 'cy' | 'tilt' | 'rings'> & { even?: number };
+export type OrbitShape = Pick<Geometry, 'cx' | 'cy' | 'tilt' | 'rings'> & { even?: number; /** seconds one blade takes to form (default FORM_S) */ form?: number };
 
 const ARC_STEPS = 360;
 const arcTables = new Map<string, number[]>();
@@ -366,6 +366,9 @@ export function ringAngle(ring: { rx: number; ry: number }, u: number, even = 0)
   return plain + even * (along - plain);
 }
 
+/** How much faster the loading screen builds up than it first did: weapons are called, and form, this many times quicker. */
+export const LOADER_SPEED = 1.5;
+
 /** Two halos circling the boot screen's title. */
 export function loaderGeometry(w: number, h: number): OrbitShape {
   const rx = Math.max(60, Math.min(w / 2 - 20, 260));
@@ -377,6 +380,7 @@ export function loaderGeometry(w: number, h: number): OrbitShape {
     cx: w / 2,
     cy: h / 2,
     tilt: -0.05,
+    form: FORM_S / LOADER_SPEED, // the loading screen's weapons form faster than the hero's
     rings: ringsFor('loader', { rx, ry, dir: 1, speed: 1.2, scale: 0.72 * k, dy: 14 }, { rx: rx - 36, ry: ry * 0.85, dir: -1, speed: 1.6, scale: 0.5 * k, dy: -30 }),
   };
 }
@@ -398,7 +402,7 @@ export const PORTRAIT_GEOMETRY: OrbitShape = {
 /** The order the blades arrive in (indices into BLADES): opposite ones together, so the ring fills out evenly. */
 const ARRIVAL = LAYOUT.arrival;
 export const ARMS_COUNT = ARRIVAL.length;
-const FORM_S = 0.7; // how long one blade takes to crystallise into place
+const FORM_S = 0.7; // how long one blade takes to crystallise into place (the loading screen sets its own: loaderGeometry)
 const FORM_LEAD = 0.22; // share of that in which crystal gathers before any steel shows
 const FORM_SLIDE = 34; // how far it slides down as it forms, in the blade's own units
 const CRYSTAL_S = 0.16; // broken: each blade turns to crystal...
@@ -506,7 +510,7 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
         scale = 0.56;
       } else {
         const ring = g.rings[blade.ring];
-        formed[i] = (now - at) / 1000 / FORM_S;
+        formed[i] = (now - at) / 1000 / (g.form ?? FORM_S);
         const p = Math.min(1, formed[i]);
         const th = ringAngle(ring, blade.phase + ring.dir * ring.speed * spin, g.even);
         const cosT = Math.cos(g.tilt);
