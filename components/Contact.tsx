@@ -74,9 +74,9 @@ const EDGES: [string, string][] = [
 // Layer 1 is starlight blue; layer 2 is the pale gold of the blade's guard.
 const TONE: Record<Layer, string> = { 1: 'var(--glow)', 2: 'var(--gold)' };
 
-// Where the light leaves the blade: the glint on its pommel. The blade has a fixed height in rem and the scene a fixed
-// height at each breakpoint (see where it is placed below), so this is the same fraction of the scene on a phone and on a desktop.
-const FIRE = { x: 50, y: 83.6 };
+// Where the light leaves the blade: the glint on its pommel. The blade's height and its drop below the floor are both
+// fixed fractions of the scene's height (see where it is placed below), so this is the same fraction of the scene at any size.
+const FIRE = { x: 50, y: 83.8 };
 
 const pos = (id: string) => {
   const s = STARS.find((st) => st.id === id) ?? FILLER.find((f) => f.id === id)!;
@@ -159,12 +159,17 @@ export default function Contact() {
   }, [armId]);
 
   return (
-    <div>
-      {/* The scene. --scene-h drives both its height and how far the motes of light climb. */}
+    // The section gives this the height left under its heading, so the whole scene fits in one window (no scrolling).
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* The stage takes all the height there is and is a size container: the scene inside is sized from it in cq units,
+          as tall as the stage and at most 1.4 times as wide as it is tall (so a short, wide window does not flatten it),
+          and everything in the scene that is not a percentage (the blade, the graveyard, the motes' climb) scales with it. */}
+      <div className="relative min-h-0 flex-1 [container-type:size]">
+      {/* The scene. --scene-h (the stage's height) drives how far the motes of light climb. */}
       <motion.div
         viewport={{ once: true, amount: 0.15 }}
         onViewportEnter={() => setSeen(true)}
-        className={`relative mx-auto max-w-3xl h-[var(--scene-h)] [--scene-h:46rem] sm:[--scene-h:56rem]${seen ? ' contact-seen' : ''}`}
+        className={`relative mx-auto h-full w-[min(100cqw,48rem,140cqh)] [--scene-h:100cqh]${seen ? ' contact-seen' : ''}`}
         style={{ ['--fire-y' as string]: `${FIRE.y}%` }}
       >
         {/* the beam of light from the blade, and the starlight it catches */}
@@ -173,7 +178,7 @@ export default function Contact() {
 
         {/* the weapons left standing in the earth round the blade, like the Keyblade Graveyard; behind the stars and the blade.
             Each is a link to a project or a role (lib/armTargets.ts). */}
-        <WeaponGraveyard arms={arms} className="absolute bottom-0 left-1/2 w-[clamp(26rem,130%,62rem)] -translate-x-1/2" />
+        <WeaponGraveyard arms={arms} className="absolute bottom-0 left-1/2 w-[min(max(26rem,130%),62rem,110cqh)] -translate-x-1/2" />
 
         {/* motes of light floating up the beam toward the stars */}
         {MOTES.map((m, i) => (
@@ -254,11 +259,13 @@ export default function Contact() {
         ))}
 
         {/* layer 2's name, hung over the arch. An empty half as wide as the word sits on the other
-            side, so the beam of light runs up beside "GUIDES" and never strikes through a letter. */}
+            side, so the beam of light runs up beside "GUIDES" and never strikes through a letter.
+            From sm up the star labels carry a (hidden until hovered) hint line and are taller than the gap a short window
+            leaves, so there it is kept at least 4.8rem above the Student Guide star (75%) to stay clear of that label. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center whitespace-nowrap font-title text-base sm:text-xl tracking-[0.2em] text-gold"
-          style={{ left: '50%', top: '62.5%' }}
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center whitespace-nowrap font-title text-base sm:text-xl tracking-[0.2em] text-gold top-[var(--guides-y)] [--guides-y:62.5%] sm:[--guides-y:min(62.5%,calc(75%-4.8rem))]"
+          style={{ left: '50%' }}
         >
           <span className="w-[7em] text-right">GUIDES</span>
           <span className="w-[1.4em]" />
@@ -327,23 +334,25 @@ export default function Contact() {
           })}
         </ul>
 
-        {/* the Sword of the Father, planted at the centre. It is 8.5rem tall on a phone and 10rem from sm up, in a scene
-            46rem / 56rem tall: its pommel is then 83.4% / 83.8% of the way down, which is what FIRE.y says (keep the three
-            in step if any is changed). Its name hangs over the pommel. */}
-        <div className="pointer-events-none absolute -bottom-2 left-1/2 aspect-[1/2] h-[8.5rem] -translate-x-1/2 sm:h-[10rem]">
+        {/* the Sword of the Father, planted at the centre. Its box is 17.86% of the scene's height and hangs 0.893% below the
+            floor (the old 10rem blade, 0.5rem low, in a 56rem scene): its pommel glint (y 5 of the box's 120) is then 83.8%
+            of the way down, which is what FIRE.y says (keep them in step if any is changed). Its name hangs over the pommel. */}
+        <div className="pointer-events-none absolute bottom-[-0.893cqh] left-1/2 aspect-[1/2] h-[17.86cqh] -translate-x-1/2">
           <FatherBlade arms={arms} className="h-full w-full" />
           {armId === 'father' && <ArmLabel shape="father" arms={arms} style={{ left: '50%', top: '0%' }} />}
         </div>
       </motion.div>
+      </div>
 
-      <div className="flex flex-col items-center gap-3 mt-4">
+      {/* the caption under the field: one line on a wide screen, stacked tight on a phone */}
+      <div className="flex shrink-0 flex-col items-center gap-x-5 gap-y-1 pt-2 text-center sm:flex-row sm:flex-wrap sm:justify-center">
         <p className="font-display text-xs font-bold tracking-[0.45em] text-foreground/60">WHERE THE ARMS REST</p>
         <p className="text-[10px] font-mono text-foreground/40">The blades remember. Touch one, or follow the light to the stars.</p>
         <button
           type="button"
           onClick={() => setSound(!soundOn)}
           aria-pressed={soundOn}
-          className="flex items-center gap-2 text-[10px] font-mono tracking-[0.25em] text-foreground/50 hover:text-foreground transition-colors"
+          className="flex items-center gap-2 text-[10px] font-mono tracking-[0.25em] text-foreground/50 hover:text-foreground transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3"
         >
           {soundOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
           SOUND: {soundOn ? 'ON' : 'OFF'}

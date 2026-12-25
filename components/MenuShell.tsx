@@ -1,0 +1,255 @@
+'use client';
+
+import { useTheme } from 'next-themes';
+import { Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import { motion } from 'motion/react';
+import { useRef, type KeyboardEvent } from 'react';
+import CrossedArms from './CrossedArms';
+import SwordCursor from './SwordCursor';
+import Overview from './Overview';
+import { ExperienceSection, ProjectsSection, SkillsSection } from './Portfolio';
+import ContactSection from './ContactSection';
+import { play, setSound, useSoundOn } from '@/lib/sfx';
+import { warpTo } from '@/lib/warp';
+import { SECTIONS, useSection, type SectionId } from '@/lib/route';
+import { CONTACT_LINKS } from '@/lib/data';
+
+/**
+ * The whole site as one game menu, after FFXV's main menu: a title bar across the top ("MAIN MENU"), the list of
+ * entries down the left with the sword as the pointer, and the chosen entry filling the rest of the window. Picking an
+ * entry warps to it; the page never becomes one long scroll. On phones the list becomes a strip under the title bar.
+ *
+ * Only the open entry is mounted (see lib/route.ts for how the entry lives in the address).
+ */
+export default function MenuShell() {
+  const section = useSection();
+  const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
+
+  return (
+    <div className="relative min-h-dvh">
+      <TitleBar title={current.title} />
+      <MenuRail section={section} />
+      <MenuStrip section={section} />
+
+      <main className="relative md:pl-[17rem] pt-[6.25rem] md:pt-16">
+        <motion.div
+          key={section}
+          // opacity only: a transform here would become the containing block of the fixed layers inside (the card bursts)
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+          // BEACON is one window tall (ContactSection.tsx), so it takes a slim, even margin instead of the usual one
+          className={`relative max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 ${section === 'beacon' ? 'py-4' : 'pt-8 md:pt-12 pb-16'}`}
+        >
+          <SectionView id={section} />
+        </motion.div>
+
+        {/* not under BEACON on a phone: that section fills the window exactly, and the footer would make it scroll */}
+        <footer className={`pb-10 text-center md:hidden ${section === 'beacon' ? 'hidden' : ''}`}>
+          <p className="text-[10px] font-mono opacity-30 uppercase tracking-[0.4em]">© 2026 JOSHUA_SOTERAS // CRYSTAL_STABLE</p>
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+function SectionView({ id }: { id: SectionId }) {
+  switch (id) {
+    case 'campaign':
+      return <ExperienceSection />;
+    case 'quests':
+      return <ProjectsSection />;
+    case 'ascension':
+      return <SkillsSection />;
+    case 'beacon':
+      return <ContactSection />;
+    default:
+      return <Overview />;
+  }
+}
+
+// ─── Title bar ────────────────────────────────────────────────────────────────
+
+/** The bar across the top: the crest and name on the left, the entry's title centred on a rule, the toggles on the right. */
+function TitleBar({ title }: { title: string }) {
+  return (
+    <header className="menu-titlebar fixed inset-x-0 top-0 z-40 h-14 md:h-16">
+      <div className="h-full px-3 sm:px-5 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => warpTo('status')}
+          className="flex items-center gap-2 min-h-11 font-display font-bold tracking-[0.2em]"
+          aria-label="Soteras: back to the overview"
+        >
+          <CrossedArms className="w-6 h-6 text-glow" />
+          <span className="hidden sm:inline font-title text-2xl leading-none tracking-[0.2em]">SOTERAS</span>
+        </button>
+
+        {/* the entry's title, centred like MAIN MENU in the game */}
+        <div className="absolute left-1/2 md:left-[calc(50%+8.5rem)] -translate-x-1/2 pointer-events-none">
+          <motion.p
+            key={title}
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="font-fira text-[11px] sm:text-[13px] tracking-[0.35em] text-foreground/85 whitespace-nowrap"
+          >
+            {title}
+          </motion.p>
+        </div>
+
+        <Toggles />
+      </div>
+      {/* the rule under the bar, bright in the middle and fading out at both ends */}
+      <div aria-hidden="true" className="menu-rule absolute inset-x-0 bottom-0 h-px" />
+    </header>
+  );
+}
+
+function Toggles() {
+  const { theme, setTheme } = useTheme();
+  const soundOn = useSoundOn();
+  const isNight = theme !== 'light';
+  const btn =
+    'flex items-center justify-center gap-2 min-h-10 min-w-10 px-2.5 border border-foreground/20 rounded-md hover:bg-foreground/5 hover:border-glow/60 transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-glow/70';
+  return (
+    <div className="flex items-center gap-2">
+      {/* Time of day: night = moonlit, dawn = pale ivory */}
+      <button
+        type="button"
+        onClick={() => {
+          play('select');
+          setTheme(isNight ? 'light' : 'dark');
+        }}
+        className={btn}
+        aria-label={`Time of day: ${isNight ? 'night' : 'dawn'}. Click to switch.`}
+      >
+        {isNight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+        <span className="hidden lg:inline text-[10px] font-bold tracking-widest">{isNight ? 'NIGHT' : 'DAWN'}</span>
+      </button>
+      {/* Sound effects (off by default) */}
+      <button
+        type="button"
+        onClick={() => setSound(!soundOn)}
+        aria-pressed={soundOn}
+        aria-label={`Sound effects ${soundOn ? 'on' : 'off'}. Click to switch.`}
+        className={btn}
+      >
+        {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+      </button>
+    </div>
+  );
+}
+
+// ─── The menu list (desktop) ──────────────────────────────────────────────────
+
+/** Up and down arrows walk the list, like a controller's d-pad; Home and End jump to the ends. */
+function useListKeys() {
+  const listRef = useRef<HTMLUListElement>(null);
+  const onKeyDown = (e: KeyboardEvent<HTMLUListElement>, axis: 'y' | 'x') => {
+    const next = axis === 'y' ? 'ArrowDown' : 'ArrowRight';
+    const prev = axis === 'y' ? 'ArrowUp' : 'ArrowLeft';
+    if (![next, prev, 'Home', 'End'].includes(e.key)) return;
+    const items = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-menu-item]') ?? []);
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    if (at < 0) return;
+    e.preventDefault();
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (at + (e.key === next ? 1 : -1) + items.length) % items.length;
+    items[to].focus();
+    play('hover');
+  };
+  return { listRef, onKeyDown };
+}
+
+function MenuRail({ section }: { section: SectionId }) {
+  const { listRef, onKeyDown } = useListKeys();
+  return (
+    <aside className="menu-rail fixed left-0 top-16 bottom-0 z-30 hidden md:flex w-[17rem] flex-col">
+      <nav aria-label="Main menu" className="flex-1 flex flex-col justify-center pb-10">
+        <ul ref={listRef} onKeyDown={(e) => onKeyDown(e, 'y')} className="menu-list space-y-1">
+          {SECTIONS.map((s) => {
+            const active = s.id === section;
+            return (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  data-menu-item
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => (active ? play('select') : warpTo(s.id))}
+                  onMouseEnter={() => play('hover')}
+                  className={`menu-item group relative flex w-full items-center min-h-12 pl-16 pr-4 py-1.5 text-left outline-none ${active ? 'is-active' : ''}`}
+                >
+                  {/* the pointer: one sword only, on the entry under the mouse (or, from the keyboard, the focused one) */}
+                  <span aria-hidden="true" className="menu-sword absolute left-5 top-1/2 -translate-y-1/2">
+                    <SwordCursor className="w-8 h-[10px]" />
+                  </span>
+                  <span className="block">
+                    <span className="menu-label block text-[15px] tracking-[0.16em] leading-tight">{s.game}</span>
+                    <span className="block text-[10px] tracking-[0.22em] uppercase text-foreground/40 group-hover:text-foreground/60 transition-colors">{s.plain}</span>
+                  </span>
+                  {/* the open entry keeps the underline (and a soft glow on its name, in globals.css) */}
+                  <span aria-hidden="true" className={`menu-streak absolute left-14 right-6 bottom-0.5 transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} />
+                </button>
+              </li>
+            );
+          })}
+          <li className="pt-3">
+            {/* ARCHIVES, like the game's: the resume, kept as a document */}
+            <a
+              data-menu-item
+              href={CONTACT_LINKS.resume}
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseEnter={() => play('hover')}
+              className="menu-item group relative flex w-full items-center min-h-12 pl-16 pr-4 py-1.5 text-left outline-none"
+            >
+              <span aria-hidden="true" className="menu-sword absolute left-5 top-1/2 -translate-y-1/2">
+                <SwordCursor className="w-8 h-[10px]" />
+              </span>
+              <span className="block">
+                <span className="menu-label block text-[15px] tracking-[0.16em] leading-tight">ARCHIVES</span>
+                <span className="block text-[10px] tracking-[0.22em] uppercase text-foreground/40 group-hover:text-foreground/60 transition-colors">Resume (PDF)</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div className="px-5 pb-6 space-y-3">
+        <p className="text-[9px] font-mono opacity-30 uppercase tracking-[0.3em] leading-relaxed">
+          © 2026 JOSHUA_SOTERAS
+          <br />
+          CRYSTAL_STABLE
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+// ─── The menu strip (phones and small tablets) ────────────────────────────────
+
+function MenuStrip({ section }: { section: SectionId }) {
+  const { listRef, onKeyDown } = useListKeys();
+  return (
+    <nav aria-label="Main menu" className="menu-strip md:hidden fixed inset-x-0 top-14 z-30">
+      <ul ref={listRef} onKeyDown={(e) => onKeyDown(e, 'x')} className="flex justify-between sm:justify-center sm:gap-4 overflow-x-auto no-scrollbar px-1.5">
+        {SECTIONS.map((s) => {
+          const active = s.id === section;
+          return (
+            <li key={s.id} className="shrink-0">
+              <button
+                type="button"
+                data-menu-item
+                aria-current={active ? 'page' : undefined}
+                onClick={() => (active ? play('select') : warpTo(s.id))}
+                className={`menu-item group relative min-h-11 px-2 min-[400px]:px-3 text-[10.5px] tracking-[0.08em] min-[400px]:tracking-[0.12em] outline-none ${active ? 'is-active' : ''}`}
+              >
+                <span className="menu-label">{s.strip}</span>
+                <span aria-hidden="true" className={`menu-streak absolute left-1 right-1 bottom-1 transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

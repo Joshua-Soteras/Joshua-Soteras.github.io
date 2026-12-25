@@ -387,6 +387,69 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
   box-shadow: 0 0 8px var(--arcane);
 }
 
+/* ── The main menu (components/MenuShell.tsx), after FFXV's ─────────────────────
+   A title bar with a rule that is bright in the middle and fades out at both ends; the list of entries on a dark,
+   see-through panel down the left that fades into the scene; the open entry bright, the rest a little softer.
+   All static: no filters, nothing animating every frame (docs/perf/README.md, rules 1 and 10). */
+.menu-titlebar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--background) 92%, transparent), color-mix(in srgb, var(--background) 70%, transparent));
+}
+.menu-rule {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--foreground) 45%, transparent) 25%, color-mix(in srgb, var(--glow) 70%, transparent) 50%, color-mix(in srgb, var(--foreground) 45%, transparent) 75%, transparent);
+}
+.menu-rail {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--background) 88%, transparent) 0%, color-mix(in srgb, var(--background) 62%, transparent) 70%, transparent 100%);
+  border-right: 1px solid color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.menu-rail::after {
+  /* a faint pillar of light down the panel's edge, like the menu's carved columns */
+  content: '';
+  position: absolute;
+  top: 8%;
+  bottom: 8%;
+  right: -1px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--glow) 35%, transparent), transparent);
+  pointer-events: none;
+}
+.menu-strip {
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+.menu-item .menu-label { color: color-mix(in srgb, var(--foreground) 72%, transparent); transition: color 0.2s, text-shadow 0.2s; }
+.menu-item:focus-visible .menu-label { color: var(--foreground); }
+.menu-item.is-active .menu-label { color: var(--foreground); text-shadow: 0 0 10px color-mix(in srgb, var(--glow) 70%, transparent), 0 0 22px color-mix(in srgb, var(--glow) 30%, transparent); }
+@media (hover: hover) {
+  .menu-item:hover .menu-label { color: var(--foreground); }
+}
+/* One sword at a time: it points at the entry under the mouse. From the keyboard it marks the focused entry instead,
+   except while the mouse is over the list, so a clicked (and so still focused) entry never keeps a second sword.
+   The sword is the focus indicator, so the entries draw no outline box of their own. */
+.menu-sword { opacity: 0; transition: opacity 0.15s; }
+.menu-item:focus-visible .menu-sword { opacity: 1; }
+@media (hover: hover) {
+  .menu-item:hover .menu-sword { opacity: 1; }
+  .menu-list:hover .menu-item:not(:hover) .menu-sword { opacity: 0; }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* the boxed numbers of the overview (EXP / AP / gil in the game) */
+.status-box {
+  border: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--arcane) 14%, transparent), color-mix(in srgb, var(--background) 55%, transparent));
+}
+/* the party gauges */
+.gauge-ring { stroke: color-mix(in srgb, var(--foreground) 35%, transparent); }
+.gauge-ticks line { stroke: color-mix(in srgb, var(--foreground) 40%, transparent); }
+.gauge-track { stroke: color-mix(in srgb, var(--foreground) 12%, transparent); }
+.gauge-arc { animation: gauge-fill 1.1s cubic-bezier(0.2, 0.8, 0.25, 1) 0.3s both; }
+@keyframes gauge-fill { from { stroke-dasharray: 0 999; } }
+@media (prefers-reduced-motion: reduce) { .gauge-arc { animation: none; } }
+@media (hover: hover) {
+  .party-member:hover .gauge-ring { stroke: color-mix(in srgb, var(--glow) 70%, transparent); }
+}
+
 /* ── Glow helpers ─────────────────────────────────────────────────────────── */
 @utility glow-text {
   text-shadow: 0 0 14px color-mix(in srgb, var(--glow) 60%, transparent);
