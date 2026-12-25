@@ -19,10 +19,12 @@ import dynamic from 'next/dynamic';
 import { play as playSfx } from '@/lib/sfx';
 import { PROJECTS as projects, EXPERIENCES as experiences, CONTACT_LINKS, type Experience } from '@/lib/data';
 import { experienceId, projectId, SEALED_PROJECT } from '@/lib/armTargets';
+import { retryImport } from '@/lib/retryImport';
+import ChunkBoundary, { ReloadButton } from './ChunkBoundary';
 
 // The skills grid is a chunk of its own: it is fetched while the intro plays (see app/page.tsx), not with
 // the first page of code. Until it arrives the section's place (and its #skills anchor) is already held.
-const Skills = dynamic(() => import('./Skills'), {
+const Skills = dynamic(() => retryImport(() => import('./Skills')), {
   ssr: false,
   loading: () => <section id="skills" aria-hidden="true" className="min-h-screen" />,
 });
@@ -235,6 +237,11 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
               return;
             }
             setTapped(false);
+            // touch, second tap: let the browser open the link itself. A window.open fired from a timer after
+            // the tap can be blocked on iOS Safari and in in-app browsers (Instagram, LinkedIn…), which left
+            // visitors watching the arms with nothing opening.
+            if (!prefersReducedMotion()) play();
+            return;
           }
           // modified clicks (new window, download…) and reduced motion keep the browser's own behaviour
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || prefersReducedMotion()) return;
@@ -661,7 +668,16 @@ export default function Portfolio() {
       </section>
 
       {/* ── Skills (the Ascension Grid) ─────────────────────────────────────── */}
-      <Skills />
+      <ChunkBoundary
+        fallback={
+          <section id="skills" className="min-h-[24rem] flex flex-col items-center justify-center gap-6 text-center">
+            <p className="text-sm text-foreground/60 max-w-sm">The skills grid did not load.</p>
+            <ReloadButton />
+          </section>
+        }
+      >
+        <Skills />
+      </ChunkBoundary>
     </main>
   );
 }

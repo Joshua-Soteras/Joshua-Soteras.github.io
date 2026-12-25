@@ -34,11 +34,22 @@ export const metadata: Metadata = {
   description: 'Joshua Soteras — computer vision and software engineer.',
 };
 
+// Runs before the first paint: puts a remembered "lite" verdict (or ?perf=lite) on <html> at once, so the
+// phone-and-laptop cuts in globals.css apply from the start instead of after hydration. Mirrors lib/perf.ts
+// (key `soteras-perf`, a 7-day memory); PerfGovernor stays in charge afterwards. It also reads `?look=full`, which
+// switches off the phone-only cuts in globals.css (the weapon glow, the Contact beam) so the two looks can be
+// compared on a real phone: soteras.dev/?look=full&perf=full (perf=full also stops lite mode switching on).
+const PERF_FIRST_PAINT = `try{var d=document.documentElement,p=new URLSearchParams(location.search).get('perf'),r=localStorage.getItem('soteras-perf'),l=p==='lite'||(p!=='full'&&p!=='auto'&&r!==null&&r.indexOf('lite:')===0&&Date.now()-Number(r.slice(5))<6048e5);d.dataset.perf=l?'lite':'full';if(new URLSearchParams(location.search).get('look')==='full')d.dataset.look='full'}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // suppressHydrationWarning is needed for next-themes to avoid mismatch errors
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${firaCode.variable} ${cinzel.variable} ${finalFantasy.variable} font-fira antialiased overflow-x-hidden`}>
+    // data-booting: the loading screen is up (page.tsx removes it); on phones the page's own sky waits (globals.css)
+    <html lang="en" suppressHydrationWarning data-booting="">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PERF_FIRST_PAINT }} />
+      </head>
+      <body className={`${firaCode.variable} ${cinzel.variable} ${finalFantasy.variable} font-fira antialiased`}>
         {/* Night is the default; the nav toggles to a pale "dawn".
             storageKey is deliberately not the default "theme": earlier designs saved
             light/dark choices there, and those must not override night. */}
