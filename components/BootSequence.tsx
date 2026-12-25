@@ -40,6 +40,10 @@ const SETTLE_MS = 800 / LOADER_SPEED; // the last one finishes forming before UN
 const LOAD_MS = FIRST_MS + (ARMS_COUNT - 1) * STEP_MS + SETTLE_MS; // the whole build-up, until UNLEASH appears
 const LINE_MS = LOAD_MS / LOADING_LINES.length; // the loading line changes this often: slower than the weapons arrive
 const LEAVE_MS = 650; // the burst is well under way when the site starts to show
+// The build-up counts frames actually shown (so a stutter holds it back), which on a struggling phone can stretch it
+// to many times LOAD_MS. This is the cap in real time: past it the prompt appears whatever the frame rate is,
+// and "TAP ANYWHERE" tells the visitor they can go in. (Measured 2026-12-24: WebKit at iPhone size took 31 s.)
+const READY_CAP_MS = 7000;
 
 // The boot screen is always night, whatever the page theme: pin the weapon colours it draws with.
 const NIGHT_VARS = {
@@ -128,6 +132,7 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
     let raf = 0;
     let last = performance.now();
     let shown = 0; // ms of animation the visitor has seen
+    let capped = false; // the wall-clock cap has fired: the bar stays full
     const readyAt = LOAD_MS;
     const tick = (now: number) => {
       if (unleashedAt.current !== null) return;
@@ -135,12 +140,21 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
       last = now;
       if (shown >= FIRST_MS) setCount(Math.min(ARMS_COUNT, 1 + Math.floor((shown - FIRST_MS) / STEP_MS)));
       setLine(Math.min(LOADING_LINES.length - 1, Math.floor(shown / LINE_MS)));
-      if (fill.current) fill.current.style.transform = `scaleX(${Math.min(1, shown / readyAt)})`;
+      if (fill.current && !capped) fill.current.style.transform = `scaleX(${Math.min(1, shown / readyAt)})`;
       if (shown >= readyAt) setReady(true);
       else raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const cap = setTimeout(() => {
+      if (unleashedAt.current !== null) return;
+      capped = true;
+      if (fill.current) fill.current.style.transform = 'scaleX(1)';
+      setReady(true);
+    }, READY_CAP_MS);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(cap);
+    };
   }, [measured]);
 
   const unleash = useCallback(() => {

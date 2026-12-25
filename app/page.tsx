@@ -9,12 +9,16 @@ import Incantation from '@/components/Incantation';
 import { MoonDisc } from '@/components/Moon';
 import { AnimatePresence, motion } from 'motion/react';
 import { useOffscreenPause } from '@/lib/perf';
+import { retryImport } from '@/lib/retryImport';
+import ChunkBoundary, { ReloadButton } from '@/components/ChunkBoundary';
+import { CONTACT_LINKS } from '@/lib/data';
 
 // The contact scene (Contact) and the skills grid (Portfolio) each load as a chunk of their own, so the first
 // page of code stays small and the intro starts sooner. They are fetched once the intro has had a moment
 // to start, well before it ends. The placeholders hold each one's space, so nothing below jumps.
-const loadContact = () => import('@/components/Contact');
-const loadSkills = () => import('@/components/Skills');
+// retryImport: a chunk that fails once on a weak signal is asked for again before anything gives up.
+const loadContact = () => retryImport(() => import('@/components/Contact'));
+const loadSkills = () => retryImport(() => import('@/components/Skills'));
 const Contact = dynamic(loadContact, {
   ssr: false,
   loading: () => <div aria-hidden="true" style={{ minHeight: 640 }} />,
@@ -32,11 +36,18 @@ export default function Home() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      void loadSkills();
-      void loadContact();
+      // a failed prefetch is not an error yet: the section asks again when it mounts, and ChunkBoundary catches that
+      loadSkills().catch(() => {});
+      loadContact().catch(() => {});
     }, 1200);
     return () => clearTimeout(t);
   }, []);
+
+  // <html data-booting> is in the server HTML (app/layout.tsx): on phones the page's own sky stays out of
+  // the way while the loading screen, which draws a sky of its own on top, is up. See globals.css.
+  useEffect(() => {
+    if (isBooted) document.documentElement.removeAttribute('data-booting');
+  }, [isBooted]);
 
   return (
     <div className="relative min-h-screen">
@@ -69,7 +80,7 @@ export default function Home() {
           <Portfolio />
 
           {/* Contact: a glowing Sword of the Father in a field of fallen weapons, its light climbing to a constellation of ways to reach me */}
-          <section ref={contactRef} id="contact" className="max-w-7xl mx-auto px-4 pt-24 pb-6 border-t border-foreground/10">
+          <section ref={contactRef} id="contact" className="max-w-7xl mx-auto px-4 pt-24 pb-6 border-t border-foreground/10 overflow-x-clip">
             <div className="text-center space-y-4 mb-8">
               <Incantation as="h2" className="text-xl sm:text-2xl font-title text-foreground/60 tracking-[0.18em]">
                 BEACON
@@ -82,7 +93,9 @@ export default function Home() {
               </Incantation>
             </div>
 
-            <Contact />
+            <ChunkBoundary fallback={<ContactFallback />}>
+              <Contact />
+            </ChunkBoundary>
           </section>
 
           {/* Footer */}
@@ -93,6 +106,25 @@ export default function Home() {
           </footer>
         </motion.div>
       )}
+    </div>
+  );
+}
+
+/** What stands in for the contact scene if its code never arrives: the same ways to reach me, as plain links. */
+function ContactFallback() {
+  const link = 'underline underline-offset-4 decoration-foreground/30 hover:decoration-foreground';
+  return (
+    <div className="min-h-[24rem] flex flex-col items-center justify-center gap-6 text-center">
+      <p className="text-sm text-foreground/60 max-w-sm">The contact scene did not load. You can still reach me here:</p>
+      <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 font-title tracking-[0.15em] text-sm">
+        <a className={link} href={CONTACT_LINKS.email}>EMAIL</a>
+        <a className={link} href={CONTACT_LINKS.github} target="_blank" rel="noopener noreferrer">GITHUB</a>
+        <a className={link} href={CONTACT_LINKS.linkedin} target="_blank" rel="noopener noreferrer">LINKEDIN</a>
+        <a className={link} href={CONTACT_LINKS.resume} target="_blank" rel="noopener noreferrer">RESUME</a>
+        <a className={link} href={CONTACT_LINKS.studentGuide} target="_blank" rel="noopener noreferrer">STUDENT GUIDE</a>
+        <a className={link} href={CONTACT_LINKS.dsaVisualizers} target="_blank" rel="noopener noreferrer">DSA VISUALIZERS</a>
+      </div>
+      <ReloadButton />
     </div>
   );
 }

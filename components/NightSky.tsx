@@ -71,7 +71,7 @@ export function CloudLayers() {
  */
 export default function NightSky() {
   return (
-    <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+    <div aria-hidden="true" className="night-sky fixed inset-0 z-0 pointer-events-none overflow-hidden">
       <div
         className="absolute inset-0"
         style={{ background: 'linear-gradient(180deg, var(--sky-top), var(--sky-bottom))' }}

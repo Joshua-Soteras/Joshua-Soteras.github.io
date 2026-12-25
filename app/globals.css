@@ -56,6 +56,20 @@
   --night: 1;
 }
 
+/* The Contact scene is wider than a phone's column on purpose; clipping sideways overflow stops it widening
+   the layout viewport, which made taps land low and let the page pan sideways (measured 2026-12-24; #contact
+   clips it too). `clip` on BOTH html and body: with `hidden` on body and `clip` on html, body would stop
+   handing its overflow to the viewport and become a scroll container, which breaks position: sticky.
+   Browsers without `overflow: clip` keep the old `hidden` on body.
+   Do NOT add `touch-action` to html or body: `html { touch-action: manipulation }` measurably worsened scroll
+   frame times under CPU throttle (8.5% of frames over 12 ms against 1.8%; docs/perf/README.md). */
+body {
+  overflow-x: hidden;
+}
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -763,6 +777,38 @@ html[data-perf='lite'] .mf-blade { display: none; }
 /* Lite mode: the Royal Arms keep their silhouettes but lose their engraving, shine and dark inlay */
 html[data-perf='lite'] .arm-detail {
   display: none;
+}
+
+/* 3. Phones and tablets start lean (the glow and the Contact beam; not the clouds). The same cuts as lite mode, from the first paint, by what the device is
+   (a coarse pointer) rather than by how it ran, because lite mode decides too late to help on a phone: it
+   needs about four seconds of frame timing, and Safari does not report memory or core count.
+   MEASURED 2026-12-24 (software-rendered WebKit, iPhone size, 3x): nothing painted for ~13 s, and the cause was
+   the drop-shadow below, on a full-stage SVG that moves every frame; with it off the first frame took 0.3 s. */
+@media (pointer: coarse) {
+  /* The weapon glow comes off phones. `?look=full` (see app/layout.tsx) puts it back, to compare on a real phone. */
+  html:not([data-look='full']) .armiger-glow { filter: none; }
+  /* The loading screen draws its own sky over the page's, so the page's clouds wait until it is gone. Nothing
+     visible changes: they were hidden behind the loader anyway. */
+  html[data-booting] .night-sky .cloud-layer { display: none; }
+}
+/* The clouds still drift on phones. Their 2400px-wide strips were suspected of exhausting iOS memory, but that was
+   never measured to be a problem (only the glow above was), and it runs fine on an iPhone Pro: see docs/perf/README.md. */
+
+/* Contact scene: the light beam and its glow stop pulsing, the rising motes and travelling dashes go, and the
+   blend mode that forced the whole scene into an offscreen layer is dropped. Lite mode and phones only. */
+html[data-perf='lite'] .haven-beam,
+html[data-perf='lite'] .haven-skyglow { animation: none; }
+html[data-perf='lite'] .beam-mote,
+html[data-perf='lite'] .ray-pulse { display: none; }
+html[data-perf='lite'].dark .haven-beam,
+html[data-perf='lite'].dark .haven-skyglow { mix-blend-mode: normal; }
+@media (pointer: coarse) {
+  html:not([data-look='full']) .haven-beam,
+  html:not([data-look='full']) .haven-skyglow { animation: none; }
+  html:not([data-look='full']) .beam-mote,
+  html:not([data-look='full']) .ray-pulse { display: none; }
+  html:not([data-look='full']).dark .haven-beam,
+  html:not([data-look='full']).dark .haven-skyglow { mix-blend-mode: normal; }
 }
 
 /* Dawn: the plain is a dark band meant for the night sky, so let the pale page show through it */
