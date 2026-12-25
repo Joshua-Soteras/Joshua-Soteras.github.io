@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { WARP_EVENT, type WarpDetail } from '@/lib/warp';
+import { WARP_EVENT, jumpTo, type WarpDetail } from '@/lib/warp';
 
 // Deterministic streaks and shards (no Math.random in render).
 const STREAKS = Array.from({ length: 30 }, (_, i) => ({
@@ -16,12 +16,12 @@ const SHARDS = Array.from({ length: 14 }, (_, i) => {
   return { dx: Math.cos(a) * d, dy: Math.sin(a) * d, delay: 0.12 + (i % 4) * 0.03 };
 });
 
-const LEAD_MS = 140; // when the page jumps (the peak of the flash)
+const LEAD_MS = 140; // when the window changes (the peak of the flash)
 const TOTAL_MS = 640; // when the overlay is removed
 
 /**
- * The warp: a full-screen flash of light-streaks and shards. Mount once. The page scrolls to
- * its destination instantly at the peak, hidden behind the light.
+ * The warp: a full-screen flash of light-streaks and shards. Mount once. The menu switches to its
+ * destination (and scrolls to the card, if one was asked for) at the peak, hidden behind the light.
  */
 export default function WarpOverlay() {
   const [run, setRun] = useState<{ key: number; dir: 'down' | 'up' } | null>(null);
@@ -30,14 +30,12 @@ export default function WarpOverlay() {
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
     const onWarp = (e: Event) => {
-      const target = document.getElementById((e as CustomEvent<WarpDetail>).detail.id);
-      if (!target) return;
+      const { id } = (e as CustomEvent<WarpDetail>).detail;
       timers.forEach(clearTimeout);
       timers.length = 0;
-      const dir = target.getBoundingClientRect().top > 0 ? 'down' : 'up';
       runKey.current += 1;
-      setRun({ key: runKey.current, dir });
-      timers.push(setTimeout(() => target.scrollIntoView({ behavior: 'instant' }), LEAD_MS));
+      setRun({ key: runKey.current, dir: 'down' });
+      timers.push(setTimeout(() => jumpTo(id), LEAD_MS));
       timers.push(setTimeout(() => setRun(null), TOTAL_MS));
     };
     window.addEventListener(WARP_EVENT, onWarp);

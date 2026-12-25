@@ -25,6 +25,8 @@ export type Project = {
 export type Experience = {
   company: string;
   role: string;
+  /** Short name for the party gauges on the overview (STATUS). */
+  short: string;
   location: string;
   period: string;
   bullets: string[];
@@ -84,6 +86,7 @@ export const PROJECTS: Project[] = [
 export const EXPERIENCES: Experience[] = [
   {
     company: "SONY PICTURES ENTERTAINMENT",
+    short: "SONY PICTURES",
     role: "AI Software Engineer Intern",
     location: "Culver City, CA",
     period: "SEP 2026 — PRESENT",
@@ -105,6 +108,7 @@ export const EXPERIENCES: Experience[] = [
   },
   {
     company: "LEIDOS QTC MANAGEMENT",
+    short: "LEIDOS",
     role: "Software Engineer Intern",
     location: "Los Angeles, CA",
     period: "AUG 2024 — MAY 2025",
@@ -126,6 +130,7 @@ export const EXPERIENCES: Experience[] = [
   },
   {
     company: "AERY LLC",
+    short: "AERY",
     role: "Software Engineer",
     location: "Los Angeles, CA",
     period: "JAN 2025 — JUN 2025",
@@ -146,6 +151,7 @@ export const EXPERIENCES: Experience[] = [
   },
   {
     company: "CALIFORNIA STATE UNIVERSITY, LOS ANGELES",
+    short: "CAL STATE LA",
     role: "Computer Science Teaching Associate",
     location: "Los Angeles, CA",
     period: "AUG 2025 — PRESENT",
