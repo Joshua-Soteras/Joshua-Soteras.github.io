@@ -7,16 +7,17 @@ import { useSyncExternalStore } from 'react';
  * window shows instead of scrolling a long page. The section lives in the address as a hash (`#/quests`), so the
  * back button, reloads and shared links land on the same entry. A static export needs no server routes for this.
  *
- * `game` is the menu label, in the voice of FFXV's main menu; `plain` says what it is, for everyone else; `strip` is the
- * shorter label of the phone strip, where all five must fit across a 360 px screen.
+ * `game` is the menu label: what the section is (STATUS keeps the game's word); `plain` is the small line under it, the
+ * Latin for it; `strip` is the shorter label of the phone strip, where all of them must fit
+ * across a 360 px screen, and `latin` the tiny line under it there; `title` is the top bar's title.
  */
 export const SECTIONS = [
-  { id: 'status', game: 'STATUS', plain: 'Overview', strip: 'HOME', title: 'MAIN MENU' },
-  { id: 'about', game: 'CHARACTER', plain: 'About Me', strip: 'ABOUT', title: 'CHARACTER' },
-  { id: 'campaign', game: 'CAMPAIGN LOG', plain: 'Experience', strip: 'EXPERIENCE', title: 'CAMPAIGN LOG' },
-  { id: 'quests', game: 'QUESTS', plain: 'Projects', strip: 'PROJECTS', title: 'QUEST LOG' },
-  { id: 'ascension', game: 'ASCENSION', plain: 'Skills', strip: 'SKILLS', title: 'ASCENSION' },
-  { id: 'beacon', game: 'BEACON', plain: 'Contact', strip: 'CONTACT', title: 'BEACON' },
+  { id: 'status', game: 'STATUS', plain: 'Conspectus', strip: 'HOME', latin: 'Conspectus', title: 'MAIN MENU' },
+  { id: 'about', game: 'ABOUT ME', plain: 'Quis Sum', strip: 'ABOUT', latin: 'Quis Sum', title: 'CHARACTER' },
+  { id: 'campaign', game: 'EXPERIENCE', plain: 'Experientia', strip: 'EXPERIENCE', latin: 'Experientia', title: 'CAMPAIGN LOG' },
+  { id: 'quests', game: 'PROJECTS', plain: 'Facta Non Verba', strip: 'PROJECTS', latin: 'Facta Non Verba', title: 'QUEST LOG' },
+  { id: 'ascension', game: 'SKILLS', plain: 'Artes', strip: 'SKILLS', latin: 'Artes', title: 'ASCENSION' },
+  { id: 'beacon', game: 'CONTACT', plain: 'Nuntius', strip: 'CONTACT', latin: 'Nuntius', title: 'BEACON' },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]['id'];

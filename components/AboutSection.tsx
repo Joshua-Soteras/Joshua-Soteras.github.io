@@ -50,7 +50,7 @@ export default function AboutSection() {
   if (open && AttributeDetail) return <AttributeDetail attr={open} onBack={() => openAttribute(null)} />;
   return (
     <section aria-labelledby="about-title">
-      <SectionHeading kicker="CHARACTER" title="ABOUT ME" />
+      <SectionHeading kicker="QUIS SUM" title="ABOUT ME" />
 
       <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 lg:gap-12 items-start">
         {/* ── the character ── */}

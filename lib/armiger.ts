@@ -59,6 +59,8 @@ export type Geometry = {
   dismiss: number; // seconds: blades launch away and fade
   /** How far (px) the blades climb, tip first, on the way out. They always stand upright, tip to the north. */
   rise: number;
+  /** Instead of climbing away at the end, spiral in to the centre and vanish there (melding into what stands there). */
+  dismissInto?: boolean;
 };
 
 /** A wide tilted ring in a 400×400 box: useArmiger's default. */
@@ -216,6 +218,13 @@ function phaseState(t: number, g: Geometry): BladeState {
     spinBoost = 2.6 * (1 - e); // arrives spinning fast, settles into the orbit
   } else if (t < g.summon + g.orbit) {
     radiusK = 1 + 0.025 * Math.sin((t - g.summon) * 2.2);
+  } else if (g.dismissInto) {
+    const d = (t - g.summon - g.orbit) / g.dismiss;
+    const e = d * d; // ease in: drawn in slowly, then pulled the last of the way
+    radiusK = 1 - e;
+    alpha = 1 - e * e;
+    sizeK = 1 - 0.65 * e;
+    spinBoost = 3 * e; // spinning faster as they close in
   } else {
     const d = (t - g.summon - g.orbit) / g.dismiss;
     radiusK = 1 + 0.2 * d;

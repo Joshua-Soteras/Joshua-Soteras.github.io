@@ -18,7 +18,8 @@ import { MoonDisc } from './Moon';
 import dynamic from 'next/dynamic';
 import { play as playSfx } from '@/lib/sfx';
 import { PROJECTS as projects, EXPERIENCES as experiences, CONTACT_LINKS, type Experience } from '@/lib/data';
-import { experienceId, projectId, SEALED_PROJECT } from '@/lib/armTargets';
+import { projectId, SEALED_PROJECT } from '@/lib/armTargets';
+import CampaignLog from './CampaignLog';
 import { retryImport } from '@/lib/retryImport';
 import ChunkBoundary, { ReloadButton } from './ChunkBoundary';
 
@@ -362,149 +363,6 @@ export function CompanyLogo({ exp, size = 72 }: { exp: Experience; size?: number
   );
 }
 
-/** Metric tiles + stack tags. Shown inline on mobile and inside the panel on desktop. */
-function ExpDetails({ exp }: { exp: Experience }) {
-  return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
-        {exp.metrics.map((m) => (
-          <div key={m.label} className="border border-foreground/15 px-3 py-2">
-            <div className="text-lg font-bold tracking-tighter leading-none">{m.value}</div>
-            <div className="text-[8px] font-mono tracking-widest text-foreground/40 mt-1">{m.label}</div>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {exp.stack.map((t) => (
-          <span key={t} className="text-[10px] px-2 py-1 border border-foreground/20 font-mono uppercase">
-            {t}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Screenshots for a role. Until images are added, dev builds show a placeholder slot (production shows nothing). */
-function ExpImages({ exp }: { exp: Experience }) {
-  if (exp.images?.length) {
-    return (
-      <div className="space-y-3">
-        {exp.images.map((src) => (
-          <div key={src} className="border border-foreground/20 p-1">
-            {/* max-h keeps a tall portrait photo from pushing the sticky panel off-screen; landscape photos are unaffected */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt="" loading="lazy" decoding="async" className="w-full h-auto max-h-36 object-cover object-[50%_70%] grayscale hover:grayscale-0 transition-[filter]" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-  if (process.env.NODE_ENV === 'production') return null;
-  return (
-    <div className="relative aspect-video border border-dashed border-foreground/25 flex items-center justify-center overflow-hidden">
-      <span className="text-[9px] font-mono tracking-widest text-foreground/30">NO SIGNAL — ADD IMAGES</span>
-    </div>
-  );
-}
-
-/** FF-menu-style detail window that follows the selected role (desktop only). */
-function ExperiencePanel({ exp }: { exp: Experience }) {
-  return (
-    <motion.div
-      key={exp.company}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-      // the frame (border and corner flourishes) stays put; only the inside scrolls when the panel is taller than the window
-      className="group arms-window exp-panel relative flex flex-col max-h-[calc(100dvh-16rem)]"
-    >
-      <WindowCorners />
-      <div className="min-h-0 overflow-y-auto no-scrollbar p-6 space-y-4">
-      {/* the name drops under the mount when the column is too narrow to hold both */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <CompanyLogo exp={exp} />
-        <div className="min-w-0 flex-1 basis-36">
-          <div className="text-[8px] font-mono tracking-widest text-foreground/40">▶ SELECTED LOG</div>
-          <h4 className="font-title text-2xl leading-tight tracking-[0.06em]"><Manifest text={exp.company} mode="ignite" /></h4>
-        </div>
-      </div>
-      {/* the photo comes first, so it is always in view; anything below that does not fit scrolls inside the panel */}
-      <ExpImages exp={exp} />
-      <p className="text-sm text-foreground/85 leading-relaxed">{exp.summary}</p>
-      <ExpDetails exp={exp} />
-      </div>
-    </motion.div>
-  );
-}
-
-function ExperienceRow({ exp, i, hoveredExp, setHoveredExp, selected, onSelect }: {
-  exp: Experience;
-  i: number;
-  hoveredExp: number | null;
-  setHoveredExp: (i: number | null) => void;
-  selected: boolean;
-  onSelect: (i: number) => void;
-}) {
-  const isActive = hoveredExp === i;
-  // hovering sends a wave of light across the company and role; the words stay readable
-  const wave: ManifestMode = isActive ? 'glint' : 'idle';
-
-  return (
-    <div
-      id={experienceId(exp.company)}
-      tabIndex={0}
-      onMouseEnter={() => { setHoveredExp(i); onSelect(i); }}
-      onMouseLeave={() => setHoveredExp(null)}
-      onFocus={() => onSelect(i)}
-      className={`group relative scroll-mt-28 pl-5 sm:pl-8 border-l transition-all duration-300 outline-none focus-visible:ring-1 focus-visible:ring-foreground/40 ${
-        isActive
-          ? 'exp-active'
-          : hoveredExp !== null
-            ? 'exp-dimmed border-foreground/20'
-            : 'border-foreground/20'
-      }`}
-      style={{ opacity: hoveredExp !== null && !isActive ? 0.55 : 1 }}
-    >
-      <div className="absolute -left-[5px] top-0 w-[9px] h-[9px] rotate-45 bg-foreground group-hover:bg-glow transition-colors" />
-      {/* The sword marks the role shown in the detail panel */}
-      {selected && (
-        <span aria-hidden="true" className="absolute left-0.5 top-[15px]">
-          <SwordCursor className="w-6 h-[7.5px]" />
-        </span>
-      )}
-      {/* framed like a project card; only the role shown in the panel takes the light of the grid's target */}
-      <div className={`arms-window relative p-6 sm:p-7${selected ? ' target-glow is-active' : ''}`}>
-      <WindowCorners />
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-2 gap-2">
-        <div className="flex items-center gap-3 min-w-0">
-          <CompanyLogo exp={exp} />
-          <h4 className="min-w-0 font-title text-2xl sm:text-3xl leading-tight tracking-[0.07em]"><Manifest text={exp.company} mode={wave} /></h4>
-        </div>
-        <span className="shrink-0 text-xs font-mono bg-foreground/5 px-2 py-1 self-start lg:self-auto">{exp.period}</span>
-      </div>
-      {/* The hovered role reads at full strength; the rest sit a little softer (but still readable: no hover on phones). */}
-      <p className={`text-sm font-bold mb-4 transition-colors duration-300 ${isActive ? 'text-foreground/90' : 'text-foreground/70'}`}>
-        <Manifest text={exp.role} mode={wave} />
-        <span className={`font-normal transition-colors duration-300 ${isActive ? 'text-foreground/70' : 'text-foreground/50'}`}> · {exp.location}</span>
-      </p>
-      <ul className="space-y-2">
-        {exp.bullets.map((b, j) => (
-          <li key={j} className={`flex gap-3 text-sm leading-relaxed transition-colors duration-300 ${isActive ? 'text-foreground' : 'text-foreground/80'}`}>
-            <span className={`select-none mt-0.5 shrink-0 transition-colors duration-300 ${isActive ? 'text-glow' : 'text-foreground/35'}`}>▸</span>
-            <span>{b}</span>
-          </li>
-        ))}
-      </ul>
-      {/* Below xl there is no side panel (and no hover on touch screens), so the details sit inline */}
-      <div className="xl:hidden mt-4">
-        <ExpDetails exp={exp} />
-      </div>
-      </div>
-    </div>
-  );
-}
-
 // ─── Sections ─────────────────────────────────────────────────────────────────
 // The menu (components/MenuShell.tsx) shows one of these at a time, so each is its own export. Each one is mounted only
 // while its entry is open: switching entries unmounts the last one, which keeps the number of live nodes and animations
@@ -628,34 +486,13 @@ export function Hero() {
   );
 }
 
-/** Experience: the role cards, with the detail window following the selected one (desktop). */
+/** Experience: the party's ring gauges; choosing one plays its Royal Arm's transition into the job (components/CampaignLog.tsx). */
 export function ExperienceSection() {
   const ref = useOffscreenPause<HTMLElement>();
-  const [hoveredExp, setHoveredExp] = useState<number | null>(null);
-  const [selectedExp, setSelectedExp] = useState(0);
-
   return (
     <section ref={ref} id="experience">
-      {/* the heading runs across the top, so the detail window and the first card start on the same line */}
-      <SectionHeading kicker="CAMPAIGN LOG" title="EXPERIENCE" />
-      <div className="grid xl:grid-cols-3 gap-12">
-        {/* sticky under the title bar, and never taller than the window, so its photo is always in view */}
-        <div className="hidden xl:block xl:sticky xl:top-24 xl:self-start">
-          <ExperiencePanel exp={experiences[selectedExp]} />
-        </div>
-        <div className="xl:col-span-2 space-y-8">
-          {experiences.map((exp, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.06 }}
-            >
-              <ExperienceRow exp={exp} i={i} hoveredExp={hoveredExp} setHoveredExp={setHoveredExp} selected={selectedExp === i} onSelect={setSelectedExp} />
-            </motion.div>
-          ))}
-        </div>
-      </div>
+      <SectionHeading kicker="EXPERIENTIA" title="EXPERIENCE" />
+      <CampaignLog />
     </section>
   );
 }
@@ -665,7 +502,7 @@ export function ProjectsSection() {
   const ref = useOffscreenPause<HTMLElement>();
   return (
     <section ref={ref} id="projects">
-      <SectionHeading kicker="QUEST LOG" title="PROJECTS" note="A collection of experimental builds and production-ready systems." />
+      <SectionHeading kicker="FACTA NON VERBA" title="PROJECTS" note="A collection of experimental builds and production-ready systems." />
       <div className="grid sm:grid-cols-2 2xl:grid-cols-3 gap-6">
         {projects.map((p, i) => (
           <SigilBorder key={i} id={projectId(p.title)} size="sm" corners={false} className="block scroll-mt-28">
