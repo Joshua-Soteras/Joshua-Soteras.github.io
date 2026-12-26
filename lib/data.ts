@@ -12,6 +12,7 @@ export const CONTACT_LINKS = {
   // Guides I've written, hung round the blade (layer 2 of the contact sky).
   studentGuide: 'https://soteras.dev/student-guide/',
   dsaVisualizers: 'https://soteras.dev/DSA.github.io/',
+  learningJournal: 'https://soteras.dev/learning-journal/',
 } as const;
 
 export type Project = {
