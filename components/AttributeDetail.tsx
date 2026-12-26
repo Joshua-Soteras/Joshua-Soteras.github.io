@@ -7,17 +7,19 @@ import { WindowCorners } from './ArmsWindow';
 import { Bar, StatBlock } from './AboutSection';
 import { RANKS, SHOW_LEVELS, attrLevel, rankOf, shownLevel, shownRank, type Attribute } from '@/lib/character';
 import { play } from '@/lib/sfx';
+import { LEVEL_UP } from '@/lib/levelUp';
 
 /**
  * One attribute's page (`#/about/<key>`): the level and rank, what earned it, and the milestones still to do, the
  * biggest first, each with what to learn and what to build to prove it. A personal level-up plan; the data is in
- * lib/character.ts. Escape or BACK returns to the status screen.
+ * lib/character.ts (earned) and lib/levelUp.ts (to do). LOCAL ONLY: AboutSection loads this page only in `npm run dev`.
+ * Escape or BACK returns to the status screen.
  */
 export default function AttributeDetail({ attr, onBack }: { attr: Attribute; onBack: () => void }) {
   const level = attrLevel(attr);
   const rank = rankOf(level);
-  const done = attr.milestones.filter((m) => m.done);
-  const todo = attr.milestones.filter((m) => !m.done).sort((a, b) => b.pts - a.pts);
+  const done = attr.milestones;
+  const todo = [...(LEVEL_UP[attr.key] ?? [])].sort((a, b) => b.pts - a.pts);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

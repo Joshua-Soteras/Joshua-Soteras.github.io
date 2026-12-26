@@ -1,8 +1,8 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
-import AttributeDetail from './AttributeDetail';
 import { play } from '@/lib/sfx';
 import SectionHeading from './SectionHeading';
 import CharacterStage from './CharacterStage';
@@ -14,6 +14,13 @@ import { ATTRIBUTES, CHARACTER, EQUIPMENT, LANGUAGES, TITLES, VITALS, attrLevel,
  * name, job, level and the HP/MP-style vitals under it, and the stat window on the right with a bar per field.
  * Scaffold: the content lives in lib/character.ts, and the bar fills there are placeholders to tune.
  */
+/**
+ * LOCAL ONLY: the level-up pages. The test is written out here (not imported) so the bundler sees a constant and, in a
+ * production build, drops this branch, AttributeDetail and lib/levelUp.ts from the live site entirely.
+ */
+const AttributeDetail =
+  process.env.NODE_ENV !== 'production' ? dynamic(() => import('./AttributeDetail'), { ssr: false }) : null;
+
 /** The attribute open in the address (`#/about/rag`), or null on the main screen. */
 function useOpenAttribute() {
   const key = useSyncExternalStore(
@@ -40,7 +47,7 @@ export function openAttribute(key: string | null) {
 
 export default function AboutSection() {
   const open = useOpenAttribute();
-  if (open) return <AttributeDetail attr={open} onBack={() => openAttribute(null)} />;
+  if (open && AttributeDetail) return <AttributeDetail attr={open} onBack={() => openAttribute(null)} />;
   return (
     <section aria-labelledby="about-title">
       <SectionHeading kicker="CHARACTER" title="ABOUT ME" />
@@ -88,23 +95,13 @@ export default function AboutSection() {
         <div className="arms-window relative p-5 sm:p-7 space-y-8">
           <WindowCorners />
 
-          <StatBlock title="ATTRIBUTES" note="SELECT TO SEE HOW TO LEVEL UP">
+          <StatBlock title="ATTRIBUTES" note={SHOW_LEVELS ? 'SELECT TO SEE HOW TO LEVEL UP' : undefined}>
             <ul className="space-y-2">
               {ATTRIBUTES.map((a, i) => {
                 const level = attrLevel(a);
-                const done = a.milestones.filter((m) => m.done);
-                return (
-                  <li key={a.key}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        play('select');
-                        openAttribute(a.key);
-                      }}
-                      onMouseEnter={() => play('hover')}
-                      aria-label={SHOW_LEVELS ? `${a.name}: level ${level} of 100, ${rankOf(level).name}. Open what is missing.` : `${a.name}: open what is missing.`}
-                      className="attr-row group block w-full text-left -mx-2 px-2 py-1.5 rounded-sm outline-none hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-glow/70"
-                    >
+                const done = a.milestones;
+                const row = (
+                  <>
                       <div className="flex items-baseline gap-3 text-[12px] font-mono">
                         <span className="w-9 shrink-0 text-glow tracking-[0.12em]">{a.key}</span>
                         <span className="flex-1 truncate tracking-[0.06em] group-hover:glow-text">{a.name}</span>
@@ -113,15 +110,34 @@ export default function AboutSection() {
                           {shownLevel(level)}
                           <span className="text-foreground/40">/100</span>
                         </span>
-                        <span aria-hidden="true" className="text-foreground/35 group-hover:text-glow transition-colors">›</span>
+                        {SHOW_LEVELS && <span aria-hidden="true" className="text-foreground/35 group-hover:text-glow transition-colors">›</span>}
                       </div>
                       <div className="pl-12">
                         <Bar fill={level} delay={0.25 + i * 0.06} />
                         <p className="mt-1 text-[10px] font-mono text-foreground/45 leading-snug truncate">
-                          {done.length}/{a.milestones.length} milestones · {done[0]?.proof}
+                          {done.length} earned · {done[0]?.proof}
                         </p>
                       </div>
-                    </button>
+                  </>
+                );
+                return (
+                  <li key={a.key}>
+                    {SHOW_LEVELS ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          play('select');
+                          openAttribute(a.key);
+                        }}
+                        onMouseEnter={() => play('hover')}
+                        aria-label={`${a.name}: level ${level} of 100, ${rankOf(level).name}. Open what is missing.`}
+                        className="attr-row group block w-full text-left -mx-2 px-2 py-1.5 rounded-sm outline-none hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-glow/70"
+                      >
+                        {row}
+                      </button>
+                    ) : (
+                      <div className="-mx-2 px-2 py-1.5">{row}</div>
+                    )}
                   </li>
                 );
               })}
