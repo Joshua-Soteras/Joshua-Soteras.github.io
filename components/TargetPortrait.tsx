@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ARMS_COUNT, PORTRAIT_GEOMETRY, PORTRAIT_TRAIL, prefersReducedMotion, useArmigerOrbit } from '@/lib/armiger';
 import { ArmigerDefs, ArmigerLayer, CrystalPieces, CrystalTrail, FormWindows } from './Armiger';
-import { play } from '@/lib/sfx';
+import { warpTo } from '@/lib/warp';
 
 /**
  * The portrait, framed by the Ascension Grid's target selector: a double ring, an inner edge notched
@@ -54,7 +54,8 @@ type Props = {
 
 /**
  * The Royal Arms circle it as they do on the loading screen: called one at a time, hanging tip-down.
- * A click or tap breaks them into crystal; hovering, or pressing again, calls them back.
+ * A click or tap on it warps to About Me. It used to shatter the arms instead; the About Me stage
+ * (components/CharacterStage.tsx) still does that.
  */
 export default function TargetPortrait({ children }: Props) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -67,11 +68,11 @@ export default function TargetPortrait({ children }: Props) {
   const trailFront = useRef<(SVGGElement | null)[]>([]);
   const reveals = useRef<(SVGRectElement | null)[]>([]);
   const summoned = useRef(0);
+  // the orbit can break the arms into crystal, but here nothing does any more, so it stays null
   const brokenAt = useRef<number | null>(null);
   const paused = useRef(false);
   // 0 until first seen (and for good with reduced motion); each later round calls the weapons again
   const [round, setRound] = useState(0);
-  const [broken, setBroken] = useState(false);
 
   // start once it is on screen, and stop drawing whenever it is not
   useEffect(() => {
@@ -104,28 +105,13 @@ export default function TargetPortrait({ children }: Props) {
     round,
   );
 
-  const reform = () => {
-    brokenAt.current = null;
-    setBroken(false);
-    setRound((r) => r + 1);
-    play('cast');
-  };
-  const press = () => {
-    if (round === 0) return;
-    if (brokenAt.current !== null) return reform();
-    brokenAt.current = performance.now();
-    setBroken(true);
-    play('chime');
-  };
-  // a touch "enters" just before it clicks, so only a real mouse counts as hovering
-  const hover = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse' && brokenAt.current !== null) reform();
-  };
+  // works with reduced motion too (round stays 0 there); warpTo then just switches sections
+  const open = () => warpTo('about');
 
   const ring = (r: number, width: number, opacity: number) => <circle cx="200" cy="200" r={r} strokeWidth={width} opacity={opacity} />;
 
   return (
-    <div ref={root} onClick={press} onPointerEnter={hover} className={`relative w-full aspect-square text-glow${round > 0 ? ' cursor-pointer' : ''}`}>
+    <div ref={root} onClick={open} className="group relative w-full aspect-square text-glow cursor-pointer">
       <ArmigerDefs uid={uid} />
       <FormWindows uid={uid} reveals={reveals} />
 
@@ -158,8 +144,11 @@ export default function TargetPortrait({ children }: Props) {
         <CrystalTrail pool={trailBack} look={PORTRAIT_TRAIL} />
       </ArmigerLayer>
 
-      {/* portrait window: r=116 of 200 → 58% wide */}
-      <div className="absolute rounded-full overflow-hidden" style={{ inset: '21%' }}>
+      {/* portrait window: r=116 of 200 → 58% wide. On hover (or keyboard focus) a soft halo of spell light says it can be opened */}
+      <div
+        className="absolute rounded-full overflow-hidden transition-[box-shadow,filter] duration-300 group-hover:shadow-[0_0_26px_4px_color-mix(in_srgb,var(--glow)_45%,transparent)] group-hover:brightness-110 group-has-[:focus-visible]:shadow-[0_0_26px_4px_color-mix(in_srgb,var(--glow)_45%,transparent)]"
+        style={{ inset: '21%' }}
+      >
         {children}
       </div>
 
@@ -170,14 +159,12 @@ export default function TargetPortrait({ children }: Props) {
       </ArmigerLayer>
 
       {/* for keyboards and screen readers; its click reaches the frame like any other */}
-      {round > 0 && (
-        <button
-          type="button"
-          aria-label={broken ? 'Reform the royal arms' : 'Shatter the royal arms'}
-          className="absolute rounded-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow/70"
-          style={{ inset: '21%' }}
-        />
-      )}
+      <button
+        type="button"
+        aria-label="Open About Me"
+        className="absolute rounded-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow/70"
+        style={{ inset: '21%' }}
+      />
     </div>
   );
 }

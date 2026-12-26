@@ -344,7 +344,7 @@ export function CompanyLogo({ exp, size = 72 }: { exp: Experience; size?: number
   // a full-bleed tile fills the round mount edge to edge; every other logo sits centred inside it
   const fill = exp.logoFit === 'fill';
   return (
-    <WeaponMount size={size} className="-ml-1.5">
+    <WeaponMount size={size}>
       <span className={`flex h-full w-full items-center justify-center ${plate ? 'bg-white' : ''}`}>
         {exp.logo ? (
           // eslint-disable-next-line @next/next/no-img-element

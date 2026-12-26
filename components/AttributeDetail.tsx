@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Check } from 'lucide-react';
 import { WindowCorners } from './ArmsWindow';
-import { Bar, StatBlock } from './AboutSection';
+import { Bar, StatBlock } from './AboutParts';
 import { RANKS, SHOW_LEVELS, attrLevel, rankOf, shownLevel, shownRank, type Attribute } from '@/lib/character';
 import { play } from '@/lib/sfx';
 import { LEVEL_UP } from '@/lib/levelUp';
@@ -61,9 +61,14 @@ export default function AttributeDetail({ attr, onBack }: { attr: Attribute; onB
         <div className="relative mt-5">
           <Bar fill={level} delay={0.15} thick />
           {/* rank marks under the bar */}
-          <div className="relative h-5 mt-1 text-[9px] font-mono tracking-[0.15em] text-foreground/45">
-            {RANKS.slice(1).map((r) => (
-              <span key={r.name} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${r.at}%` }}>
+          {/* on phones every other mark drops to a second row, so EXPERT and MASTER (75% and 90%) do not run into each other */}
+          <div className="relative h-8 sm:h-5 mt-1 text-[9px] font-mono tracking-[0.15em] text-foreground/45">
+            {RANKS.slice(1).map((r, i) => (
+              <span
+                key={r.name}
+                className={`absolute -translate-x-1/2 whitespace-nowrap ${i % 2 ? 'top-3.5 sm:top-0' : 'top-0'}`}
+                style={{ left: `${r.at}%` }}
+              >
                 │ {r.name}
               </span>
             ))}
