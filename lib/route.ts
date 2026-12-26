@@ -12,6 +12,7 @@ import { useSyncExternalStore } from 'react';
  */
 export const SECTIONS = [
   { id: 'status', game: 'STATUS', plain: 'Overview', strip: 'HOME', title: 'MAIN MENU' },
+  { id: 'about', game: 'CHARACTER', plain: 'About Me', strip: 'ABOUT', title: 'CHARACTER' },
   { id: 'campaign', game: 'CAMPAIGN LOG', plain: 'Experience', strip: 'EXPERIENCE', title: 'CAMPAIGN LOG' },
   { id: 'quests', game: 'QUESTS', plain: 'Projects', strip: 'PROJECTS', title: 'QUEST LOG' },
   { id: 'ascension', game: 'ASCENSION', plain: 'Skills', strip: 'SKILLS', title: 'ASCENSION' },
