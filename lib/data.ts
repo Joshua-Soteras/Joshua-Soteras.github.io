@@ -39,7 +39,7 @@ export type Experience = {
   logoBackdrop?: 'light';
   /** Set to 'fill' for a logo that is a full-bleed square tile (Aery's purple one): it fills the whole round mount instead of sitting small inside it, which left a dark ring and clipped corners. */
   logoFit?: 'fill';
-  /** Short plain-language summary for the hover panel. */
+  /** Short plain-language summary. Not shown on the page; the skills constellation searches it to link skills to jobs. */
   summary: string;
   metrics: { value: string; label: string }[];
   stack: string[];

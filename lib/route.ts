@@ -13,10 +13,10 @@ import { useSyncExternalStore } from 'react';
  */
 export const SECTIONS = [
   { id: 'status', game: 'STATUS', plain: 'Conspectus', strip: 'HOME', latin: 'Conspectus', title: 'MAIN MENU' },
-  { id: 'about', game: 'ABOUT ME', plain: 'Quis Sum', strip: 'ABOUT', latin: 'Quis Sum', title: 'CHARACTER' },
   { id: 'campaign', game: 'EXPERIENCE', plain: 'Experientia', strip: 'EXPERIENCE', latin: 'Experientia', title: 'CAMPAIGN LOG' },
   { id: 'quests', game: 'PROJECTS', plain: 'Facta Non Verba', strip: 'PROJECTS', latin: 'Facta Non Verba', title: 'QUEST LOG' },
   { id: 'ascension', game: 'SKILLS', plain: 'Artes', strip: 'SKILLS', latin: 'Artes', title: 'ASCENSION' },
+  { id: 'about', game: 'ABOUT ME', plain: 'Quis Sum', strip: 'ABOUT', latin: 'Quis Sum', title: 'CHARACTER' },
   { id: 'beacon', game: 'CONTACT', plain: 'Nuntius', strip: 'CONTACT', latin: 'Nuntius', title: 'BEACON' },
 ] as const;
 
