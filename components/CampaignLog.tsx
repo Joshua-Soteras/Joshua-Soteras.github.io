@@ -89,6 +89,42 @@ const CRYSTAL = 480; // the shards gathering into the planted sword
 const ORBIT_ARM_H = 78; // how tall an orbiting arm draws at the icon (0.72 of a 100-unit blade, in its 108-unit box)
 const TRIDENT_OUT = 2650; // the star opening round the icon, the trident forming under it, the beacon
 const TRIDENT_PAGE = 2350; // when the card shows, as it all fades
+/**
+ * Phones (below md): each arm plays its desktop move, but in a virtual window of PHONE_VIEW, scaled down into the middle
+ * of the screen, with the icon starting from the middle rather than its gauge. The arm then shrinks into the emblem in the
+ * card's header (a 'stow' flight), and on Back grows out of it again ('unstow') before its desktop back move.
+ */
+const PHONE_MQ = '(max-width: 767.98px)';
+const PHONE_VIEW = { w: 640, h: 760 };
+const STOW = 460; // the arm shrinking into the card's emblem, or growing back out of it
+/** The window size the flights lay themselves out in: the virtual one while a phone move plays. Set when a job is chosen
+ * or Back pressed (setVirtualView), never while drawing. */
+let virtual: { w: number; h: number } | null = null;
+function setVirtualView(on: boolean) {
+  virtual = on ? PHONE_VIEW : null;
+}
+const viewW = () => virtual?.w ?? window.innerWidth;
+const viewH = () => virtual?.h ?? window.innerHeight;
+/** How the virtual window sits on the phone's screen: its scale and its top-left corner. */
+function phoneStage() {
+  const s = Math.min(window.innerWidth / PHONE_VIEW.w, window.innerHeight / PHONE_VIEW.h) * 0.96;
+  return { s, ox: (window.innerWidth - PHONE_VIEW.w * s) / 2, oy: (window.innerHeight - PHONE_VIEW.h * s) / 2 };
+}
+const toVirtual = (p: { x: number; y: number }) => {
+  const { s, ox, oy } = phoneStage();
+  return { x: (p.x - ox) / s, y: (p.y - oy) / s };
+};
+/** In the virtual window: the icon at the middle, the 'section' the moves aim at, and where the arm comes to rest (as the
+ * card's arm column would be: 11rem wide, 22rem tall, 16rem for the shield). */
+// (functions, not constants: DOMRect exists only in the browser, and this module is also run to pre-render the page)
+const phoneIcon = () => new DOMRect(PHONE_VIEW.w / 2 - 32, PHONE_VIEW.h * 0.5 - 32, 64, 64);
+const phoneArea = () => new DOMRect(PHONE_VIEW.w * 0.08, PHONE_VIEW.h * 0.12, PHONE_VIEW.w * 0.84, PHONE_VIEW.h * 0.76);
+const phoneRest = (arm: BladeShape) => {
+  const h = arm === 'shield' ? 256 : 352;
+  return new DOMRect(PHONE_VIEW.w / 2 - 88, PHONE_VIEW.h * 0.5 - h / 2, 176, h);
+};
+/** Where the job's icon sits in the resting arm, from the top of its box (as on the card), and its size there. */
+const ICON_AT_REST: Record<string, { y: number; size: number }> = { shield: { y: 57, size: 40 }, father: { y: 151.8, size: 32 }, wise: { y: 118, size: 32 }, trident: { y: 32, size: 32 } };
 const RETURN_BACK = 1300; // the trident's back: the star selected, the trident drained into it, its flight back to the gauge
 /** Arms whose back is ArmReturn (the icon alone travels back); the father, the shield and the wise keep their own, but
  * use ArmReturn too when the arm is not on the page (a flight marked `home`). */
@@ -260,9 +296,10 @@ function SplitParty({ closing }: { closing: boolean }) {
 }
 
 /** The party fading out (or back in), for arms that do not cut it in two. */
-function FadeParty({ closing }: { closing: boolean }) {
+function FadeParty({ closing, flat = false }: { closing: boolean; flat?: boolean }) {
+  const s = flat ? 1 : 0.97; // flat (phones): opacity only, so the icon's gauge can be measured where it will stay
   return (
-    <motion.div initial={closing ? { opacity: 0, scale: 0.97 } : { opacity: 1, scale: 1 }} animate={closing ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.97 }} transition={{ duration: 0.35 }}>
+    <motion.div initial={closing ? { opacity: 0, scale: s } : { opacity: 1, scale: 1 }} animate={closing ? { opacity: 1, scale: 1 } : { opacity: 0, scale: s }} transition={{ duration: 0.35 }}>
       <Party interactive={false} />
     </motion.div>
   );
@@ -288,14 +325,19 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_11rem]">
         <div className="min-w-0">
           <div className="flex items-center gap-3">
-            <span className="job-logo inline-flex">
+            {/* on a phone the logo waits, unseen, while the icon in flight settles into its place */}
+            <span className={`job-logo inline-flex ${showSword ? '' : 'max-md:opacity-0'}`}>
               <CompanyLogo exp={exp} size={64} />
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="font-title text-xs tracking-[0.35em] text-gold/90">{ARM_NAMES[arm].toUpperCase()}</p>
               <h3 className="font-title text-2xl leading-tight tracking-[0.06em] sm:text-3xl">{exp.company}</h3>
               <p className="text-sm text-foreground/80">{exp.role}</p>
             </div>
+            {/* phones: the arm, shrunk into an emblem beside the title (on wider screens it stands in its own column) */}
+            <span className="phone-emblem pointer-events-none h-14 w-[3.25rem] shrink-0 md:hidden" aria-hidden="true" style={{ opacity: showSword ? 1 : 0 }}>
+              <ArmArt arm={arm} glow className="h-full w-full" />
+            </span>
           </div>
 
           <dl className="mt-5 grid gap-x-8 gap-y-2 sm:grid-cols-2">
@@ -398,7 +440,7 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
 
 type Point = { x: number; y: number; rotate: number; scale: number };
 /** rest: where it comes to rest on the page; area: the section (the shield aims its bash at it); from: where a landing starts */
-type Flight = { kind: 'out' | 'land' | 'back'; arm: BladeShape; rest?: DOMRect; area?: DOMRect; from?: Point; icon?: DOMRect; exp?: Experience; star?: DOMRect; art?: DOMRect; clip?: DOMRect; to?: { x: number; y: number }; home?: boolean } | null;
+type Flight = { kind: 'out' | 'land' | 'back' | 'stow' | 'unstow'; arm: BladeShape; rest?: DOMRect; area?: DOMRect; from?: Point; icon?: DOMRect; exp?: Experience; star?: DOMRect; art?: DOMRect; clip?: DOMRect; to?: { x: number; y: number }; home?: boolean; phone?: boolean } | null;
 
 /** The icon at 72 px, its box exactly round it, so the icon is centred where it is placed and a clip at 50% cuts it
  * down the middle. (CompanyLogo used to pull itself 6 px left, which this box gave back with padding; it no longer does.) */
@@ -484,7 +526,7 @@ function IconOrbit({ c, delay, children }: { c: { x: number; y: number }; delay:
     const t = window.setTimeout(() => setCast(1), delay * 1000);
     return () => window.clearTimeout(t);
   }, [delay]);
-  const w = Math.min(180, window.innerWidth * 0.42);
+  const w = Math.min(180, viewW() * 0.42);
   const h = 110;
   return (
     <div className="absolute" style={{ left: c.x - w / 2, top: c.y - h / 2, width: w, height: h }}>
@@ -495,8 +537,8 @@ function IconOrbit({ c, delay, children }: { c: { x: number; y: number }; delay:
 
 /** The Sword of the Father's open: appear above the icon, the arms circle it and go, then the sword drops straight through it. */
 function FatherFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = viewW();
+  const vh = viewH();
   const T = FATHER_OUT / 1000;
   const H = Math.min(vh * 0.36, 300);
   const W = H * (100 / 108);
@@ -645,11 +687,11 @@ function Arrow() {
   );
 }
 
-const swordH = () => Math.min(window.innerHeight * 0.7, 560); // an arm's height in the shared flight layer
+const swordH = () => Math.min(viewH() * 0.7, 560); // an arm's height in the shared flight layer
 /** Where the shield stands for the volley and where its bash lands (both in window px), and its height in flight. */
 function shieldGeom(area?: DOMRect) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = viewW();
+  const vh = viewH();
   const H = Math.min(vh * 0.42, 340);
   const W = H * (100 / 108);
   const hold = { x: Math.max(W * 0.7, vw * 0.3), y: vh * 0.5 };
@@ -924,8 +966,8 @@ function Later({ ms, children }: { ms: number; children: React.ReactNode }) {
  * trident forms on the page with the star over it.
  */
 function TridentFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = viewW();
+  const vh = viewH();
   const T = TRIDENT_OUT / 1000;
   const H = Math.min(vh * 0.36, 300);
   const W = H * (100 / 108);
@@ -1029,8 +1071,8 @@ function TridentFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone
  * page (a phone) it starts from the card's logo and only the icon travels; only the trident brings its star.
  */
 function ArmReturn({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = viewW();
+  const vh = viewH();
   const T = RETURN_BACK / 1000;
   const star = flight.arm === 'trident';
   const st = flight.star; // the icon on the page (for the trident, its star)
@@ -1136,8 +1178,8 @@ function ArmReturn({ flight, onDone }: { flight: NonNullable<Flight>; onDone: ()
  * circle until the cut, and is left there, at the gauge's size, as the party comes back.
  */
 function FatherBack({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = viewW();
+  const vh = viewH();
   const rest = flight.rest!;
   const D = flight.to!;
   const arm = flight.arm; // the father, or the wise
@@ -1300,8 +1342,8 @@ function CodeGlitch({ x, y, text, delay }: { x: number; y: number; text: string;
  * glitch in round it, each in its own place and time; the shell glows and a scan line crosses it; the card shows.
  */
 function WiseFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = viewW();
+  const vh = viewH();
   const T = WISE_OUT / 1000;
   const ic = flight.icon;
   const C = ic ? { x: ic.left + ic.width / 2, y: ic.top + ic.height / 2 } : { x: vw * 0.5, y: vh * 0.35 };
@@ -1519,9 +1561,86 @@ function WiseFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone: (
   );
 }
 
+/**
+ * Phones: the arm between its resting place in the middle of the screen (where its desktop move left it) and the emblem in
+ * the card's header, with the job's icon between the arm and the card's logo. stow: into the card; unstow: back out.
+ */
+function StowFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
+  const [ends] = useState(() => {
+    const vis = (sel: string) => {
+      const r = document.querySelector(sel)?.getBoundingClientRect();
+      return r && r.width > 0 ? r : undefined;
+    };
+    return { emblem: vis('.phone-emblem'), logo: vis('.job-logo') };
+  });
+  const { s, ox, oy } = phoneStage();
+  const rest = phoneRest(flight.arm);
+  const H = rest.height * s; // the arm's height at rest, on screen
+  const W = H * (100 / 108);
+  const R = { x: ox + (rest.left + rest.width / 2) * s, y: oy + (rest.top + rest.height / 2) * s };
+  const at = ICON_AT_REST[flight.arm] ?? { y: rest.height / 2, size: 32 };
+  const I = { x: R.x, y: oy + (rest.top + at.y) * s };
+  const down = flight.arm === 'father' || flight.arm === 'wise'; // planted point down
+  const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  const em = ends.emblem;
+  const lg = ends.logo;
+  const atRest = { x: R.x, y: R.y, scale: 1, rotate: down ? 180 : 0, opacity: 1 };
+  const inCard = em ? { x: mid(em).x, y: mid(em).y, scale: em.height / H, rotate: 0, opacity: 1 } : { ...atRest, scale: 0.3, opacity: 0 };
+  const iconRest = { x: I.x, y: I.y, scale: (at.size * s) / 64, opacity: 1 };
+  const iconCard = lg ? { x: mid(lg).x, y: mid(lg).y, scale: lg.width / 64, opacity: 1 } : { ...iconRest, opacity: 0 };
+  const stow = flight.kind === 'stow';
+  const t = { duration: STOW / 1000, ease: [0.65, 0, 0.35, 1] as const };
+  return (
+    <>
+      <motion.div
+        className="absolute left-0 top-0"
+        style={{ width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2 }}
+        initial={stow ? { ...atRest, opacity: 0.4 } : inCard}
+        animate={stow ? inCard : atRest}
+        transition={stow ? { ...t, opacity: { duration: 0.12 } } : t}
+      >
+        <ArmArt arm={flight.arm} glow className="h-full w-full" />
+      </motion.div>
+      {flight.exp && (
+        <motion.div
+          className="absolute left-0 top-0"
+          style={{ width: 64, height: 64, marginLeft: -32, marginTop: -32, filter: 'drop-shadow(0 0 8px var(--glow))' }}
+          initial={stow ? iconRest : iconCard}
+          animate={stow ? iconCard : iconRest}
+          transition={t}
+          onAnimationComplete={onDone}
+        >
+          <FlightIcon exp={flight.exp} size={64} />
+        </motion.div>
+      )}
+    </>
+  );
+}
+
 /** The fixed layer the arm flies on, with the streak of light its slash leaves. */
 function FlightLayer({ flight, onDone }: { flight: Flight; onDone: () => void }) {
+  const stowing = flight?.kind === 'stow' || flight?.kind === 'unstow';
   if (!flight) return null;
+  if (stowing) {
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
+        <StowFlight key={flight.kind} flight={flight} onDone={onDone} />
+      </div>
+    );
+  }
+  if (!flight.phone) return <FlightMoves flight={flight} onDone={onDone} />;
+  // the desktop move, in a window of PHONE_VIEW scaled into the middle of the phone. Its layers are 'fixed', and a
+  // transformed parent makes 'fixed' children take their box from it, so each fills this window instead of the screen.
+  const { s, ox, oy } = phoneStage();
+  return (
+    <div className="pointer-events-none fixed left-0 top-0 z-[60]" aria-hidden="true" style={{ width: PHONE_VIEW.w, height: PHONE_VIEW.h, transform: `translate(${ox}px, ${oy}px) scale(${s})`, transformOrigin: '0 0' }}>
+      <FlightMoves flight={flight} onDone={onDone} />
+    </div>
+  );
+}
+
+/** The arm's move, by arm and by kind, each on its own fixed layer. */
+function FlightMoves({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
   if (flight.kind === 'back' && (hasReturn(flight.arm) || flight.home)) {
     return (
       <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
@@ -1572,8 +1691,8 @@ function FlightLayer({ flight, onDone }: { flight: Flight; onDone: () => void })
     );
   }
   // only ever drawn after a click, so the window is there to measure
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = viewW();
+  const vh = viewH();
 
   const H = swordH(); // the arm's height in flight
   const W = H * (100 / 108);
@@ -1681,6 +1800,8 @@ export default function CampaignLog() {
   const [partyH, setPartyH] = useState(0); // the party's height then: the section keeps it while Back runs
   const restoreY = useRef<number | null>(null); // the scroll Back is returning the visitor to, until the party is back
   const [home, setHome] = useState(false); // this Back is the icon's plain return (ArmReturn), not the arm's own move
+  const [phone, setPhone] = useState(false); // this move is the phone's, scaled into the middle of the screen
+  const phoneTo = useRef<{ x: number; y: number } | undefined>(undefined); // phones: where Back's move ends, in the scaled window
   const exp = EXPERIENCES[sel];
   const arm = armOf(exp);
 
@@ -1700,6 +1821,21 @@ export default function CampaignLog() {
     setCardIn(true);
     setMode('opening');
     const a = armOf(EXPERIENCES[i]);
+    const onPhone = window.matchMedia(PHONE_MQ).matches;
+    setPhone(onPhone);
+    setVirtualView(onPhone);
+    if (onPhone) {
+      // the arm's desktop move, scaled into the middle of the screen (FlightLayer); the icon starts there, not at its gauge
+      const icon = document.getElementById(experienceId(EXPERIENCES[i].company))?.querySelector('.arms-mount-svg')?.getBoundingClientRect();
+      const area = top.current?.getBoundingClientRect();
+      iconAt.current = icon && area ? { x: icon.left + icon.width / 2 - area.left, y: icon.top + icon.height / 2 - area.top } : null;
+      setPre(false);
+      setCardIn(false);
+      setFlight({ kind: 'out', arm: a, phone: true, icon: phoneIcon(), area: phoneArea(), exp: EXPERIENCES[i], rest: a === 'wise' ? phoneRest(a) : undefined });
+      window.setTimeout(() => setMode('detail'), isSlash(a) ? SPLIT - 80 : SHIELD_MOUNT);
+      window.setTimeout(() => setCardIn(true), isSlash(a) ? SPLIT : a === 'father' ? FATHER_PAGE : a === 'trident' ? TRIDENT_PAGE : a === 'wise' ? WISE_PAGE : SHIELD_PAGE);
+      return;
+    }
     if (isSlash(a)) {
       setFlight({ kind: 'out', arm: a });
       // the page comes in as the halves finish parting
@@ -1736,6 +1872,26 @@ export default function CampaignLog() {
     restoreY.current = was ? was.y : null;
     if (reduce) {
       setMode('select'); // the scroll comes back as the party mounts (see the layout effect below)
+      return;
+    }
+    const onPhone = window.matchMedia(PHONE_MQ).matches;
+    setVirtualView(onPhone);
+    if (onPhone) {
+      // where the chosen icon will be once the window is back where the visitor was, in the scaled window's terms: the
+      // arm's desktop back move ends there (after it grows back out of the card's emblem: see flightDone)
+      const area = top.current?.getBoundingClientRect();
+      const shift = was ? window.scrollY - was.y : 0;
+      phoneTo.current = area && iconAt.current ? toVirtual({ x: area.left + iconAt.current.x, y: area.top + shift + iconAt.current.y }) : undefined;
+      setPhone(true);
+      setHome(false);
+      setPre(false);
+      setFlight({ kind: 'unstow', arm, phone: true, exp });
+      setPlanted(false); // the emblem and logo on the card hide as their copies in flight take over, in the same places
+      setMode('closing');
+      // the card has faded: the window jumps back to where the visitor was, unseen (the arm is on the fixed layer)
+      window.setTimeout(() => {
+        if (restoreY.current !== null) window.scrollTo({ top: restoreY.current, behavior: 'instant' });
+      }, 320);
       return;
     }
     const rest = swordRef.current?.getBoundingClientRect();
@@ -1778,6 +1934,35 @@ export default function CampaignLog() {
 
   // after the slash, the sword flies back in and plants itself at its place on the page (or, on a phone, just leaves)
   const flightDone = () => {
+    if (flight?.phone) {
+      const a = flight.arm;
+      if (flight.kind === 'out' && a !== 'wise') {
+        // as on the desktop, it comes to rest (the shield from where its bash ended), here in the middle of the screen
+        const g = shieldGeom(phoneArea());
+        const from = a === 'shield' ? { x: g.hit.x, y: g.hit.y, rotate: 4, scale: (1.08 * g.H) / swordH() } : undefined;
+        return setFlight({ kind: 'land', arm: a, phone: true, rest: phoneRest(a), from, exp: flight.exp });
+      }
+      if (flight.kind === 'out' || flight.kind === 'land') return setFlight({ kind: 'stow', arm: a, phone: true, exp: flight.exp });
+      if (flight.kind === 'stow') {
+        setPlanted(true);
+        return setFlight(null);
+      }
+      if (flight.kind === 'unstow') {
+        // grown back out of the emblem to its resting place: now the desktop back move, from there to the icon's gauge
+        const rest = phoneRest(a);
+        const cx = rest.left + rest.width / 2;
+        const trident = a === 'trident';
+        const parts = trident
+          ? { star: new DOMRect(cx - 32, rest.top, 64, 64), clip: new DOMRect(cx - 126.4, rest.top, 252.8, rest.height * 0.92), art: new DOMRect(cx - 126.4, rest.top + rest.height * 0.92 + 8 - 272, 252.8, 272) }
+          : {};
+        setFlight({ kind: 'back', arm: a, phone: true, exp: flight.exp, rest, to: isSlash(a) ? undefined : phoneTo.current, ...parts });
+        const gap = isSlash(a) ? 380 : trident ? RETURN_BACK - 420 : a === 'shield' ? SHIELD_BACK - 120 : FATHER_CUT_BACK;
+        window.setTimeout(() => setMode('rejoin'), gap);
+        window.setTimeout(() => setMode('select'), gap + 360);
+        return;
+      }
+      return setFlight(null); // the back move is done
+    }
     // the wise landed on its place on the card: the card's own sword takes over, exactly where the one in flight stands
     if (flight?.kind === 'out' && flight.arm === 'wise' && flight.rest) {
       setPlanted(true);
@@ -1806,6 +1991,19 @@ export default function CampaignLog() {
     if (flight?.kind === 'land') setPlanted(true);
     setFlight(null);
   };
+
+  // phones: no scrolling while a move plays in the middle of the screen (a stray swipe would leave it behind)
+  const locked = !!flight?.phone;
+  useEffect(() => {
+    if (!locked) return;
+    const stop = (e: Event) => e.preventDefault();
+    window.addEventListener('touchmove', stop, { passive: false });
+    window.addEventListener('wheel', stop, { passive: false });
+    return () => {
+      window.removeEventListener('touchmove', stop);
+      window.removeEventListener('wheel', stop);
+    };
+  }, [locked]);
 
   // Esc goes back
   useEffect(() => {
@@ -1837,7 +2035,7 @@ export default function CampaignLog() {
   return (
     <div ref={top} className="relative scroll-mt-28" style={{ minHeight: mode === 'closing' || mode === 'rejoin' ? partyH || undefined : undefined }}>
       {mode === 'select' && <Party onPick={pick} />}
-      {(mode === 'opening' || mode === 'rejoin') && (isSlash(arm) ? <SplitParty closing={mode === 'rejoin'} /> : <FadeParty closing={mode === 'rejoin'} />)}
+      {(mode === 'opening' || mode === 'rejoin') && (isSlash(arm) && !phone ? <SplitParty closing={mode === 'rejoin'} /> : <FadeParty closing={mode === 'rejoin'} flat={phone} />)}
       <AnimatePresence>
         {(mode === 'detail' || mode === 'closing' || (pre && mode === 'opening')) && (
           <motion.div
@@ -1847,7 +2045,7 @@ export default function CampaignLog() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: mode === 'closing' || !cardIn ? 0 : 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: mode === 'closing' ? 0.3 : 0.35, delay: mode === 'closing' && !isSlash(arm) ? (arm === 'shield' && !home ? SHIELD_BASH / 1000 : SHIELD_PULSE / 1000) : 0 }}
+            transition={{ duration: mode === 'closing' ? 0.3 : 0.35, delay: mode === 'closing' && !isSlash(arm) && !phone ? (arm === 'shield' && !home ? SHIELD_BASH / 1000 : SHIELD_PULSE / 1000) : 0 }}
           >
             <JobPage exp={exp} onBack={back} swordRef={swordRef} showSword={planted} />
           </motion.div>
