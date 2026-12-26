@@ -11,14 +11,23 @@
  *         project card when it is clicked, then spiral in and meld into it; it swells, rises above the icon turning point
  *         down and growing, and drops straight down through the icon (which falls apart in two halves) and off the screen; the job's card shows, and the
  *         sword crystallises out of gathering shards at its place beside the page, planted point down.
- *   back  it pulses where it stands, pulls out of the ground, turns and slashes away; the party fades back in.
+ *         The Sony icon is then set in the circle on the blade.
+ *   back  it pulses where it stands (the icon with it), pulls out of the ground, turns and slashes away; the party fades back in.
  *
  * The Shield of the Just (Leidos) has its own:
  *   open  the Leidos icon lifts out of its gauge and hangs where it was; shards of crystal light rush in and the shield
  *         forms in front of it; arrows and spears fly at the icon from every side and glance off the shield's ward in
  *         sparks; then the shield winds back and bashes into the job's card; it settles upright beside the page.
- *   back  it pulses once where it stands, then pulls away from the card and leaves the way it came; the party fades back in.
- * The other arms (Bow, Sword of the Wise) use a plain slash until they get their own: the sword crosses the screen
+ *         The Leidos icon is then set in the shield's boss (the circle at its top).
+ *   back  it pulses once where it stands, bashes out at the viewer (drawn back, thrust much bigger, back), and slides to the Leidos gauge, shrinking so its boss
+ *         comes down on the icon's place; the shield fades there, leaving the icon, and the party fades back in.
+ * The Trident of the Oracle (Aery): the Oracle's arm, whose part is to see another's destiny through:
+ *   open  Aery is the light star: its icon lifts out of the gauge and a gold star of light opens round it; the trident
+ *         gathers out of shards just under it, tip up toward it; the star brightens like a beacon (a pillar of light, rings
+ *         going out); then on: the card shows, the trident forms on the page, and Aery's star shines over it.
+ *   back  the star is selected as the icon was (a pulse, a ring); the trident drains up into it as light; it flares once,
+ *         then travels back in an arc to Aery's place in the party, giving way to the icon as it lands.
+ * The other arm (Sword of the Wise) uses a plain slash until they get their own: the sword crosses the screen
  * corner to corner, the gauges split along the cut, and it flies back in to plant itself; back reverses it.
  * With reduced motion it simply switches. The sword in flight is drawn on a fixed overlay so it can cross the whole
  * window; the planted sword is part of the page.
@@ -39,7 +48,7 @@ import { play } from '@/lib/sfx';
 const ARM_OF: Record<string, BladeShape> = {
   'SONY PICTURES ENTERTAINMENT': 'father',
   'LEIDOS QTC MANAGEMENT': 'shield',
-  'AERY LLC': 'bow',
+  'AERY LLC': 'trident',
   'CALIFORNIA STATE UNIVERSITY, LOS ANGELES': 'wise',
 };
 const armOf = (e: Experience) => ARM_OF[e.company] ?? 'sword';
@@ -54,14 +63,24 @@ const SHIELD_OUT = 1450; // the shield's summon, block and bash
 const SHIELD_PAGE = 1120; // when the card shows, under the shield's charge
 const SHIELD_MOUNT = 380; // when the card is built (unseen), once the party has faded: building it later would stall the windup
 const SHIELD_PULSE = 420; // the shield's pulse before it leaves
-const SHIELD_BACK = SHIELD_PULSE + 600;
+const SHIELD_BACK = 1750; // the pulse, a bash out at the viewer, and the slide back to the Leidos gauge
+const SHIELD_BASH = 820; // when the bash lands (the card goes with it)
+/** Where the job icon sits in the arm, as a share of the arm's box (100 wide by 108 tall, tip up): the shield's boss, the
+ * circle on the father's blade; and its size there, as a share of the box's height (40 px on the 16rem shield, 32 px on the 22rem sword). */
+const ICON_IN: Partial<Record<BladeShape, { top: number; size: number }>> = { shield: { top: 24 / 108, size: 40 / 256 }, father: { top: 61.4 / 108, size: 32 / 352 } };
 const FATHER_OUT = 2950; // the father's appearance, the arms' circle and meld, the rise and the cut
+const FATHER_CUT_BACK = 760; // on the way back, about when the sword's slash reaches the Sony icon's place (the party comes back)
 const FATHER_PAGE = 2780; // when the card shows, just after the cut
 const ICON_ORBIT = { summon: 0.3, orbit: 0.8, dismiss: 0.45, dismissInto: true }; // the project card's arms, quicker, ending in the centre
-const ORBIT_ARM_H = 78; // how tall an orbiting arm draws at the icon (0.72 of a 100-unit blade, in its 108-unit box)
 const CRYSTAL = 480; // the shards gathering into the planted sword
+const ORBIT_ARM_H = 78; // how tall an orbiting arm draws at the icon (0.72 of a 100-unit blade, in its 108-unit box)
+const TRIDENT_OUT = 2650; // the star opening round the icon, the trident forming under it, the beacon
+const TRIDENT_PAGE = 2350; // when the card shows, as it all fades
+const RETURN_BACK = 1300; // the trident's back: the star selected, the trident drained into it, its flight back to the gauge
+/** Arms whose back is ArmReturn (the icon alone travels back); the father and the shield keep their own. */
+const hasReturn = (a: BladeShape) => a === 'trident';
 /** Arms with their own summon (icon singled out, party fades, card built unseen, a pulse before leaving); the rest slash. */
-const isSlash = (a: BladeShape) => a !== 'shield' && a !== 'father';
+const isSlash = (a: BladeShape) => a !== 'shield' && a !== 'father' && a !== 'trident';
 
 /** A Royal Arm drawn on its own, tip up, in a 100×108 box (the glyphs are 100 tall, centred on x=10). */
 function ArmArt({ arm, glow = false, className = '' }: { arm: BladeShape; glow?: boolean; className?: string }) {
@@ -247,7 +266,9 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_11rem]">
         <div className="min-w-0">
           <div className="flex items-center gap-3">
-            <CompanyLogo exp={exp} size={64} />
+            <span className="job-logo inline-flex">
+              <CompanyLogo exp={exp} size={64} />
+            </span>
             <div className="min-w-0">
               <p className="font-title text-xs tracking-[0.35em] text-gold/90">{ARM_NAMES[arm].toUpperCase()}</p>
               <h3 className="font-title text-2xl leading-tight tracking-[0.06em] sm:text-3xl">{exp.company}</h3>
@@ -296,13 +317,50 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
           <div className="sticky top-28">
             <div ref={swordRef} className={`relative mx-auto w-[11rem] ${arm === 'shield' ? 'h-[16rem]' : 'h-[22rem]'}`}>
               {/* the drawing is sized by its height (its box is 100 wide by 108 tall), so it is wider than the column */}
-              {arm === 'shield' ? (
+              {arm === 'trident' ? (
+                // butt in the ground, tip up toward Aery's star
+                <div className="arm-clip absolute left-1/2 top-0 bottom-[8%] w-[15.8rem] -translate-x-1/2 overflow-hidden" style={{ opacity: showSword ? 1 : 0 }}>
+                  <ArmArt arm={arm} glow className="arm-art absolute -bottom-2 left-0 h-[17rem] w-[15.8rem]" />
+                </div>
+              ) : arm === 'shield' ? (
                 <div className="absolute left-1/2 top-0 h-[16rem] w-[14.8rem] -translate-x-1/2" style={{ opacity: showSword ? 1 : 0 }}>
-                  <ArmArt arm={arm} glow className="h-full w-full" />
+                  <ArmArt arm={arm} glow className="arm-art h-full w-full" />
                 </div>
               ) : (
-                <div className="absolute left-1/2 top-0 bottom-[8%] w-[20.4rem] -translate-x-1/2 overflow-hidden" style={{ opacity: showSword ? 1 : 0 }}>
-                  <ArmArt arm={arm} glow className="absolute left-0 top-0 h-[22rem] w-[20.4rem] rotate-180" />
+                <div className="arm-clip absolute left-1/2 top-0 bottom-[8%] w-[20.4rem] -translate-x-1/2 overflow-hidden" style={{ opacity: showSword ? 1 : 0 }}>
+                  <ArmArt arm={arm} glow className="arm-art absolute left-0 top-0 h-[22rem] w-[20.4rem] rotate-180" />
+                </div>
+              )}
+              {arm === 'trident' && (
+                // the star its light reached, still shining over it
+                <div className="arm-icon absolute left-1/2 top-0 h-16 w-16 -translate-x-1/2" style={{ opacity: showSword ? 1 : 0 }}>
+                  <div className="absolute inset-0 animate-pulse">
+                    <DreamStar />
+                  </div>
+                  <div className="absolute left-1/2 top-1/2 -ml-4 -mt-4">
+                    <FlightIcon exp={exp} size={32} />
+                  </div>
+                </div>
+              )}
+              {(arm === 'shield' || arm === 'father') && (
+                // the job's icon, set in the arm once it has landed: in the shield's boss, in the circle on the sword's blade
+                <div className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 ${arm === 'shield' ? 'top-[3.56rem] h-10 w-10' : 'top-[9.49rem] h-8 w-8'}`}>
+                  <motion.span
+                    className="absolute inset-0 rounded-full border-2 border-glow"
+                    style={{ boxShadow: '0 0 12px var(--glow)' }}
+                    initial={false}
+                    animate={showSword ? { scale: [0.6, 2.4], opacity: [0.9, 0] } : { scale: 0.6, opacity: 0 }}
+                    transition={{ duration: 0.5, delay: 0.15 }}
+                  />
+                  <motion.div
+                    className="arm-icon absolute inset-0"
+                    style={{ filter: 'drop-shadow(0 0 8px var(--glow))' }}
+                    initial={false}
+                    animate={{ opacity: showSword ? 1 : 0, scale: showSword ? 1 : 0.4 }}
+                    transition={{ duration: showSword ? 0.35 : 0, delay: showSword ? 0.15 : 0, ease: 'backOut' }}
+                  >
+                    <FlightIcon exp={exp} size={arm === 'shield' ? 40 : 32} />
+                  </motion.div>
                 </div>
               )}
               <div className="absolute bottom-[8%] left-1/2 h-px w-32 -translate-x-1/2 bg-gradient-to-r from-transparent via-glow/60 to-transparent" style={{ opacity: showSword ? 1 : 0 }} />
@@ -319,7 +377,17 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
 
 type Point = { x: number; y: number; rotate: number; scale: number };
 /** rest: where it comes to rest on the page; area: the section (the shield aims its bash at it); from: where a landing starts */
-type Flight = { kind: 'out' | 'land' | 'back'; arm: BladeShape; rest?: DOMRect; area?: DOMRect; from?: Point; icon?: DOMRect; exp?: Experience } | null;
+type Flight = { kind: 'out' | 'land' | 'back'; arm: BladeShape; rest?: DOMRect; area?: DOMRect; from?: Point; icon?: DOMRect; exp?: Experience; star?: DOMRect; art?: DOMRect; clip?: DOMRect; to?: { x: number; y: number } } | null;
+
+/** The icon at 72 px, its box exactly round it: CompanyLogo pulls itself 6 px left (`-ml-1.5`) to sit in a row, which
+ * the padding gives back, so the icon is centred where it is placed and a clip at 50% cuts it down the middle. */
+function FlightIcon({ exp, size = 72 }: { exp: Experience; size?: number }) {
+  return (
+    <div className="pl-1.5" style={{ width: size }}>
+      <CompanyLogo exp={exp} size={size} />
+    </div>
+  );
+}
 
 /** The icon singled out: it lifts and pulses where it sat in its gauge (centred on c), until `gone` (a fraction of t). */
 function LiftedIcon({ exp, c, t, gone, cut }: { exp: Experience; c: { x: number; y: number }; t: number; gone: number; cut?: number }) {
@@ -340,7 +408,7 @@ function LiftedIcon({ exp, c, t, gone, cut }: { exp: Experience; c: { x: number;
       <>
         {ring}
         <motion.div className="absolute left-0 top-0" style={{ ...box, filter: 'drop-shadow(0 0 10px var(--glow))' }} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: [...pulse.opacity, 1, 0], scale: [...pulse.scale, 1, 0.9] }} transition={{ duration: t, times: [...pt, gone - 0.08, gone] }}>
-          <CompanyLogo exp={exp} size={72} />
+          <FlightIcon exp={exp} />
         </motion.div>
       </>
     );
@@ -363,7 +431,7 @@ function LiftedIcon({ exp, c, t, gone, cut }: { exp: Experience; c: { x: number;
         animate={{ opacity: [...pulse.opacity, 1, 0], scale: [...pulse.scale, 1, 1] }}
         transition={{ duration: t, times: [...pt, swap, cut] }}
       >
-        <CompanyLogo exp={exp} size={72} />
+        <FlightIcon exp={exp} />
       </motion.div>
       {halves.map(([clip, sx, sy]) => (
         <motion.div
@@ -377,7 +445,7 @@ function LiftedIcon({ exp, c, t, gone, cut }: { exp: Experience; c: { x: number;
         >
           {/* the cut half: clipped inside the glowing wrapper, so the glow round it is not cut square */}
           <div style={{ clipPath: clip }}>
-            <CompanyLogo exp={exp} size={72} />
+            <FlightIcon exp={exp} />
           </div>
         </motion.div>
       ))}
@@ -593,19 +661,46 @@ function ShieldFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone:
     const from = restC ?? hit;
     const s0 = restC ? restS : 1;
     const p = SHIELD_PULSE / SHIELD_BACK; // the share of the move that is the pulse
+    const wind = (SHIELD_PULSE + 200) / SHIELD_BACK; // drawn back
+    const bash = SHIELD_BASH / SHIELD_BACK; // thrust out at the viewer
+    const k = (SHIELD_BASH + 170) / SHIELD_BACK; // back to its size, and away
+    const D = flight.to;
+    // it shrinks as it flies so that its boss, with the icon in it, comes down on the icon's place in the gauge
+    const sF = s0 * 0.6;
+    const boss = (0.5 - ICON_IN.shield!.top) * H; // the boss above the shield's middle, at scale 1
+    const end = D ? { x: D.x, y: D.y + boss * sF } : { x: -W, y: vh * 0.5 };
+    const iconPx = ICON_IN.shield!.size * H;
+    const grow = 64 / (iconPx * sF); // the icon's own scale at the end, to the gauge's 64 px
     return (
+      <>
+      {/* the bash: a ring of force bursting out round the shield's face, toward the viewer, and a flash */}
+      <motion.span
+        className="absolute left-0 top-0 rounded-full border-2 border-glow"
+        style={{ width: H * s0, height: H * s0, marginLeft: (-H * s0) / 2, marginTop: (-H * s0) / 2, x: from.x, y: from.y - 6, boxShadow: '0 0 24px var(--glow), inset 0 0 24px color-mix(in srgb, var(--glow) 40%, transparent)' }}
+        initial={{ scale: 0, opacity: 0 }}
+        animate={{ scale: [0.5, 2.6], opacity: [1, 0] }}
+        transition={{ duration: 0.5, delay: SHIELD_BASH / 1000 - 0.03, ease: 'easeOut' }}
+      />
+      <motion.span
+        className="absolute left-0 top-0 rounded-full"
+        style={{ width: H * s0 * 1.4, height: H * s0 * 1.4, marginLeft: (-H * s0 * 1.4) / 2, marginTop: (-H * s0 * 1.4) / 2, x: from.x, y: from.y - 6, background: 'radial-gradient(circle, color-mix(in srgb, var(--blade-tip) 55%, transparent), color-mix(in srgb, var(--glow) 25%, transparent) 40%, transparent 70%)' }}
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: [0.6, 1.3], opacity: [0.9, 0] }}
+        transition={{ duration: 0.4, delay: SHIELD_BASH / 1000 - 0.03 }}
+      />
       <motion.div
         className="absolute left-0 top-0"
         style={box}
-        initial={{ x: from.x, y: from.y, scale: restC ? restS : 1, rotate: 0, opacity: 1 }}
+        initial={{ x: from.x, y: from.y, scale: s0, rotate: 0, opacity: 1 }}
         animate={{
-          x: [from.x, from.x, from.x, from.x + 36, -W],
-          y: [from.y, from.y, from.y, from.y - 10, vh * 0.5],
-          scale: [s0, s0 * 1.1, s0, s0, 1],
-          rotate: [0, 0, 0, 6, -20],
-          opacity: [1, 1, 1, 1, 0.6],
+          // the bash comes at the viewer: drawn back (smaller), then thrust out of the screen (much bigger), back, and the slide home
+          x: [from.x, from.x, from.x, from.x, from.x, from.x, end.x],
+          y: [from.y, from.y, from.y, from.y + 4, from.y - 6, from.y, end.y],
+          scale: [s0, s0 * 1.1, s0, s0 * 0.88, s0 * 1.65, s0, D ? sF : 1],
+          rotate: [0, 0, 0, 0, 0, 0, D ? 0 : -20],
+          opacity: [1, 1, 1, 1, 1, 1, D ? 1 : 0.6],
         }}
-        transition={{ duration: SHIELD_BACK / 1000, times: [0, p / 2, p, p + (1 - p) * 0.3, 1], ease: ['easeOut', 'easeIn', 'easeOut', 'easeIn'] }}
+        transition={{ duration: SHIELD_BACK / 1000, times: [0, p / 2, p, wind, bash, k, 1], ease: ['easeOut', 'easeIn', 'easeOut', 'easeIn', 'easeOut', 'easeInOut'] }}
         onAnimationComplete={onDone}
       >
         {/* the pulse of light that goes with the swell */}
@@ -616,8 +711,23 @@ function ShieldFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone:
           animate={{ opacity: [0, 0.9, 0], scale: [0.8, 1.25, 1.4] }}
           transition={{ duration: SHIELD_PULSE / 1000 }}
         />
-        <ArmArt arm="shield" glow className="relative h-full w-full" />
+        {/* the shield fades as it nears the gauge, leaving the icon */}
+        <motion.div className="relative h-full w-full" animate={D ? { opacity: [1, 1, 0] } : undefined} transition={{ duration: SHIELD_BACK / 1000, times: [0, 0.8, 0.96] }}>
+          <ArmArt arm="shield" glow className="h-full w-full" />
+        </motion.div>
+        {flight.exp && D && (
+          <motion.div
+            className="absolute left-1/2"
+            style={{ top: `${ICON_IN.shield!.top * 100}%`, marginLeft: -iconPx / 2, marginTop: -iconPx / 2, filter: 'drop-shadow(0 0 8px var(--glow))' }}
+            initial={{ scale: 1 }}
+            animate={{ scale: [1, 1, grow] }}
+            transition={{ duration: SHIELD_BACK / 1000, times: [0, k, 1], ease: 'easeInOut' }}
+          >
+            <FlightIcon exp={flight.exp} size={iconPx} />
+          </motion.div>
+        )}
       </motion.div>
+      </>
     );
   }
 
@@ -663,7 +773,7 @@ function ShieldFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone:
           animate={{ opacity: [0, 1, 1, 0], scale: [0.8, 1.1, 1.1, 0.9] }}
           transition={{ duration: T, times: [0, 0.12, tWind, tBack] }}
         >
-          <CompanyLogo exp={flight.exp} size={72} />
+          <FlightIcon exp={flight.exp} />
         </motion.div>
       )}
 
@@ -766,13 +876,372 @@ function ShieldFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone:
   );
 }
 
+/** A four-pointed star, centred in a 100×100 box: the dream the trident's light reaches. */
+function DreamStar() {
+  return (
+    <svg viewBox="-50 -50 100 100" className="h-full w-full overflow-visible" aria-hidden="true">
+      <path d="M0 -50 C3 -12 12 -3 50 0 C12 3 3 12 0 50 C-3 12 -12 3 -50 0 C-12 -3 -3 -12 0 -50 Z" fill="var(--gold)" style={{ filter: 'drop-shadow(0 0 6px var(--gold)) drop-shadow(0 0 16px var(--glow))' }} />
+      <circle r="5" fill="var(--blade-tip)" />
+    </svg>
+  );
+}
+
+/** Renders its children only after `ms` (a part of a move that starts later, such as shards that gather when they mount). */
+function Later({ ms, children }: { ms: number; children: React.ReactNode }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setOn(true), ms);
+    return () => window.clearTimeout(t);
+  }, [ms]);
+  return on ? <>{children}</> : null;
+}
+
+/**
+ * The Trident of the Oracle's open (Aery): Aery is the light star. Its icon lifts out of the gauge and a gold star of
+ * light opens round it; the trident gathers out of shards just under it, tip up toward it; then the star brightens
+ * like a beacon (a pillar of light up the window, rings going out); then on: all fades as the card shows, and the
+ * trident forms on the page with the star over it.
+ */
+function TridentFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const T = TRIDENT_OUT / 1000;
+  const H = Math.min(vh * 0.36, 300);
+  const W = H * (100 / 108);
+  const ic = flight.icon;
+  const C = ic ? { x: ic.left + ic.width / 2, y: ic.top + ic.height / 2 } : { x: vw * 0.5, y: vh * 0.4 };
+  const SZ = Math.min(150, vw * 0.34); // the star round the icon
+  // the trident stands under the star, its tip just below it, as big as the room under the icon allows
+  const gap = SZ * 0.32;
+  const s = Math.max(0.4, Math.min(0.72, (vh - 24 - (C.y + gap)) / (H * 0.93)));
+  const TC = { x: C.x, y: C.y + gap + H * 0.463 * s };
+  const box = new DOMRect(TC.x - (W * s) / 2, TC.y - (H * s) / 2, W * s, H * s);
+
+  // timeline (s)
+  const STAR = [0.3, 0.62]; // the star opens round the icon
+  const FORM = 0.62; // the shards start gathering into the trident
+  const SHOWN = FORM + CRYSTAL / 1000 - 0.08; // the trident is there
+  const BEACON = [SHOWN + 0.22, SHOWN + 0.95]; // the star brightens and throws its light
+  const f = (v: number) => v / T;
+
+  const ring = (d: number, k: number) => (
+    <motion.span
+      key={k}
+      className="absolute left-0 top-0 rounded-full border-2"
+      style={{ x: C.x, y: C.y, width: SZ, height: SZ, marginLeft: -SZ / 2, marginTop: -SZ / 2, borderColor: 'var(--gold)', boxShadow: '0 0 18px var(--gold), inset 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent)' }}
+      initial={{ scale: 0.5, opacity: 0 }}
+      animate={{ scale: [0.5, 3.2], opacity: [0.9, 0] }}
+      transition={{ duration: 0.9, delay: d, ease: 'easeOut' }}
+    />
+  );
+
+  return (
+    // everything fades as the card comes in; done when it has
+    <motion.div className="absolute inset-0" initial={{ opacity: 1 }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: T, times: [0, f(T - 0.3), 1] }} onAnimationComplete={onDone}>
+      {/* the beacon's pillar: up from the star to the top of the window, a soft wide glow round a bright core */}
+      {[
+        { w: 70, bg: 'linear-gradient(to top, color-mix(in srgb, var(--gold) 45%, transparent), transparent)', blur: 'blur(14px)' },
+        { w: 4, bg: 'linear-gradient(to top, var(--blade-tip), color-mix(in srgb, var(--gold) 70%, transparent) 60%, transparent)', blur: 'drop-shadow(0 0 6px var(--gold))' },
+      ].map((p) => (
+        <motion.div
+          key={p.w}
+          className="absolute top-0"
+          style={{ left: C.x - p.w / 2, width: p.w, height: C.y, background: p.bg, filter: p.blur, transformOrigin: '50% 100%' }}
+          initial={{ scaleY: 0, opacity: 0 }}
+          animate={{ scaleY: [0, 0, 1, 1], opacity: [0, 0, 1, 0.5] }}
+          transition={{ duration: T, times: [0, f(BEACON[0]), f(BEACON[0] + 0.25), 1], ease: 'easeOut' }}
+        />
+      ))}
+
+      {/* the star of light: opens round the icon, glows while the trident forms, brightens like a beacon, then holds */}
+      <motion.div
+        className="absolute left-0 top-0"
+        style={{ x: C.x, y: C.y, width: SZ, height: SZ, marginLeft: -SZ / 2, marginTop: -SZ / 2 }}
+        initial={{ opacity: 0, scale: 0.2, rotate: 45 }}
+        animate={{ opacity: [0, 0, 0.75, 0.75, 1, 0.9], scale: [0.2, 0.2, 1, 1, 1.45, 1.15], rotate: [45, 45, 0, 0, 0, 0] }}
+        transition={{ duration: T, times: [0, f(STAR[0]), f(STAR[1]), f(BEACON[0]), f(BEACON[0] + 0.2), f(BEACON[1])], ease: 'easeOut' }}
+      >
+        <DreamStar />
+      </motion.div>
+      {/* its light, swelling with the beacon */}
+      <motion.span
+        className="absolute left-0 top-0 rounded-full"
+        style={{ x: C.x, y: C.y, width: SZ * 2.4, height: SZ * 2.4, marginLeft: -SZ * 1.2, marginTop: -SZ * 1.2, background: 'radial-gradient(circle, color-mix(in srgb, var(--blade-tip) 70%, transparent), color-mix(in srgb, var(--gold) 30%, transparent) 30%, transparent 65%)' }}
+        initial={{ opacity: 0, scale: 0.5 }}
+        animate={{ opacity: [0, 0, 0.35, 0.35, 1, 0.45], scale: [0.5, 0.5, 0.8, 0.8, 1.2, 1] }}
+        transition={{ duration: T, times: [0, f(STAR[0]), f(STAR[1]), f(BEACON[0]), f(BEACON[0] + 0.2), f(BEACON[1])] }}
+      />
+      {[0, 0.22, 0.44].map((d, k) => ring(BEACON[0] + d, k))}
+
+      {/* Aery: the heart of the star */}
+      {flight.exp && <LiftedIcon exp={flight.exp} c={C} t={T} gone={1} />}
+
+      {/* the trident: shards gather under the star, then it stands there, tip up toward the light */}
+      <Later ms={FORM * 1000}>
+        <CrystalForm rest={box} onDone={() => {}} />
+      </Later>
+      <motion.div
+        className="absolute left-0 top-0"
+        style={{ width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2 }}
+        initial={{ x: TC.x, y: TC.y + 14, scale: s, opacity: 0 }}
+        animate={{ y: [TC.y + 14, TC.y + 14, TC.y, TC.y - 6, TC.y], opacity: [0, 0, 1, 1, 1] }}
+        transition={{ duration: T, times: [0, f(SHOWN - 0.05), f(SHOWN + 0.15), f(BEACON[0] + 0.2), f(BEACON[1])], ease: 'easeOut' }}
+      >
+        <ArmArt arm="trident" glow className="h-full w-full" />
+      </motion.div>
+      {/* the light running up the trident into the star as the beacon lights */}
+      <motion.span
+        className="absolute left-0 top-0 rounded-full"
+        style={{ x: C.x, y: TC.y - H * 0.463 * s, width: 60, height: 60, marginLeft: -30, marginTop: -30, background: 'radial-gradient(circle, var(--blade-tip), color-mix(in srgb, var(--glow) 55%, transparent) 40%, transparent 70%)' }}
+        initial={{ opacity: 0, scale: 0 }}
+        animate={{ opacity: [1, 0], scale: [0.4, 1.6], y: [TC.y - H * 0.463 * s, C.y] }}
+        transition={{ duration: 0.3, delay: BEACON[0] - 0.12, ease: 'easeIn' }}
+      />
+    </motion.div>
+  );
+}
+
+/**
+ * Back, for the arms that keep the job's icon (the father's guard, the shield's boss, the trident's star): the icon is
+ * selected as it was on the way in (a pulse, a ring going out); the arm drains into it as light; it flares once; then
+ * it travels across the window, in an arc, to its place in the party, where the gauge takes it back.
+ */
+function ArmReturn({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const T = RETURN_BACK / 1000;
+  const star = flight.arm === 'trident';
+  const st = flight.star; // the icon on the page (for the trident, its star)
+  const S = st ? { x: st.left + st.width / 2, y: st.top + st.height / 2 } : { x: vw * 0.5, y: vh * 0.4 };
+  const SZ = st ? st.width : 64; // the star's size, or the icon's
+  const s0 = (star ? 32 : Math.min(SZ, 64)) / 72; // the icon's size on the page, as a share of the 72 px flight icon
+  const sE = 64 / 72; // its size in the gauge
+  const D = flight.to ?? { x: S.x, y: S.y };
+  const mid = { x: (S.x + D.x) / 2, y: Math.min(S.y, D.y) - Math.min(120, Math.abs(S.x - D.x) * 0.25 + 40) };
+  const art = flight.art; // the arm, where it rests on the page
+  const clip = flight.clip; // the ground it is planted in hides part of it
+  const tone = star ? 'var(--gold)' : 'var(--glow)';
+
+  // timeline (s)
+  const DRAIN = [0.15, 0.55];
+  const FLARE = 0.55;
+  const TRAVEL = [0.68, T - 0.06];
+  const f = (v: number) => v / T;
+  const tt = [0, f(0.12), f(0.35), f(FLARE), f(FLARE + 0.1), f(TRAVEL[0]), f((TRAVEL[0] + TRAVEL[1]) / 2), f(TRAVEL[1]), 1];
+  const far = clip ? Math.min(clip.bottom, art?.bottom ?? clip.bottom) : art?.bottom; // where the light starts its run up the arm
+
+  const drained = art && (
+    <motion.div
+      className="absolute"
+      style={{ left: art.left - (clip?.left ?? 0), top: art.top - (clip?.top ?? 0), width: art.width, height: art.height, transformOrigin: `${S.x - art.left}px ${S.y - art.top}px` }}
+      initial={{ opacity: 1, scale: 1 }}
+      animate={{ opacity: [1, 1, 0], scale: [1, 1, 0.08] }}
+      transition={{ duration: DRAIN[1], times: [0, DRAIN[0] / DRAIN[1], 1], ease: 'easeIn' }}
+    >
+      <ArmArt arm={flight.arm} glow className={`h-full w-full ${flight.arm === 'father' ? 'rotate-180' : ''}`} />
+    </motion.div>
+  );
+
+  return (
+    <>
+      {/* the arm, draining into the icon as light */}
+      {drained && (clip ? <div className="absolute overflow-hidden" style={{ left: clip.left, top: clip.top, width: clip.width, height: clip.height }}>{drained}</div> : drained)}
+      {art && far !== undefined && (
+        <motion.span
+          className="absolute left-0 top-0 h-10 w-10 rounded-full"
+          style={{ x: S.x, marginLeft: -20, marginTop: -20, background: 'radial-gradient(circle, var(--blade-tip), color-mix(in srgb, var(--glow) 55%, transparent) 40%, transparent 70%)' }}
+          initial={{ y: far, opacity: 0 }}
+          animate={{ y: [far, S.y], opacity: [0, 1, 1, 0] }}
+          transition={{ duration: DRAIN[1] - DRAIN[0], delay: DRAIN[0], ease: 'easeIn', opacity: { duration: DRAIN[1] - DRAIN[0], delay: DRAIN[0], times: [0, 0.2, 0.85, 1] } }}
+        />
+      )}
+
+      {/* the selection ring, as the icon had on the way in, and the flare's rings */}
+      <motion.span
+        className="absolute left-0 top-0 rounded-full border-2 border-glow"
+        style={{ x: S.x, y: S.y, width: SZ, height: SZ, marginLeft: -SZ / 2, marginTop: -SZ / 2, boxShadow: '0 0 14px var(--glow)' }}
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: [0.6, 2.2], opacity: [0.9, 0] }}
+        transition={{ duration: 0.45, delay: 0.12 }}
+      />
+      {[0, 0.12].map((d) => (
+        <motion.span
+          key={d}
+          className="absolute left-0 top-0 rounded-full border-2"
+          style={{ x: S.x, y: S.y, width: SZ, height: SZ, marginLeft: -SZ / 2, marginTop: -SZ / 2, borderColor: tone, boxShadow: `0 0 16px ${tone}` }}
+          initial={{ scale: 0.5, opacity: 0 }}
+          animate={{ scale: [0.5, 3], opacity: [0.9, 0] }}
+          transition={{ duration: 0.6, delay: FLARE + d, ease: 'easeOut' }}
+        />
+      ))}
+
+      {/* the icon (in the trident's star): pulse, flare, then the journey back */}
+      <motion.div
+        className="absolute left-0 top-0"
+        style={{ width: 0, height: 0 }}
+        initial={{ x: S.x, y: S.y }}
+        animate={{ x: [S.x, S.x, S.x, S.x, S.x, S.x, mid.x, D.x, D.x], y: [S.y, S.y, S.y, S.y, S.y, S.y, mid.y, D.y, D.y] }}
+        transition={{ duration: T, times: tt, ease: 'easeInOut' }}
+        onAnimationComplete={onDone}
+      >
+        <motion.div
+          className="absolute"
+          style={{ width: SZ, height: SZ, left: -SZ / 2, top: -SZ / 2 }}
+          initial={{ scale: 1, opacity: 1 }}
+          animate={{ scale: [1, 1, 1.35, 1, 1.6, 1.15, 1, 0.6, 0.6], opacity: [1, 1, 1, 1, 1, 1, 1, 0, 0] }}
+          transition={{ duration: T, times: tt }}
+        >
+          <div className="absolute rounded-full" style={{ inset: -SZ * 0.6, background: `radial-gradient(circle, color-mix(in srgb, var(--blade-tip) 60%, transparent), color-mix(in srgb, ${tone} 25%, transparent) 35%, transparent 70%)` }} />
+          {star && <DreamStar />}
+        </motion.div>
+        <motion.div
+          className="absolute"
+          style={{ left: -36, top: -36, filter: 'drop-shadow(0 0 10px var(--glow))' }}
+          initial={{ scale: s0 }}
+          animate={{ scale: [s0, s0, s0 * 1.3, s0, s0 * 1.5, s0 * 1.1, (s0 * 1.1 + sE) / 2 + 0.08, sE, sE] }}
+          transition={{ duration: T, times: tt }}
+        >
+          <FlightIcon exp={flight.exp ?? EXPERIENCES[0]} />
+        </motion.div>
+      </motion.div>
+    </>
+  );
+}
+
+/**
+ * The Sword of the Father's back: it pulses where it stands, pulls out of the ground and turns to aim at the Sony icon's
+ * place in the party; then one slash, straight through that place and on off the window. The icon rides on the blade's
+ * circle until the cut, and is left there, at the gauge's size, as the party comes back.
+ */
+function FatherBack({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const rest = flight.rest!;
+  const D = flight.to!;
+  const H = swordH();
+  const W = H * (100 / 108);
+  const restS = rest.height / H;
+  const c = { x: rest.left + rest.width / 2, y: rest.top + rest.height / 2 };
+  const up = { x: c.x, y: c.y - 80 }; // out of the ground
+  const sS = 0.62; // its size in the slash
+  // the line of the cut: from above the planted sword, through the icon's place, on off the window
+  const v0 = { x: D.x - up.x, y: D.y - up.y };
+  const len = Math.hypot(v0.x, v0.y) || 1;
+  const v = { x: v0.x / len, y: v0.y / len };
+  const far = Math.hypot(vw, vh);
+  const start = { x: D.x - v.x * Math.min(len, far * 0.6), y: D.y - v.y * Math.min(len, far * 0.6) };
+  const end = { x: D.x + v.x * far * 0.5, y: D.y + v.y * far * 0.5 };
+  // tip up is 0°; the slash points the tip along v (a turn on from point down, 180°)
+  let aim = (Math.atan2(v.x, -v.y) * 180) / Math.PI;
+  while (aim < 180) aim += 360;
+
+  // timeline (ms → shares)
+  const P = SHIELD_PULSE;
+  const RISE = P + 170;
+  const TURN = RISE + 150;
+  const SL = 360; // the whole slash, start to end
+  const toD = Math.hypot(D.x - start.x, D.y - start.y) / Math.hypot(end.x - start.x, end.y - start.y);
+  const CUT = TURN + SL * toD; // the blade passes the icon's place
+  const T = TURN + SL;
+  const f = (ms: number) => ms / T;
+  const times = [0, f(P / 2), f(P), f(RISE), f(TURN), 1];
+
+  // the icon on the blade's circle: below the sword's middle by d (tip up), turned with the sword
+  const d = (ICON_IN.father!.top - 0.5) * H;
+  const at = (p: { x: number; y: number }, deg: number, s: number) => {
+    const r = (deg * Math.PI) / 180;
+    return { x: p.x - d * s * Math.sin(r), y: p.y + d * s * Math.cos(r) };
+  };
+  const i0 = at(c, 180, restS);
+  const i1 = at(c, 180, restS * 1.1);
+  const i3 = at(up, 180, restS);
+  const i4 = at(start, aim, sS);
+  const iconPage = ICON_IN.father!.size * rest.height; // 32 px
+  const it = [0, f(P / 2), f(P), f(RISE), f(TURN), f(CUT), 1];
+
+  return (
+    <>
+      {/* the streak of the cut, through the icon's place */}
+      <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${vw} ${vh}`}>
+        <motion.line
+          x1={start.x}
+          y1={start.y}
+          x2={end.x}
+          y2={end.y}
+          stroke="var(--glow)"
+          strokeWidth="3"
+          strokeLinecap="round"
+          style={{ filter: 'drop-shadow(0 0 8px var(--glow))' }}
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: [1, 1, 0] }}
+          transition={{ pathLength: { duration: SL / 1000, delay: TURN / 1000, ease: 'linear' }, opacity: { duration: (SL + 400) / 1000, delay: TURN / 1000, times: [0, 0.6, 1] } }}
+        />
+      </svg>
+      {/* the flash where it cuts through */}
+      <motion.span
+        className="absolute left-0 top-0 h-28 w-28 rounded-full"
+        style={{ x: D.x, y: D.y, marginLeft: -56, marginTop: -56, background: 'radial-gradient(circle, var(--blade-tip), color-mix(in srgb, var(--glow) 55%, transparent) 40%, transparent 70%)' }}
+        initial={{ scale: 0, opacity: 0 }}
+        animate={{ scale: [0.3, 1.6], opacity: [1, 0] }}
+        transition={{ duration: 0.4, delay: CUT / 1000 - 0.02 }}
+      />
+      {/* the sword */}
+      <motion.div
+        className="absolute left-0 top-0"
+        style={{ width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2 }}
+        initial={{ x: c.x, y: c.y, rotate: 180, scale: restS }}
+        animate={{
+          x: [c.x, c.x, c.x, up.x, start.x, end.x],
+          y: [c.y, c.y, c.y, up.y, start.y, end.y],
+          rotate: [180, 180, 180, 180, aim, aim],
+          scale: [restS, restS * 1.1, restS, restS, sS, sS],
+        }}
+        transition={{ duration: T / 1000, times, ease: ['easeOut', 'easeIn', 'easeOut', 'easeInOut', 'linear'] }}
+        onAnimationComplete={onDone}
+      >
+        <ArmArt arm="father" glow className="h-full w-full" />
+      </motion.div>
+      {/* the Sony icon: on the blade, then left at its place as the blade goes through */}
+      {flight.exp && (
+        <motion.div
+          className="absolute left-0 top-0"
+          style={{ marginLeft: -36, marginTop: -36, filter: 'drop-shadow(0 0 10px var(--glow))' }}
+          initial={{ x: i0.x, y: i0.y, scale: iconPage / 72 }}
+          animate={{
+            x: [i0.x, i1.x, i0.x, i3.x, i4.x, D.x, D.x],
+            y: [i0.y, i1.y, i0.y, i3.y, i4.y, D.y, D.y],
+            scale: [iconPage / 72, (iconPage / 72) * 1.1, iconPage / 72, iconPage / 72, iconPage / 72, 64 / 72, 64 / 72],
+          }}
+          transition={{ duration: T / 1000, times: it, ease: ['easeOut', 'easeIn', 'easeOut', 'easeInOut', 'linear', 'easeOut'] }}
+        >
+          <FlightIcon exp={flight.exp} />
+        </motion.div>
+      )}
+    </>
+  );
+}
+
 /** The fixed layer the arm flies on, with the streak of light its slash leaves. */
 function FlightLayer({ flight, onDone }: { flight: Flight; onDone: () => void }) {
   if (!flight) return null;
+  if (flight.kind === 'back' && hasReturn(flight.arm)) {
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
+        <ArmReturn flight={flight} onDone={onDone} />
+      </div>
+    );
+  }
   if (flight.arm === 'shield' && flight.kind !== 'land') {
     return (
       <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
         <ShieldFlight key={flight.kind} flight={flight} onDone={onDone} />
+      </div>
+    );
+  }
+  if (flight.arm === 'father' && flight.kind === 'back' && flight.rest && flight.to) {
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
+        <FatherBack flight={flight} onDone={onDone} />
       </div>
     );
   }
@@ -783,7 +1252,14 @@ function FlightLayer({ flight, onDone }: { flight: Flight; onDone: () => void })
       </div>
     );
   }
-  if (flight.arm === 'father' && flight.kind === 'land' && flight.rest) {
+  if (flight.arm === 'trident' && flight.kind !== 'land') {
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
+        <TridentFlight flight={flight} onDone={onDone} />
+      </div>
+    );
+  }
+  if ((flight.arm === 'father' || flight.arm === 'trident') && flight.kind === 'land' && flight.rest) {
     return (
       <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
         <CrystalForm rest={flight.rest} onDone={onDone} />
@@ -869,6 +1345,15 @@ function FlightLayer({ flight, onDone }: { flight: Flight; onDone: () => void })
         onAnimationComplete={onDone}
       >
         <ArmArt arm={flight.arm} glow className="h-full w-full" />
+        {flight.kind === 'back' && flight.arm === 'father' && rest && flight.exp && (
+          // the Sony icon, riding on the blade's circle: turned with the sword, so upright while it stands point down
+          <div
+            className="absolute left-1/2"
+            style={{ top: `${ICON_IN.father!.top * 100}%`, marginLeft: -(ICON_IN.father!.size * H) / 2, marginTop: -(ICON_IN.father!.size * H) / 2, transform: 'rotate(180deg)', filter: 'drop-shadow(0 0 8px var(--glow))' }}
+          >
+            <FlightIcon exp={flight.exp} size={ICON_IN.father!.size * H} />
+          </div>
+        )}
       </motion.div>
     </div>
   );
@@ -885,6 +1370,7 @@ export default function CampaignLog() {
   const [cardIn, setCardIn] = useState(true); // the card is built before it shows, for the shield
   const swordRef = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
+  const iconAt = useRef<{ x: number; y: number } | null>(null); // the chosen icon's centre, from the section's top-left
   const exp = EXPERIENCES[sel];
   const arm = armOf(exp);
 
@@ -907,11 +1393,13 @@ export default function CampaignLog() {
     } else {
       // the icon in the chosen gauge, singled out
       const icon = document.getElementById(experienceId(EXPERIENCES[i].company))?.querySelector('.arms-mount-svg')?.getBoundingClientRect();
-      setFlight({ kind: 'out', arm: a, area: top.current?.getBoundingClientRect(), icon, exp: EXPERIENCES[i] });
+      const area = top.current?.getBoundingClientRect();
+      iconAt.current = icon && area ? { x: icon.left + icon.width / 2 - area.left, y: icon.top + icon.height / 2 - area.top } : null;
+      setFlight({ kind: 'out', arm: a, area, icon, exp: EXPERIENCES[i] });
       // the card is built unseen once the party has faded, and shows when the arm's move reaches it
       setCardIn(false);
       window.setTimeout(() => setMode('detail'), SHIELD_MOUNT);
-      window.setTimeout(() => setCardIn(true), a === 'father' ? FATHER_PAGE : SHIELD_PAGE);
+      window.setTimeout(() => setCardIn(true), a === 'father' ? FATHER_PAGE : a === 'trident' ? TRIDENT_PAGE : SHIELD_PAGE);
     }
   };
 
@@ -923,13 +1411,28 @@ export default function CampaignLog() {
     }
     const rest = swordRef.current?.getBoundingClientRect();
     setPlanted(false);
-    setFlight({ kind: 'back', arm, rest: rest && rest.width > 0 ? rest : undefined });
+    if (hasReturn(arm)) {
+      // the icon resting in the arm (on a phone, with no arm on the page, the card's logo) travels back to its place in the party
+      const box = top.current;
+      const vis = (r?: DOMRect) => (r && r.width > 0 ? r : undefined);
+      const star = vis(box?.querySelector('.arm-icon')?.getBoundingClientRect()) ?? vis(box?.querySelector('.job-logo')?.getBoundingClientRect());
+      const art = vis(box?.querySelector('.arm-art')?.getBoundingClientRect());
+      const clip = vis(box?.querySelector('.arm-clip')?.getBoundingClientRect());
+      const area = box?.getBoundingClientRect();
+      const to = area && iconAt.current ? { x: area.left + iconAt.current.x, y: area.top + iconAt.current.y } : undefined;
+      setFlight({ kind: 'back', arm, star, art, clip, to, exp });
+    } else {
+      const area = top.current?.getBoundingClientRect();
+      const to = (arm === 'shield' || arm === 'father') && area && iconAt.current ? { x: area.left + iconAt.current.x, y: area.top + iconAt.current.y } : undefined;
+      setFlight({ kind: 'back', arm, rest: rest && rest.width > 0 ? rest : undefined, to, exp });
+    }
     setMode('closing');
     // the shield's card stays until its pulse is done (see the card's fade below)
-    const gap = isSlash(arm) ? 380 : SHIELD_PULSE + (arm === 'father' ? 380 : 260);
+    // the party comes back as the arm's move ends: the trident's icon and the shield arrive at their gauges, the father slashes away
+    const gap = isSlash(arm) ? 380 : hasReturn(arm) ? RETURN_BACK - 420 : arm === 'shield' ? SHIELD_BACK - 120 : arm === 'father' ? FATHER_CUT_BACK : SHIELD_PULSE + 380;
     window.setTimeout(() => setMode('rejoin'), gap);
     window.setTimeout(() => setMode('select'), gap + (isSlash(arm) ? SPLIT : 360));
-  }, [arm, reduce]);
+  }, [arm, exp, reduce]);
 
   // after the slash, the sword flies back in and plants itself at its place on the page (or, on a phone, just leaves)
   const flightDone = () => {
@@ -983,7 +1486,7 @@ export default function CampaignLog() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: mode === 'closing' || !cardIn ? 0 : 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: mode === 'closing' ? 0.3 : 0.35, delay: mode === 'closing' && !isSlash(arm) ? SHIELD_PULSE / 1000 : 0 }}
+            transition={{ duration: mode === 'closing' ? 0.3 : 0.35, delay: mode === 'closing' && !isSlash(arm) ? (arm === 'shield' ? SHIELD_BASH / 1000 : SHIELD_PULSE / 1000) : 0 }}
           >
             <JobPage exp={exp} onBack={back} swordRef={swordRef} showSword={planted} />
           </motion.div>
