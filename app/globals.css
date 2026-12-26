@@ -416,6 +416,12 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
   background: color-mix(in srgb, var(--background) 88%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
 }
+/* the strip's scroll hint: the chevron nudges toward the hidden tabs, then rests */
+@keyframes strip-nudge-right { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(3px); } }
+@keyframes strip-nudge-left { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(-3px); } }
+.strip-arrow-right { animation: strip-nudge-right 2.4s ease-in-out infinite; }
+.strip-arrow-left { animation: strip-nudge-left 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .strip-arrow { animation: none; } }
 .menu-item .menu-label { color: color-mix(in srgb, var(--foreground) 72%, transparent); transition: color 0.2s, text-shadow 0.2s; }
 .menu-item:focus-visible .menu-label { color: var(--foreground); }
 .menu-item.is-active .menu-label { color: var(--foreground); text-shadow: 0 0 10px color-mix(in srgb, var(--glow) 70%, transparent), 0 0 22px color-mix(in srgb, var(--glow) 30%, transparent); }

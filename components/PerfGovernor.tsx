@@ -45,8 +45,9 @@ export default function PerfGovernor() {
 
     if (stored?.mode === 'lite') setLite(true);
     else setLite(false);
-    // the visitor said the full look is fine: never second-guess it
-    const detect = stored?.mode !== 'full';
+    // the visitor said the full look is fine: never second-guess it. The dev server is no test either: its unoptimised
+    // build runs slow on any machine, and a verdict there would stick for a week.
+    const detect = stored?.mode !== 'full' && process.env.NODE_ENV !== 'development';
 
     // 2. what the device admits to
     const nav = navigator as Navigator & { deviceMemory?: number };

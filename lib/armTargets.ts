@@ -41,23 +41,24 @@ function experience(company: string): ArmTarget {
   return { kind: 'EXPERIENCE', name: e.company, detail: e.role, id: experienceId(e.company) };
 }
 
-/** weapon -> where it leads. The thinking: the Father stands for the newest role; the bow is the aim of SIGHT; the star is the
- * constellation; the trident has three prongs like an agent-to-agent marketplace; the wanderer heads off toward what is sealed. */
+/** weapon -> where it leads. Each role leads from its ruler's Royal Arm in the Kings of Old (the Father, the Just, the Oracle,
+ * the Wise) plus one more; projects take the arms no ruler holds. The star is the constellation; the bow looses arrows from agent to
+ * agent across a marketplace; the katana is quick, like SIGHT's sub-200 ms; the wanderer heads off toward what is sealed. */
 export const ARM_POINTS: Record<BladeShape, ArmTarget> = {
   father: experience('SONY PICTURES ENTERTAINMENT'),
   axe: experience('SONY PICTURES ENTERTAINMENT'),
   shield: experience('LEIDOS QTC MANAGEMENT'),
   mace: experience('LEIDOS QTC MANAGEMENT'),
+  trident: experience('AERY LLC'),
   spear: experience('AERY LLC'),
-  sword: experience('AERY LLC'),
-  scepter: experience('CALIFORNIA STATE UNIVERSITY, LOS ANGELES'),
+  wise: experience('CALIFORNIA STATE UNIVERSITY, LOS ANGELES'),
   laptop: experience('CALIFORNIA STATE UNIVERSITY, LOS ANGELES'),
   mystic: project('VISIO MEMORIA'),
-  wise: project('END-TO-END DIFFERENTIABLE 3D RECONSTRUCTION'),
+  sword: project('VISIO MEMORIA'),
   tall: project('END-TO-END DIFFERENTIABLE 3D RECONSTRUCTION'),
-  trident: project('AGENT-BAY'),
+  scepter: project('END-TO-END DIFFERENTIABLE 3D RECONSTRUCTION'),
+  bow: project('AGENT-BAY'),
   star: project('CONSTELLATION TRACKER'),
-  bow: project('SIGHT'),
   katana: project('SIGHT'),
   wanderer: project(SEALED_PROJECT),
 };

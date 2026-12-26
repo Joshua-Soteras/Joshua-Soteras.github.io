@@ -9,7 +9,7 @@ export default function Skills() {
   const ref = useOffscreenPause<HTMLElement>();
   return (
     <section ref={ref} id="skills">
-      <SectionHeading kicker="ABILITIES" title="ASCENSION GRID" note="Pick a grid, then touch a lit node to see where I put that skill to work." />
+      <SectionHeading kicker="ARTES" title="SKILLS" note="Pick a grid, then touch a lit node to see where I put that skill to work." />
       <AscensionGrid />
     </section>
   );

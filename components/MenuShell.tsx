@@ -3,7 +3,7 @@
 import { useTheme } from 'next-themes';
 import { Moon, Sun, Volume2, VolumeX } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import CrossedArms from './CrossedArms';
 import SwordCursor from './SwordCursor';
 import Overview from './Overview';
@@ -230,10 +230,63 @@ function MenuRail({ section }: { section: SectionId }) {
 
 // ─── The menu strip (phones and small tablets) ────────────────────────────────
 
+/** The strip's scroll hint: a chevron cut like the windows' corner ticks, nudging outward, over a fade into the strip. */
+function StripArrow({ side, shown, onClick }: { side: 'left' | 'right'; shown: boolean; onClick: () => void }) {
+  const left = side === 'left';
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden="true"
+      onClick={onClick}
+      className={`absolute inset-y-0 ${left ? 'left-0 pl-1 pr-6 justify-start' : 'right-0 pr-1 pl-6 justify-end'} z-10 flex items-center transition-opacity duration-300 ${shown ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+      style={{ background: `linear-gradient(to ${left ? 'right' : 'left'}, var(--background) 55%, transparent)` }}
+    >
+      <span className={`strip-arrow relative h-5 w-8 ${left ? 'strip-arrow-left' : 'strip-arrow-right'}`} style={{ filter: 'drop-shadow(0 0 4px var(--glow))' }}>
+        {/* two chevrons cut like the windows' corner ticks, the fainter one behind, and a small gold diamond at the point */}
+        <span className={`absolute top-1/2 h-2.5 w-2.5 -mt-[5px] rotate-45 ${left ? 'left-[14px] border-b border-l' : 'right-[14px] border-r border-t'} border-glow/45`} />
+        <span className={`absolute top-1/2 h-2.5 w-2.5 -mt-[5px] rotate-45 ${left ? 'left-[8px] border-b border-l' : 'right-[8px] border-r border-t'} border-glow`} />
+        <span className={`absolute top-1/2 h-[5px] w-[5px] -mt-[2.5px] rotate-45 bg-gold ${left ? 'left-[1px]' : 'right-[1px]'}`} />
+      </span>
+    </button>
+  );
+}
+
 function MenuStrip({ section }: { section: SectionId }) {
   const { listRef, onKeyDown } = useListKeys();
+  // which ends still have tabs past them: an arrow shows on that side
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    const ul = listRef.current;
+    if (!ul) return;
+    const check = () => setMore({ left: ul.scrollLeft > 4, right: ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 4 });
+    check();
+    ul.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      ul.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, [listRef]);
+  // the chosen tab is scrolled into view, so it is never hidden past an edge
+  useEffect(() => {
+    const ul = listRef.current;
+    const center = () => {
+      const li = ul?.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement;
+      if (ul && li) ul.scrollTo({ left: li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2, behavior: 'smooth' });
+    };
+    center();
+    const t = window.setTimeout(center, 400); // again once the fonts have settled the tabs' widths
+    return () => window.clearTimeout(t);
+  }, [section, listRef]);
+  const nudge = (dir: 1 | -1) => {
+    play('hover');
+    listRef.current?.scrollBy({ left: dir * listRef.current.clientWidth * 0.6, behavior: 'smooth' });
+  };
   return (
     <nav aria-label="Main menu" className="menu-strip md:hidden fixed inset-x-0 top-14 z-30">
+      <StripArrow side="left" shown={more.left} onClick={() => nudge(-1)} />
+      <StripArrow side="right" shown={more.right} onClick={() => nudge(1)} />
       <ul ref={listRef} onKeyDown={(e) => onKeyDown(e, 'x')} className="flex justify-between sm:justify-center sm:gap-4 overflow-x-auto no-scrollbar px-1.5">
         {SECTIONS.map((s) => {
           const active = s.id === section;
@@ -246,7 +299,10 @@ function MenuStrip({ section }: { section: SectionId }) {
                 onClick={() => (active ? play('select') : warpTo(s.id))}
                 className={`menu-item group relative min-h-11 px-2 min-[400px]:px-3 text-[10.5px] tracking-[0.08em] min-[400px]:tracking-[0.12em] outline-none ${active ? 'is-active' : ''}`}
               >
-                <span className="menu-label">{s.strip}</span>
+                <span className="flex flex-col items-center leading-none">
+                  <span className="menu-label">{s.strip}</span>
+                  {s.latin && <span className="mt-1 text-[8px] normal-case tracking-[0.14em] text-foreground/40">{s.latin}</span>}
+                </span>
                 <span aria-hidden="true" className={`menu-streak absolute left-1 right-1 bottom-1 transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} />
               </button>
             </li>
