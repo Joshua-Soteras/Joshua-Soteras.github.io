@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { motion } from 'motion/react';
-import { Binary, BookOpen, FileText, Linkedin, Mail, Volume2, VolumeX } from 'lucide-react';
+import { Binary, BookOpen, FileText, Sparkles, Linkedin, Mail, Volume2, VolumeX } from 'lucide-react';
 import GitHubIcon from './GitHubIcon';
 import { ArmLabel, type ArmHandlers } from './ArmLabel';
 import FatherBlade from './FatherBlade';
@@ -22,13 +22,13 @@ import { warpTo } from '@/lib/warp';
  *
  * Two layers:
  *   1  the sky constellation (email, GitHub, LinkedIn, resume), in the cool starlight blue;
- *   2  the guides I've written, a small arch of stars hung just above the blade, in pale gold.
+ *   2  the guides I've written and the learning journal, a small arch of stars hung just above the blade, in pale gold.
  */
 
 type Layer = 1 | 2;
 
 type Star = {
-  id: 'email' | 'github' | 'linkedin' | 'resume' | 'studentguide' | 'dsa';
+  id: 'email' | 'github' | 'linkedin' | 'resume' | 'studentguide' | 'dsa' | 'journal';
   layer: Layer;
   label: string;
   hint: string;
@@ -49,7 +49,8 @@ const STARS: Star[] = [
   // layer 2: the guides, round the blade
   { id: 'studentguide', layer: 2, label: 'STUDENT GUIDE', hint: 'A field guide for CS students', href: CONTACT_LINKS.studentGuide, x: 30, y: 75, Icon: BookOpen, external: true },
   { id: 'dsa', layer: 2, label: 'DSA VISUALIZERS', hint: 'Algorithms you can watch', href: CONTACT_LINKS.dsaVisualizers, x: 74, y: 71, Icon: Binary, external: true },
-  // (the two sit at different heights so their labels never run into each other on a phone)
+  { id: 'journal', layer: 2, label: 'JOURNAL', hint: 'My learning journal, as it grows', href: CONTACT_LINKS.learningJournal, x: 14, y: 82, Icon: Sparkles, external: true },
+  // (they sit at different heights so their labels never run into each other on a phone)
 ];
 
 // Dim stars that complete each constellation's shape (not links).
@@ -59,7 +60,6 @@ const FILLER: { id: string; layer: Layer; x: number; y: number }[] = [
   { id: 'f3', layer: 1, x: 95, y: 47 },
   { id: 'f4', layer: 1, x: 33, y: 9 },
   // the arch over the blade
-  { id: 'g1', layer: 2, x: 12, y: 78 },
   { id: 'g2', layer: 2, x: 50, y: 67 },
   { id: 'g3', layer: 2, x: 88, y: 76 },
 ];
@@ -68,7 +68,7 @@ const EDGES: [string, string][] = [
   ['github', 'email'], ['email', 'linkedin'], ['linkedin', 'f1'], ['f1', 'resume'], ['resume', 'github'],
   ['github', 'f2'], ['linkedin', 'f3'], ['email', 'f4'],
   // layer 2
-  ['g1', 'studentguide'], ['studentguide', 'g2'], ['g2', 'dsa'], ['dsa', 'g3'],
+  ['journal', 'studentguide'], ['studentguide', 'g2'], ['g2', 'dsa'], ['dsa', 'g3'],
 ];
 
 // Layer 1 is starlight blue; layer 2 is the pale gold of the blade's guard.
@@ -282,7 +282,7 @@ export default function Contact() {
                   href={s.href}
                   {...(s.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   {...(s.download ? { download: s.download } : {})}
-                  aria-label={`${s.label.charAt(0)}${s.label.slice(1).toLowerCase()}: ${s.hint}`}
+                  aria-label={`${s.id === 'journal' ? 'Learning journal' : `${s.label.charAt(0)}${s.label.slice(1).toLowerCase()}`}: ${s.hint}`}
                   className="group pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 outline-none"
                   style={{ left: `${s.x}%`, top: `${s.y}%` }}
                   onPointerEnter={(e) => {

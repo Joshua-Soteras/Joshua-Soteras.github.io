@@ -62,6 +62,7 @@ function ContactFallback() {
         <a className={link} href={CONTACT_LINKS.resume} target="_blank" rel="noopener noreferrer">RESUME</a>
         <a className={link} href={CONTACT_LINKS.studentGuide} target="_blank" rel="noopener noreferrer">STUDENT GUIDE</a>
         <a className={link} href={CONTACT_LINKS.dsaVisualizers} target="_blank" rel="noopener noreferrer">DSA VISUALIZERS</a>
+        <a className={link} href={CONTACT_LINKS.learningJournal} target="_blank" rel="noopener noreferrer">LEARNING JOURNAL</a>
       </div>
       <ReloadButton />
     </div>
