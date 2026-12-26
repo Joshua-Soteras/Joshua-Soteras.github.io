@@ -35,11 +35,15 @@
  *   back  as the father: pulse, out, and one cut through the icon's place in the party, where the icon is left.
  * Any arm without its own move (none now) uses a plain slash: the sword crosses the screen corner to corner, the
  * gauges split along the cut, and it flies back in to plant itself; back reverses it.
- * With reduced motion it simply switches. The sword in flight is drawn on a fixed overlay so it can cross the whole
+ * Where the card has no column for the arm (narrower than md), there is no arm on the page to start a back move from, so
+ * every arm goes home as the trident does there: its icon, from the card's logo, travels back to its gauge (ArmReturn).
+ * Back also returns the visitor to where they were when they chose the job: the window jumps back to that scroll
+ * position, unseen, once the card has faded, and the icon flies to where its gauge will be at that position.
+ * With reduced motion it simply switches (and still restores the scroll). The sword in flight is drawn on a fixed overlay so it can cross the whole
  * window; the planted sword is part of the page.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ARM_GLYPHS, ARM_NAMES } from './RoyalArms';
 import { ArmigerBurst } from './Armiger';
@@ -86,7 +90,8 @@ const ORBIT_ARM_H = 78; // how tall an orbiting arm draws at the icon (0.72 of a
 const TRIDENT_OUT = 2650; // the star opening round the icon, the trident forming under it, the beacon
 const TRIDENT_PAGE = 2350; // when the card shows, as it all fades
 const RETURN_BACK = 1300; // the trident's back: the star selected, the trident drained into it, its flight back to the gauge
-/** Arms whose back is ArmReturn (the icon alone travels back); the father and the shield keep their own. */
+/** Arms whose back is ArmReturn (the icon alone travels back); the father, the shield and the wise keep their own, but
+ * use ArmReturn too when the arm is not on the page (a flight marked `home`). */
 const hasReturn = (a: BladeShape) => a === 'trident';
 /** Arms with their own summon (icon singled out, party fades, card built unseen, a pulse before leaving); the rest slash. */
 const isSlash = (a: BladeShape) => a !== 'shield' && a !== 'father' && a !== 'trident' && a !== 'wise';
@@ -310,8 +315,7 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
             ))}
           </dl>
 
-          <p className="mt-5 text-sm leading-relaxed text-foreground/85">{exp.summary}</p>
-          <ul className="mt-4 space-y-1.5 text-[13px] leading-relaxed text-foreground/75">
+          <ul className="mt-5 space-y-1.5 text-[13px] leading-relaxed text-foreground/75">
             {exp.bullets.map((b) => (
               <li key={b} className="pl-4 -indent-4">
                 <span className="text-gold">◆ </span>
@@ -394,13 +398,13 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
 
 type Point = { x: number; y: number; rotate: number; scale: number };
 /** rest: where it comes to rest on the page; area: the section (the shield aims its bash at it); from: where a landing starts */
-type Flight = { kind: 'out' | 'land' | 'back'; arm: BladeShape; rest?: DOMRect; area?: DOMRect; from?: Point; icon?: DOMRect; exp?: Experience; star?: DOMRect; art?: DOMRect; clip?: DOMRect; to?: { x: number; y: number } } | null;
+type Flight = { kind: 'out' | 'land' | 'back'; arm: BladeShape; rest?: DOMRect; area?: DOMRect; from?: Point; icon?: DOMRect; exp?: Experience; star?: DOMRect; art?: DOMRect; clip?: DOMRect; to?: { x: number; y: number }; home?: boolean } | null;
 
-/** The icon at 72 px, its box exactly round it: CompanyLogo pulls itself 6 px left (`-ml-1.5`) to sit in a row, which
- * the padding gives back, so the icon is centred where it is placed and a clip at 50% cuts it down the middle. */
+/** The icon at 72 px, its box exactly round it, so the icon is centred where it is placed and a clip at 50% cuts it
+ * down the middle. (CompanyLogo used to pull itself 6 px left, which this box gave back with padding; it no longer does.) */
 function FlightIcon({ exp, size = 72 }: { exp: Experience; size?: number }) {
   return (
-    <div className="pl-1.5" style={{ width: size }}>
+    <div style={{ width: size }}>
       <CompanyLogo exp={exp} size={size} />
     </div>
   );
@@ -1021,7 +1025,8 @@ function TridentFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone
 /**
  * Back, for the arms that keep the job's icon (the father's guard, the shield's boss, the trident's star): the icon is
  * selected as it was on the way in (a pulse, a ring going out); the arm drains into it as light; it flares once; then
- * it travels across the window, in an arc, to its place in the party, where the gauge takes it back.
+ * it travels across the window, in an arc, to its place in the party, where the gauge takes it back. With no arm on the
+ * page (a phone) it starts from the card's logo and only the icon travels; only the trident brings its star.
  */
 function ArmReturn({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
   const vw = window.innerWidth;
@@ -1517,7 +1522,7 @@ function WiseFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone: (
 /** The fixed layer the arm flies on, with the streak of light its slash leaves. */
 function FlightLayer({ flight, onDone }: { flight: Flight; onDone: () => void }) {
   if (!flight) return null;
-  if (flight.kind === 'back' && hasReturn(flight.arm)) {
+  if (flight.kind === 'back' && (hasReturn(flight.arm) || flight.home)) {
     return (
       <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
         <ArmReturn flight={flight} onDone={onDone} />
@@ -1672,12 +1677,20 @@ export default function CampaignLog() {
   const top = useRef<HTMLDivElement>(null);
   const [pre, setPre] = useState(false); // the card built early, unseen (the wise lands on its place on it)
   const iconAt = useRef<{ x: number; y: number } | null>(null); // the chosen icon's centre, from the section's top-left
+  const pickedAt = useRef<{ y: number } | null>(null); // the window's scroll when a job was chosen
+  const [partyH, setPartyH] = useState(0); // the party's height then: the section keeps it while Back runs
+  const restoreY = useRef<number | null>(null); // the scroll Back is returning the visitor to, until the party is back
+  const [home, setHome] = useState(false); // this Back is the icon's plain return (ArmReturn), not the arm's own move
   const exp = EXPERIENCES[sel];
   const arm = armOf(exp);
 
   const pick = (i: number) => {
     play('select');
     setSel(i);
+    // where the visitor was, to bring them back there; and how tall the party was, so the page can still scroll that far
+    pickedAt.current = { y: window.scrollY };
+    setPartyH(top.current?.offsetHeight ?? 0);
+    setHome(false);
     if (reduce) {
       setMode('detail');
       setPlanted(true);
@@ -1719,34 +1732,48 @@ export default function CampaignLog() {
 
   const back = useCallback(() => {
     play('select');
+    const was = pickedAt.current;
+    restoreY.current = was ? was.y : null;
     if (reduce) {
-      setMode('select');
+      setMode('select'); // the scroll comes back as the party mounts (see the layout effect below)
       return;
     }
     const rest = swordRef.current?.getBoundingClientRect();
+    // the arm is on the page only where the card has its column (md and up); hidden, it measures nothing, and the arm's
+    // own back move would have nowhere to start: the icon goes home from the card's logo instead, as the trident's does
+    const shown = !!rest && rest.width > 0 && rest.height > 0;
+    const plain = hasReturn(arm) || !shown;
+    setHome(plain && !hasReturn(arm));
+    // where the chosen icon will be once the window is back where the visitor chose it: the section's place now (measured
+    // live), moved by the scroll still to come, plus the icon's place in the party (the party's layout does not scroll)
+    const area = top.current?.getBoundingClientRect();
+    const shift = was ? window.scrollY - was.y : 0;
+    const to = area && iconAt.current ? { x: area.left + iconAt.current.x, y: area.top + shift + iconAt.current.y } : undefined;
     setPlanted(false);
     setPre(false);
-    if (hasReturn(arm)) {
+    if (plain) {
       // the icon resting in the arm (on a phone, with no arm on the page, the card's logo) travels back to its place in the party
       const box = top.current;
       const vis = (r?: DOMRect) => (r && r.width > 0 ? r : undefined);
       const star = vis(box?.querySelector('.arm-icon')?.getBoundingClientRect()) ?? vis(box?.querySelector('.job-logo')?.getBoundingClientRect());
       const art = vis(box?.querySelector('.arm-art')?.getBoundingClientRect());
       const clip = vis(box?.querySelector('.arm-clip')?.getBoundingClientRect());
-      const area = box?.getBoundingClientRect();
-      const to = area && iconAt.current ? { x: area.left + iconAt.current.x, y: area.top + iconAt.current.y } : undefined;
-      setFlight({ kind: 'back', arm, star, art, clip, to, exp });
+      setFlight({ kind: 'back', arm, star, art, clip, to, exp, home: true });
     } else {
-      const area = top.current?.getBoundingClientRect();
-      const to = (arm === 'shield' || arm === 'father' || arm === 'wise') && area && iconAt.current ? { x: area.left + iconAt.current.x, y: area.top + iconAt.current.y } : undefined;
-      setFlight({ kind: 'back', arm, rest: rest && rest.width > 0 ? rest : undefined, to, exp });
+      setFlight({ kind: 'back', arm, rest: shown ? rest : undefined, to: isSlash(arm) ? undefined : to, exp });
     }
     setMode('closing');
     // the shield's card stays until its pulse is done (see the card's fade below)
     // the party comes back as the arm's move ends: the trident's icon and the shield arrive at their gauges, the father slashes away
-    const gap = isSlash(arm) ? 380 : hasReturn(arm) ? RETURN_BACK - 420 : arm === 'shield' ? SHIELD_BACK - 120 : arm === 'father' || arm === 'wise' ? FATHER_CUT_BACK : SHIELD_PULSE + 380;
+    const gap = isSlash(arm) ? 380 : plain ? RETURN_BACK - 420 : arm === 'shield' ? SHIELD_BACK - 120 : arm === 'father' || arm === 'wise' ? FATHER_CUT_BACK : SHIELD_PULSE + 380;
     window.setTimeout(() => setMode('rejoin'), gap);
     window.setTimeout(() => setMode('select'), gap + (isSlash(arm) ? SPLIT : 360));
+    // once the card has faded (the same delay and length as its fade below), the window jumps back to where the visitor
+    // was, unseen; the section keeps the party's height meanwhile, so the page is tall enough to scroll that far
+    const faded = (isSlash(arm) ? 0 : arm === 'shield' && !plain ? SHIELD_BASH : SHIELD_PULSE) + 300;
+    window.setTimeout(() => {
+      if (restoreY.current !== null && top.current) window.scrollTo({ top: restoreY.current, behavior: 'instant' });
+    }, faded);
   }, [arm, exp, reduce]);
 
   // after the slash, the sword flies back in and plants itself at its place on the page (or, on a phone, just leaves)
@@ -1788,8 +1815,19 @@ export default function CampaignLog() {
     return () => window.removeEventListener('keydown', onKey);
   }, [mode, back]);
 
-  // keep the top of the section in view as the page changes
+  // Back's scroll, made sure of as the party mounts (and, with reduced motion, done here): before the paint, so the party
+  // never shows at the wrong place
+  useLayoutEffect(() => {
+    const y = restoreY.current;
+    if (y !== null && (mode === 'rejoin' || mode === 'select') && Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
+  }, [mode]);
+
+  // keep the top of the section in view as the page changes (but not when Back has just put the visitor back where they were)
   useEffect(() => {
+    if (mode === 'select' && restoreY.current !== null) {
+      restoreY.current = null;
+      return;
+    }
     if (mode === 'detail' || mode === 'select') {
       const r = top.current?.getBoundingClientRect();
       if (r && r.top < 0) top.current?.scrollIntoView({ block: 'start' });
@@ -1797,7 +1835,7 @@ export default function CampaignLog() {
   }, [mode]);
 
   return (
-    <div ref={top} className="relative scroll-mt-28">
+    <div ref={top} className="relative scroll-mt-28" style={{ minHeight: mode === 'closing' || mode === 'rejoin' ? partyH || undefined : undefined }}>
       {mode === 'select' && <Party onPick={pick} />}
       {(mode === 'opening' || mode === 'rejoin') && (isSlash(arm) ? <SplitParty closing={mode === 'rejoin'} /> : <FadeParty closing={mode === 'rejoin'} />)}
       <AnimatePresence>
@@ -1809,7 +1847,7 @@ export default function CampaignLog() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: mode === 'closing' || !cardIn ? 0 : 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: mode === 'closing' ? 0.3 : 0.35, delay: mode === 'closing' && !isSlash(arm) ? (arm === 'shield' ? SHIELD_BASH / 1000 : SHIELD_PULSE / 1000) : 0 }}
+            transition={{ duration: mode === 'closing' ? 0.3 : 0.35, delay: mode === 'closing' && !isSlash(arm) ? (arm === 'shield' && !home ? SHIELD_BASH / 1000 : SHIELD_PULSE / 1000) : 0 }}
           >
             <JobPage exp={exp} onBack={back} swordRef={swordRef} showSword={planted} />
           </motion.div>
