@@ -9,9 +9,9 @@
  */
 
 /** The figure in the middle of the screen. Swap in the cut-out PNG (transparent background) when it arrives. */
-export const CHARACTER_IMAGE = '/assets/images/profile.webp';
+export const CHARACTER_IMAGE = '/assets/images/about/character.webp';
 /** true once CHARACTER_IMAGE is a cut-out: it then stands free instead of sitting in a soft round vignette. */
-export const CHARACTER_IMAGE_IS_CUTOUT = false;
+export const CHARACTER_IMAGE_IS_CUTOUT = true;
 
 export const CHARACTER = {
   name: 'JOSHUA SOTERAS',

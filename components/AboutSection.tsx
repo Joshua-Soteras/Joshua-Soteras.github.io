@@ -52,9 +52,9 @@ export default function AboutSection() {
     <section aria-labelledby="about-title">
       <SectionHeading kicker="QUIS SUM" title="ABOUT ME" />
 
-      <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 lg:gap-12 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 lg:gap-12 items-start">
         {/* ── the character ── */}
-        <div className="space-y-6">
+        <div className="space-y-6 min-w-0">
           <div className="relative max-w-sm mx-auto w-[calc(100%-2.5rem)]">
             <CharacterStage />
           </div>

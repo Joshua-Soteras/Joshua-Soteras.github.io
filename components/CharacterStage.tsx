@@ -14,7 +14,7 @@ import { play } from '@/lib/sfx';
  */
 const STAGE_GEOMETRY: OrbitShape = {
   cx: 200,
-  cy: 250, // low, so the near arms pass the waist and not the face
+  cy: 232, // the ring's axis: through the waist and the bench, below the face
   tilt: -0.08,
   form: 1.1, // they also crystallise slower than the hero's
   rings: ringsFor('portrait', { rx: 200, ry: 58, dir: 1, speed: 0.32, scale: 0.62 }, { rx: 178, ry: 42, dir: -1, speed: 0.42, scale: 0.44, dy: -30 }),
@@ -89,12 +89,22 @@ export default function CharacterStage() {
       <ArmigerDefs uid={uid} />
       <FormWindows uid={uid} reveals={reveals} />
 
-      {/* the ground: a faint glowing disc the character stands on */}
-      <div
-        aria-hidden="true"
-        className="absolute left-1/2 -translate-x-1/2 rounded-[50%] pointer-events-none"
-        style={{ bottom: '6%', width: '62%', height: '12%', background: 'radial-gradient(closest-side, color-mix(in srgb, var(--glow) 28%, transparent), transparent)' }}
-      />
+      {/*
+        The ground the bench stands on, seen from above as the photo is: an oval from the back bench leg to the front
+        shoe, tilted a little because the right side of the bench sits farther back. A soft glow, a faint rim, and a
+        darker patch under the bench where it meets the ground. Placed for the photo's box below (27% in, 46% wide).
+      */}
+      <div aria-hidden="true" className="absolute pointer-events-none" style={{ left: '20%', top: '67%', width: '60%', height: '17%', transform: 'rotate(-5deg)' }}>
+        <div
+          className="absolute inset-0 rounded-[50%]"
+          style={{ background: 'radial-gradient(closest-side, color-mix(in srgb, var(--glow) 30%, transparent), color-mix(in srgb, var(--glow) 10%, transparent) 70%, transparent)' }}
+        />
+        <div className="absolute inset-[6%] rounded-[50%] border" style={{ borderColor: 'color-mix(in srgb, var(--glow) 22%, transparent)' }} />
+        <div
+          className="absolute rounded-[50%]"
+          style={{ left: '14%', right: '14%', top: '18%', bottom: '34%', background: 'radial-gradient(closest-side, rgb(0 0 0 / 0.45), transparent)' }}
+        />
+      </div>
 
       <ArmigerLayer uid={uid} layer={back} side="back" echoes={false}>
         <CrystalPieces pool={shardsBack} />
@@ -102,7 +112,7 @@ export default function CharacterStage() {
       </ArmigerLayer>
 
       {/* the character. A cut-out stands free; a square photo sits in a soft round vignette until then */}
-      <div className="absolute" style={CHARACTER_IMAGE_IS_CUTOUT ? { left: '22%', right: '22%', top: '6%', bottom: '10%' } : { inset: '20%', top: '16%', bottom: '24%' }}>
+      <div className="absolute" style={CHARACTER_IMAGE_IS_CUTOUT ? { left: '27%', right: '27%', top: '22%', bottom: '17%' } : { inset: '20%', top: '16%', bottom: '24%' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={CHARACTER_IMAGE}
