@@ -191,7 +191,7 @@ export const EQUIPMENT = [
 export const TITLES = [
   { name: 'Co-Founder', short: 'Co-Founder', detail: 'Aery LLC, 2025' },
   { name: 'Project Manager', short: 'Project Manager', detail: 'ACM Cal State LA, 2023 to 2025' },
-  { name: 'Sony Pictures Entertainment', short: 'Sony Pictures · AI SWE', detail: 'AI Software Engineer, 2026', center: true },
+  { name: 'Sony Pictures Entertainment', short: 'Sony Pictures · AI SWE Intern', detail: 'AI Software Engineer Intern, 2026', center: true },
   { name: 'Edison Scholar · Dean’s List', short: 'Edison Scholar · Dean’s List', detail: 'Cal State LA' },
   { name: 'FullyHacks 2025, 3rd Place', short: 'FullyHacks 3rd', detail: 'Constellation Tracker' },
 ];
