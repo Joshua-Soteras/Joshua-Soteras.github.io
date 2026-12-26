@@ -32,10 +32,10 @@ export default function ContactSection() {
       {/* the heading's sizes follow the window's height too (dvh), so a short window keeps more room for the scene */}
       <div className="shrink-0 text-center space-y-1 mb-2">
         <Incantation as="h2" className="text-sm sm:text-base font-title text-foreground/60 tracking-[0.18em]">
-          BEACON
+          NUNTIUS
         </Incantation>
         <Incantation as="h3" className="font-title leading-tight text-[min(9vw,5.5dvh,3.5rem)] tracking-[0.06em] sm:tracking-[0.12em] max-w-full overflow-x-clip">
-          ESTABLISH CONNECTION
+          CONTACT
         </Incantation>
         <Incantation as="p" className="text-foreground/60 max-w-md sm:max-w-xl mx-auto text-xs sm:text-sm">
           Follow the firelight up to the stars. Each one is a way to reach me.

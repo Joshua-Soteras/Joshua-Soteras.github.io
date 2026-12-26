@@ -27,8 +27,14 @@
  *         going out); then on: the card shows, the trident forms on the page, and Aery's star shines over it.
  *   back  the star is selected as the icon was (a pulse, a ring); the trident drains up into it as light; it flares once,
  *         then travels back in an arc to Aery's place in the party, giving way to the icon as it lands.
- * The other arm (Sword of the Wise) uses a plain slash until they get their own: the sword crosses the screen
- * corner to corner, the gauges split along the cut, and it flies back in to plant itself; back reverses it.
+ * The Sword of the Wise (Cal State LA): the Wise King raised a wall that kept the realm; here a shell of light.
+ *   open  the sword crashes down out of the sky and buries half its blade, its pommel under the icon (cracks, debris, a
+ *         shake); motes of light, the students, drift in; digital hexagons flicker into a sphere round the blade and the
+ *         lights while lines of code glitch in round it, each in its own place and time; it glows; the card shows, the
+ *         sword forms on the page with the icon in its pommel.
+ *   back  as the father: pulse, out, and one cut through the icon's place in the party, where the icon is left.
+ * Any arm without its own move (none now) uses a plain slash: the sword crosses the screen corner to corner, the
+ * gauges split along the cut, and it flies back in to plant itself; back reverses it.
  * With reduced motion it simply switches. The sword in flight is drawn on a fixed overlay so it can cross the whole
  * window; the planted sword is part of the page.
  */
@@ -67,9 +73,12 @@ const SHIELD_BACK = 1750; // the pulse, a bash out at the viewer, and the slide 
 const SHIELD_BASH = 820; // when the bash lands (the card goes with it)
 /** Where the job icon sits in the arm, as a share of the arm's box (100 wide by 108 tall, tip up): the shield's boss, the
  * circle on the father's blade; and its size there, as a share of the box's height (40 px on the 16rem shield, 32 px on the 22rem sword). */
-const ICON_IN: Partial<Record<BladeShape, { top: number; size: number }>> = { shield: { top: 24 / 108, size: 40 / 256 }, father: { top: 61.4 / 108, size: 32 / 352 } };
+const ICON_IN: Partial<Record<BladeShape, { top: number; size: number }>> = { shield: { top: 24 / 108, size: 40 / 256 }, father: { top: 61.4 / 108, size: 32 / 352 }, wise: { top: 101 / 108, size: 32 / 352 } };
 const FATHER_OUT = 2950; // the father's appearance, the arms' circle and meld, the rise and the cut
 const FATHER_CUT_BACK = 760; // on the way back, about when the sword's slash reaches the Sony icon's place (the party comes back)
+const WISE_SINK = 0.271; // how far the Sword of the Wise sits below its column's middle on the card: half its blade is under the ground line
+const WISE_OUT = 3000; // the crash, the hexagon shell forming round the blade and the students, the code glitches, the glow
+const WISE_PAGE = 2500; // when the card shows (all in by the end, when the planted sword on it takes over from the one in flight)
 const FATHER_PAGE = 2780; // when the card shows, just after the cut
 const ICON_ORBIT = { summon: 0.3, orbit: 0.8, dismiss: 0.45, dismissInto: true }; // the project card's arms, quicker, ending in the centre
 const CRYSTAL = 480; // the shards gathering into the planted sword
@@ -80,7 +89,7 @@ const RETURN_BACK = 1300; // the trident's back: the star selected, the trident 
 /** Arms whose back is ArmReturn (the icon alone travels back); the father and the shield keep their own. */
 const hasReturn = (a: BladeShape) => a === 'trident';
 /** Arms with their own summon (icon singled out, party fades, card built unseen, a pulse before leaving); the rest slash. */
-const isSlash = (a: BladeShape) => a !== 'shield' && a !== 'father' && a !== 'trident';
+const isSlash = (a: BladeShape) => a !== 'shield' && a !== 'father' && a !== 'trident' && a !== 'wise';
 
 /** A Royal Arm drawn on its own, tip up, in a 100×108 box (the glyphs are 100 tall, centred on x=10). */
 function ArmArt({ arm, glow = false, className = '' }: { arm: BladeShape; glow?: boolean; className?: string }) {
@@ -112,7 +121,13 @@ function monthsServed(period: string): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-const PIPS = 8; // the skills row's scale
+/** The stat sheet's title: the job, shortened to fit (by company, as in lib/data.ts). */
+const CLASS_TITLE: Record<string, string> = {
+  'SONY PICTURES ENTERTAINMENT': 'AI S.W.E',
+  'LEIDOS QTC MANAGEMENT': 'S.W.E',
+  'AERY LLC': 'S.W.E',
+  'CALIFORNIA STATE UNIVERSITY, LOS ANGELES': 'TA',
+};
 /** The member's stat sheet: the same four rows for every job, all taken from its data. */
 function Stats({ exp }: { exp: Experience }) {
   const served = monthsServed(exp.period);
@@ -130,6 +145,7 @@ function Stats({ exp }: { exp: Experience }) {
       <span aria-hidden="true" className="absolute -right-px -top-px h-2 w-2 border-r border-t border-glow/70" />
       <span aria-hidden="true" className="absolute -bottom-px -left-px h-2 w-2 border-b border-l border-glow/70" />
       <span aria-hidden="true" className="absolute -bottom-px -right-px h-2 w-2 border-b border-r border-glow/70" />
+      {row('TITLE', CLASS_TITLE[exp.company] ?? exp.role)}
       {row('PERIOD', exp.period.replace('—', '–'))}
       {row(
         'STATUS',
@@ -146,9 +162,10 @@ function Stats({ exp }: { exp: Experience }) {
       {row(
         'SKILLS',
         <span className="inline-flex items-center gap-1.5">
+          {/* one lit pip per skill, no empty ones */}
           <span aria-hidden="true" className="inline-flex gap-[3px]">
-            {Array.from({ length: PIPS }, (_, k) => (
-              <span key={k} className={`h-2 w-1 -skew-x-12 ${k < exp.stack.length ? 'bg-glow shadow-[0_0_4px_var(--glow)]' : 'bg-foreground/15'}`} />
+            {exp.stack.map((_, k) => (
+              <span key={k} className="h-2 w-1 -skew-x-12 bg-glow shadow-[0_0_4px_var(--glow)]" />
             ))}
           </span>
           {exp.stack.length}
@@ -328,7 +345,7 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
                 </div>
               ) : (
                 <div className="arm-clip absolute left-1/2 top-0 bottom-[8%] w-[20.4rem] -translate-x-1/2 overflow-hidden" style={{ opacity: showSword ? 1 : 0 }}>
-                  <ArmArt arm={arm} glow className="arm-art absolute left-0 top-0 h-[22rem] w-[20.4rem] rotate-180" />
+                  <ArmArt arm={arm} glow className={`arm-art absolute left-0 h-[22rem] w-[20.4rem] rotate-180 ${arm === 'wise' ? 'top-[5.96rem]' : 'top-0'}`} />
                 </div>
               )}
               {arm === 'trident' && (
@@ -342,14 +359,14 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
                   </div>
                 </div>
               )}
-              {(arm === 'shield' || arm === 'father') && (
-                // the job's icon, set in the arm once it has landed: in the shield's boss, in the circle on the sword's blade
-                <div className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 ${arm === 'shield' ? 'top-[3.56rem] h-10 w-10' : 'top-[9.49rem] h-8 w-8'}`}>
+              {(arm === 'shield' || arm === 'father' || arm === 'wise') && (
+                // the job's icon, set in the arm once it has landed: in the shield's boss, the circle on the father's blade, the wise's pommel
+                <div className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 ${arm === 'shield' ? 'top-[3.56rem] h-10 w-10' : arm === 'wise' ? 'top-[7.39rem] h-8 w-8' : 'top-[9.49rem] h-8 w-8'}`}>
                   <motion.span
                     className="absolute inset-0 rounded-full border-2 border-glow"
                     style={{ boxShadow: '0 0 12px var(--glow)' }}
                     initial={false}
-                    animate={showSword ? { scale: [0.6, 2.4], opacity: [0.9, 0] } : { scale: 0.6, opacity: 0 }}
+                    animate={showSword && arm !== 'wise' ? { scale: [0.6, 2.4], opacity: [0.9, 0] } : { scale: 0.6, opacity: 0 }}
                     transition={{ duration: 0.5, delay: 0.15 }}
                   />
                   <motion.div
@@ -357,7 +374,7 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
                     style={{ filter: 'drop-shadow(0 0 8px var(--glow))' }}
                     initial={false}
                     animate={{ opacity: showSword ? 1 : 0, scale: showSword ? 1 : 0.4 }}
-                    transition={{ duration: showSword ? 0.35 : 0, delay: showSword ? 0.15 : 0, ease: 'backOut' }}
+                    transition={{ duration: showSword && arm !== 'wise' ? 0.35 : 0, delay: showSword && arm !== 'wise' ? 0.15 : 0, ease: 'backOut' }}
                   >
                     <FlightIcon exp={exp} size={arm === 'shield' ? 40 : 32} />
                   </motion.div>
@@ -1118,11 +1135,13 @@ function FatherBack({ flight, onDone }: { flight: NonNullable<Flight>; onDone: (
   const vh = window.innerHeight;
   const rest = flight.rest!;
   const D = flight.to!;
+  const arm = flight.arm; // the father, or the wise
   const H = swordH();
   const W = H * (100 / 108);
   const restS = rest.height / H;
-  const c = { x: rest.left + rest.width / 2, y: rest.top + rest.height / 2 };
-  const up = { x: c.x, y: c.y - 80 }; // out of the ground
+  const c = { x: rest.left + rest.width / 2, y: rest.top + rest.height * (0.5 + (arm === 'wise' ? WISE_SINK : 0)) };
+  const up = { x: c.x, y: c.y - (arm === 'wise' ? rest.height * 0.42 : 80) }; // up out of the ground (the wise has half its blade in it)
+  const ground = rest.top + rest.height * 0.92; // the card's ground line: what is under it stays hidden until it is out
   const sS = 0.62; // its size in the slash
   // the line of the cut: from above the planted sword, through the icon's place, on off the window
   const v0 = { x: D.x - up.x, y: D.y - up.y };
@@ -1147,7 +1166,7 @@ function FatherBack({ flight, onDone }: { flight: NonNullable<Flight>; onDone: (
   const times = [0, f(P / 2), f(P), f(RISE), f(TURN), 1];
 
   // the icon on the blade's circle: below the sword's middle by d (tip up), turned with the sword
-  const d = (ICON_IN.father!.top - 0.5) * H;
+  const d = (ICON_IN[arm]!.top - 0.5) * H;
   const at = (p: { x: number; y: number }, deg: number, s: number) => {
     const r = (deg * Math.PI) / 180;
     return { x: p.x - d * s * Math.sin(r), y: p.y + d * s * Math.cos(r) };
@@ -1156,7 +1175,7 @@ function FatherBack({ flight, onDone }: { flight: NonNullable<Flight>; onDone: (
   const i1 = at(c, 180, restS * 1.1);
   const i3 = at(up, 180, restS);
   const i4 = at(start, aim, sS);
-  const iconPage = ICON_IN.father!.size * rest.height; // 32 px
+  const iconPage = ICON_IN[arm]!.size * rest.height; // 32 px
   const it = [0, f(P / 2), f(P), f(RISE), f(TURN), f(CUT), 1];
 
   return (
@@ -1185,7 +1204,13 @@ function FatherBack({ flight, onDone }: { flight: NonNullable<Flight>; onDone: (
         animate={{ scale: [0.3, 1.6], opacity: [1, 0] }}
         transition={{ duration: 0.4, delay: CUT / 1000 - 0.02 }}
       />
-      {/* the sword */}
+      {/* the sword: what is in the ground stays hidden until it has come up out of it */}
+      <motion.div
+        className="absolute inset-0"
+        initial={{ clipPath: `inset(0px 0px ${Math.max(0, vh - ground)}px 0px)` }}
+        animate={{ clipPath: [`inset(0px 0px ${Math.max(0, vh - ground)}px 0px)`, `inset(0px 0px ${Math.max(0, vh - ground)}px 0px)`, 'inset(0px 0px -4000px 0px)'] }}
+        transition={{ duration: T / 1000, times: [0, f(RISE) - 0.002, f(RISE)] }}
+      >
       <motion.div
         className="absolute left-0 top-0"
         style={{ width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2 }}
@@ -1199,9 +1224,10 @@ function FatherBack({ flight, onDone }: { flight: NonNullable<Flight>; onDone: (
         transition={{ duration: T / 1000, times, ease: ['easeOut', 'easeIn', 'easeOut', 'easeInOut', 'linear'] }}
         onAnimationComplete={onDone}
       >
-        <ArmArt arm="father" glow className="h-full w-full" />
+        <ArmArt arm={arm} glow className="h-full w-full" />
       </motion.div>
-      {/* the Sony icon: on the blade, then left at its place as the blade goes through */}
+      </motion.div>
+      {/* the job's icon: on the blade (the wise: its pommel), then left at its place as the blade goes through */}
       {flight.exp && (
         <motion.div
           className="absolute left-0 top-0"
@@ -1217,6 +1243,273 @@ function FatherBack({ flight, onDone }: { flight: NonNullable<Flight>; onDone: (
           <FlightIcon exp={flight.exp} />
         </motion.div>
       )}
+    </>
+  );
+}
+
+/** Hexagon points (pointy top) round 0,0 with radius r, for an SVG polygon. */
+const hexPoints = (r: number) =>
+  Array.from({ length: 6 }, (_, k) => {
+    const a = ((60 * k - 90) * Math.PI) / 180;
+    return `${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`;
+  }).join(' ');
+
+/** Snippets of the courses (data structures, algorithms, OOP) that glitch in round the shell. */
+const GLITCH_CODE = ['stack.push(node);', 'while (lo <= hi) {', 'def bfs(g, s):', 'O(log n)', 'class Node<T> {', 'queue.offer(x);', 'return memo[n];', 'mid = (lo + hi) / 2'];
+/** Where they appear (shares of the window, clear of the middle) and when (s): each at its own time. */
+const GLITCH_AT = [
+  { x: 0.1, y: 0.16, t: 0.85 },
+  { x: 0.74, y: 0.84, t: 1.05 },
+  { x: 0.8, y: 0.18, t: 1.3 },
+  { x: 0.08, y: 0.76, t: 1.5 },
+  { x: 0.42, y: 0.12, t: 1.7 },
+  { x: 0.62, y: 0.92, t: 1.9 },
+  { x: 0.26, y: 0.46, t: 2.05 },
+  { x: 0.88, y: 0.52, t: 2.25 },
+];
+
+/** A line of code glitching in and out: jitter, a red and cyan split, slices torn off. */
+function CodeGlitch({ x, y, text, delay }: { x: number; y: number; text: string; delay: number }) {
+  return (
+    <motion.span
+      className="absolute left-0 top-0 whitespace-nowrap font-mono text-[11px] tracking-wider text-glow sm:text-xs"
+      style={{ x, y, textShadow: '2px 0 rgba(255, 40, 90, 0.65), -2px 0 rgba(0, 220, 255, 0.65)' }}
+      initial={{ opacity: 0 }}
+      animate={{
+        opacity: [0, 0.9, 0.15, 0.85, 0, 0.7, 0],
+        x: [x, x - 7, x + 5, x, x + 9, x - 3, x],
+        clipPath: ['inset(0 0 0 0)', 'inset(0 0 55% 0)', 'inset(40% 0 0 0)', 'inset(0 0 0 0)', 'inset(20% 0 30% 0)', 'inset(0 0 0 0)', 'inset(0 0 0 0)'],
+      }}
+      transition={{ duration: 0.55, delay, times: [0, 0.12, 0.25, 0.4, 0.55, 0.75, 1], ease: 'linear' }}
+    >
+      {text}
+    </motion.span>
+  );
+}
+
+/**
+ * The Sword of the Wise's open (Cal State LA). The Wise King raised a wall that kept the realm; here the wall is a
+ * shell of light, as a teacher keeps a class. The icon is singled out; the sword comes crashing down out of the sky and
+ * buries its blade in the ground, its pommel under the icon (cracks, debris, the window shakes); motes of light, the
+ * students, drift in; digital hexagons flicker into a sphere round the blade and the lights, while lines of code
+ * glitch in round it, each in its own place and time; the shell glows and a scan line crosses it; the card shows.
+ */
+function WiseFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone: () => void }) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const T = WISE_OUT / 1000;
+  const ic = flight.icon;
+  const C = ic ? { x: ic.left + ic.width / 2, y: ic.top + ic.height / 2 } : { x: vw * 0.5, y: vh * 0.35 };
+  const rest = flight.rest; // where it stands on the card (none on a phone: the card has no column for it)
+  const stay = !!rest; // it lands there and stays: the card comes in round it
+  const Hs = rest ? rest.height : Math.max(150, Math.min(vh * 0.4, 320, (vh - 60 - C.y) / 0.62));
+  const W = Hs * (100 / 108);
+  const pommel = (ICON_IN.wise!.top - 0.5) * Hs; // the pommel's distance from the sword's middle (at the top, point down)
+  // planted: as the card draws it (half the blade under its ground line), or with the pommel under the icon
+  const P = rest ? { x: rest.left + rest.width / 2, y: rest.top + rest.height * (0.5 + WISE_SINK) } : { x: C.x, y: C.y + pommel };
+  const G = rest ? rest.top + rest.height * 0.92 : P.y + Hs * 0.15; // the ground: half the blade is under it
+  const Q = { x: P.x, y: P.y - pommel }; // the pommel, where the icon comes to rest
+  const iconEnd = rest ? (ICON_IN.wise!.size * rest.height) / 72 : 1; // the icon's size there (32 px on the card)
+  const A = { x: P.x, y: Math.min(-Hs, P.y - vh * 0.8) }; // out of the sky
+  // the shell: round the icon, the standing sword and the lights
+  const S = { x: P.x, y: (Q.y - 40 + G + 20) / 2 };
+  const R = Math.min((G + 20 - (Q.y - 40)) / 2 + 24, vw * 0.46);
+
+  // timeline (s)
+  const APPEAR = 0.3;
+  const HIT = 0.6; // the blade goes in
+  const HEX0 = 0.85;
+  const HEX_STEP = 0.026;
+  const f = (v: number) => v / T;
+
+  // hexagons on the near half of a sphere (a Fibonacci spread), drawn smaller and dimmer toward its edge
+  const N = 96;
+  const hexes = Array.from({ length: N }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / N;
+    const r = Math.sqrt(1 - y * y);
+    const th = i * 2.399963;
+    return { x: Math.cos(th) * r, y, z: Math.sin(th) * r };
+  })
+    .filter((p) => p.z > 0.12)
+    .map((p) => ({ ...p, order: Math.atan2(p.x, -p.y) }))
+    .sort((a, b) => a.order - b.order); // formed round the sphere, from the top, clockwise
+  const BUILT = HEX0 + hexes.length * HEX_STEP + 0.2;
+  const PULSE = BUILT + 0.1;
+
+  const motes = Array.from({ length: 12 }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
+    const a = ((i / 12) * 300 + 120) * (Math.PI / 180);
+    return {
+      x0: P.x + side * (vw * 0.32 + (i % 4) * 40),
+      y0: G - 160 - (i % 5) * 50,
+      x1: S.x + Math.cos(a) * R * (0.45 + (i % 3) * 0.12),
+      y1: Math.min(G - 10, S.y + Math.abs(Math.sin(a)) * R * 0.5),
+      d: HEX0 + 0.1 + i * 0.05,
+    };
+  });
+  const debris = Array.from({ length: 12 }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
+    const dx = side * (20 + (i % 4) * 26);
+    return { dx, up: 50 + (i % 5) * 22, d: (i % 3) * 0.02 };
+  });
+  const cracks = [
+    [-1, 0.06, 0.9],
+    [1, -0.04, 1],
+    [-1, -0.12, 0.6],
+    [1, 0.1, 0.7],
+  ] as const;
+
+  return (
+    <>
+    <motion.div className="absolute inset-0" initial={{ opacity: 1 }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: T, times: [0, f(T - 0.3), 1] }} onAnimationComplete={onDone}>
+      {/* the window shakes with the impact */}
+      <motion.div className="absolute inset-0" animate={{ x: [0, 0, -7, 6, -4, 3, 0, 0], y: [0, 0, 4, -3, 2, -1, 0, 0] }} transition={{ duration: T, times: [0, f(HIT), f(HIT + 0.03), f(HIT + 0.07), f(HIT + 0.11), f(HIT + 0.15), f(HIT + 0.2), 1] }}>
+        {/* code glitching in round the shell, each in its own place and time */}
+        {GLITCH_AT.map((g, i) => (
+          <CodeGlitch key={i} x={g.x * vw} y={g.y * vh} text={GLITCH_CODE[i % GLITCH_CODE.length]} delay={g.t} />
+        ))}
+        {GLITCH_AT.slice(0, 5).map((g, i) => (
+          // a second, fainter burst for some, later
+          <CodeGlitch key={`b${i}`} x={g.x * vw + 14} y={g.y * vh + 16} text={GLITCH_CODE[(i + 3) % GLITCH_CODE.length]} delay={g.t + 0.6 + i * 0.07} />
+        ))}
+
+        {/* the streak of its fall */}
+        <motion.span
+          className="absolute left-0 top-0 w-[3px] rounded-full"
+          style={{ x: P.x - 1.5, y: 0, height: G, background: 'linear-gradient(to bottom, transparent, var(--glow))', filter: 'drop-shadow(0 0 6px var(--glow))', transformOrigin: '50% 100%' }}
+          initial={{ opacity: 0, scaleY: 0 }}
+          animate={{ opacity: [0, 0, 0.9, 0], scaleY: [0, 0, 1, 1] }}
+          transition={{ duration: HIT + 0.35, times: [0, (HIT - 0.12) / (HIT + 0.35), HIT / (HIT + 0.35), 1] }}
+        />
+
+        {/* the impact: the ground line, cracks running out along it, debris thrown up, a ring of dust */}
+        <motion.span
+          className="absolute left-0 top-0 h-px bg-gradient-to-r from-transparent via-glow to-transparent"
+          style={{ x: P.x, y: G, width: R * 2.6, marginLeft: -R * 1.3 }}
+          initial={{ opacity: 0, scaleX: 0.1 }}
+          animate={{ opacity: [0, 0, 1, 1], scaleX: [0.1, 0.1, 1, 1] }}
+          transition={{ duration: T, times: [0, f(HIT), f(HIT + 0.12), 1] }}
+        />
+        <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${vw} ${vh}`}>
+          {cracks.map(([dir, tilt, len], i) => {
+            const L = R * len;
+            const pts = [0, 0.3, 0.55, 0.8, 1].map((k, j) => `${P.x + dir * L * k},${G + tilt * L * k + (j % 2 ? 3 : -2)}`).join(' ');
+            return (
+              <motion.polyline
+                key={i}
+                points={pts}
+                fill="none"
+                stroke="var(--glow)"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+                style={{ filter: 'drop-shadow(0 0 4px var(--glow))' }}
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: [0, 1, 1, 0.35] }}
+                transition={{ pathLength: { duration: 0.3, delay: HIT, ease: 'easeOut' }, opacity: { duration: T - HIT, delay: HIT, times: [0, 0.05, 0.4, 1] } }}
+              />
+            );
+          })}
+        </svg>
+        {debris.map((b, i) => (
+          <motion.span
+            key={i}
+            className="absolute left-0 top-0 h-2 w-1.5"
+            style={{ marginLeft: -3, marginTop: -4, background: 'linear-gradient(var(--blade-tip), var(--glow))', clipPath: 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)', boxShadow: '0 0 6px var(--glow)' }}
+            initial={{ x: P.x, y: G, opacity: 0 }}
+            animate={{ x: [P.x, P.x + b.dx * 0.6, P.x + b.dx], y: [G, G - b.up, G + 6], opacity: [0, 1, 0], rotate: [0, 180, 300] }}
+            transition={{ duration: 0.6, delay: HIT + b.d, ease: ['easeOut', 'easeIn'] }}
+          />
+        ))}
+        <motion.span
+          className="absolute left-0 top-0 h-8 w-36 rounded-[50%] border-2 border-glow"
+          style={{ x: P.x, y: G, marginLeft: -72, marginTop: -16, boxShadow: '0 0 16px var(--glow)' }}
+          initial={{ scale: 0.3, opacity: 0 }}
+          animate={{ scale: [0.3, 0.3, 0.3, 2.6, 2.6], opacity: [0, 0, 1, 0, 0] }}
+          transition={{ duration: T, times: [0, f(HIT - 0.01), f(HIT), f(HIT + 0.45), 1] }}
+        />
+
+        {/* the students: drift in and settle inside the shell */}
+        {motes.map((m, i) => (
+          <motion.span
+            key={i}
+            className="absolute left-0 top-0 h-2.5 w-2.5 rounded-full"
+            style={{ marginLeft: -5, marginTop: -5, background: 'radial-gradient(circle, var(--blade-tip), color-mix(in srgb, var(--glow) 60%, transparent) 55%, transparent 75%)', boxShadow: '0 0 8px var(--glow)' }}
+            initial={{ x: m.x0, y: m.y0, opacity: 0 }}
+            animate={{ x: [m.x0, m.x1], y: [m.y0, m.y1], opacity: [0, 1, 1] }}
+            transition={{ duration: 0.65, delay: m.d, ease: 'easeOut', opacity: { duration: 0.65, delay: m.d, times: [0, 0.3, 1] } }}
+          />
+        ))}
+
+        {/* the shell: digital hexagons flickering in round the sphere, then a glow and a scan line across it */}
+        <motion.svg
+          className="absolute left-0 top-0 overflow-visible"
+          style={{ x: S.x - R, y: S.y - R, width: R * 2, height: R * 2 }}
+          viewBox={`${-R} ${-R} ${R * 2} ${R * 2}`}
+          initial={{ filter: 'drop-shadow(0 0 0px var(--glow))' }}
+          animate={{ filter: ['drop-shadow(0 0 0px var(--glow))', 'drop-shadow(0 0 0px var(--glow))', 'drop-shadow(0 0 12px var(--glow))', 'drop-shadow(0 0 4px var(--glow))'] }}
+          transition={{ duration: T, times: [0, f(PULSE - 0.05), f(PULSE + 0.1), f(PULSE + 0.45)] }}
+        >
+          <motion.circle r={R - 1} fill="color-mix(in srgb, var(--glow) 5%, transparent)" stroke="var(--glow)" strokeWidth="1" strokeOpacity="0.5" initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 1] }} transition={{ duration: BUILT, times: [0, HEX0 / BUILT, 1] }} />
+          {hexes.map((h, i) => {
+            const s = R * 0.13 * (0.5 + 0.5 * h.z); // foreshortened toward the rim
+            const o = 0.3 + 0.55 * h.z;
+            return (
+              <motion.polygon
+                key={i}
+                points={hexPoints(s)}
+                transform={`translate(${(h.x * R * 0.9).toFixed(1)} ${(h.y * R * 0.9).toFixed(1)}) scale(${(0.6 + 0.4 * h.z).toFixed(2)} 1)`}
+                fill="color-mix(in srgb, var(--glow) 16%, transparent)"
+                stroke="var(--glow)"
+                strokeWidth="1"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: [0, o, o * 0.2, o, o * 0.5, o] }}
+                transition={{ duration: 0.28, delay: HEX0 + i * HEX_STEP, times: [0, 0.2, 0.4, 0.6, 0.8, 1], ease: 'linear' }}
+              />
+            );
+          })}
+        </motion.svg>
+        <div className="absolute overflow-hidden rounded-full" style={{ left: S.x - R, top: S.y - R, width: R * 2, height: R * 2 }}>
+          <motion.div
+            className="absolute inset-x-0 h-6"
+            style={{ background: 'linear-gradient(to bottom, transparent, color-mix(in srgb, var(--blade-tip) 45%, transparent), transparent)' }}
+            initial={{ y: -30, opacity: 0 }}
+            animate={{ y: [-30, R * 2 + 10], opacity: [1, 1] }}
+            transition={{ duration: 0.6, delay: PULSE, ease: 'easeInOut' }}
+          />
+        </div>
+
+      </motion.div>
+    </motion.div>
+    {/* the sword and the icon: they stay where they land (the card comes in round them), or fade with the rest on a phone */}
+    <motion.div className="absolute inset-0" initial={{ opacity: 1 }} animate={stay ? { opacity: 1 } : { opacity: [1, 1, 0] }} transition={{ duration: T, times: stay ? undefined : [0, f(T - 0.3), 1] }}>
+      {/* the sword: out of the sky, crashing down; its blade buried under the ground */}
+      <div className="absolute inset-0" style={{ clipPath: `inset(0 0 ${Math.max(0, vh - G)}px 0)` }}>
+        <motion.div
+          className="absolute left-0 top-0"
+          style={{ width: W, height: Hs, marginLeft: -W / 2, marginTop: -Hs / 2 }}
+          initial={{ x: A.x, y: A.y, rotate: 180, opacity: 0 }}
+          animate={{ y: [A.y, A.y, P.y, P.y - 6, P.y], opacity: [0, 1, 1, 1, 1] }}
+          transition={{ duration: HIT + 0.14, times: [0, APPEAR / (HIT + 0.14), HIT / (HIT + 0.14), (HIT + 0.06) / (HIT + 0.14), 1], ease: ['linear', 'easeIn', 'easeOut', 'easeIn'] }}
+        >
+          <ArmArt arm="wise" glow className="h-full w-full" />
+        </motion.div>
+      </div>
+      {flight.exp &&
+        (stay ? (
+          // lifted out of the gauge, a pulse, then down into the pommel as the blade goes in
+          <motion.div
+            className="absolute left-0 top-0"
+            style={{ marginLeft: -36, marginTop: -36, filter: 'drop-shadow(0 0 10px var(--glow))' }}
+            initial={{ x: C.x, y: C.y, scale: 0.8, opacity: 0 }}
+            animate={{ x: [C.x, C.x, C.x, C.x, Q.x], y: [C.y, C.y, C.y, C.y, Q.y], scale: [0.8, 1, 1.22, 1, iconEnd], opacity: [0, 1, 1, 1, 1] }}
+            transition={{ duration: HIT, times: [0, 0.1 / HIT, 0.2 / HIT, 0.3 / HIT, 1], ease: ['easeOut', 'easeOut', 'easeOut', 'easeIn'] }}
+          >
+            <FlightIcon exp={flight.exp} />
+          </motion.div>
+        ) : (
+          <LiftedIcon exp={flight.exp} c={C} t={T} gone={1} />
+        ))}
+    </motion.div>
     </>
   );
 }
@@ -1238,7 +1531,14 @@ function FlightLayer({ flight, onDone }: { flight: Flight; onDone: () => void })
       </div>
     );
   }
-  if (flight.arm === 'father' && flight.kind === 'back' && flight.rest && flight.to) {
+  if (flight.arm === 'wise' && flight.kind === 'out') {
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
+        <WiseFlight flight={flight} onDone={onDone} />
+      </div>
+    );
+  }
+  if ((flight.arm === 'father' || flight.arm === 'wise') && flight.kind === 'back' && flight.rest && flight.to) {
     return (
       <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
         <FatherBack flight={flight} onDone={onDone} />
@@ -1259,7 +1559,7 @@ function FlightLayer({ flight, onDone }: { flight: Flight; onDone: () => void })
       </div>
     );
   }
-  if ((flight.arm === 'father' || flight.arm === 'trident') && flight.kind === 'land' && flight.rest) {
+  if ((flight.arm === 'father' || flight.arm === 'trident' || flight.arm === 'wise') && flight.kind === 'land' && flight.rest) {
     return (
       <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
         <CrystalForm rest={flight.rest} onDone={onDone} />
@@ -1370,6 +1670,7 @@ export default function CampaignLog() {
   const [cardIn, setCardIn] = useState(true); // the card is built before it shows, for the shield
   const swordRef = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
+  const [pre, setPre] = useState(false); // the card built early, unseen (the wise lands on its place on it)
   const iconAt = useRef<{ x: number; y: number } | null>(null); // the chosen icon's centre, from the section's top-left
   const exp = EXPERIENCES[sel];
   const arm = armOf(exp);
@@ -1395,11 +1696,24 @@ export default function CampaignLog() {
       const icon = document.getElementById(experienceId(EXPERIENCES[i].company))?.querySelector('.arms-mount-svg')?.getBoundingClientRect();
       const area = top.current?.getBoundingClientRect();
       iconAt.current = icon && area ? { x: icon.left + icon.width / 2 - area.left, y: icon.top + icon.height / 2 - area.top } : null;
-      setFlight({ kind: 'out', arm: a, area, icon, exp: EXPERIENCES[i] });
+      if (a === 'wise') {
+        // the sword lands where it will stand on the card, so the card is built (unseen, over the fading party) at once,
+        // and the flight starts once its place there can be measured
+        setPre(true);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            const r = swordRef.current?.getBoundingClientRect();
+            setFlight({ kind: 'out', arm: a, area, icon, exp: EXPERIENCES[i], rest: r && r.width > 0 ? r : undefined });
+          }),
+        );
+      } else {
+        setPre(false);
+        setFlight({ kind: 'out', arm: a, area, icon, exp: EXPERIENCES[i] });
+      }
       // the card is built unseen once the party has faded, and shows when the arm's move reaches it
       setCardIn(false);
       window.setTimeout(() => setMode('detail'), SHIELD_MOUNT);
-      window.setTimeout(() => setCardIn(true), a === 'father' ? FATHER_PAGE : a === 'trident' ? TRIDENT_PAGE : SHIELD_PAGE);
+      window.setTimeout(() => setCardIn(true), a === 'father' ? FATHER_PAGE : a === 'trident' ? TRIDENT_PAGE : a === 'wise' ? WISE_PAGE : SHIELD_PAGE);
     }
   };
 
@@ -1411,6 +1725,7 @@ export default function CampaignLog() {
     }
     const rest = swordRef.current?.getBoundingClientRect();
     setPlanted(false);
+    setPre(false);
     if (hasReturn(arm)) {
       // the icon resting in the arm (on a phone, with no arm on the page, the card's logo) travels back to its place in the party
       const box = top.current;
@@ -1423,19 +1738,25 @@ export default function CampaignLog() {
       setFlight({ kind: 'back', arm, star, art, clip, to, exp });
     } else {
       const area = top.current?.getBoundingClientRect();
-      const to = (arm === 'shield' || arm === 'father') && area && iconAt.current ? { x: area.left + iconAt.current.x, y: area.top + iconAt.current.y } : undefined;
+      const to = (arm === 'shield' || arm === 'father' || arm === 'wise') && area && iconAt.current ? { x: area.left + iconAt.current.x, y: area.top + iconAt.current.y } : undefined;
       setFlight({ kind: 'back', arm, rest: rest && rest.width > 0 ? rest : undefined, to, exp });
     }
     setMode('closing');
     // the shield's card stays until its pulse is done (see the card's fade below)
     // the party comes back as the arm's move ends: the trident's icon and the shield arrive at their gauges, the father slashes away
-    const gap = isSlash(arm) ? 380 : hasReturn(arm) ? RETURN_BACK - 420 : arm === 'shield' ? SHIELD_BACK - 120 : arm === 'father' ? FATHER_CUT_BACK : SHIELD_PULSE + 380;
+    const gap = isSlash(arm) ? 380 : hasReturn(arm) ? RETURN_BACK - 420 : arm === 'shield' ? SHIELD_BACK - 120 : arm === 'father' || arm === 'wise' ? FATHER_CUT_BACK : SHIELD_PULSE + 380;
     window.setTimeout(() => setMode('rejoin'), gap);
     window.setTimeout(() => setMode('select'), gap + (isSlash(arm) ? SPLIT : 360));
   }, [arm, exp, reduce]);
 
   // after the slash, the sword flies back in and plants itself at its place on the page (or, on a phone, just leaves)
   const flightDone = () => {
+    // the wise landed on its place on the card: the card's own sword takes over, exactly where the one in flight stands
+    if (flight?.kind === 'out' && flight.arm === 'wise' && flight.rest) {
+      setPlanted(true);
+      setFlight(null);
+      return;
+    }
     if (flight?.kind === 'out') {
       // the page may still be mounting: look for the sword's place for a few frames
       const a = flight.arm;
@@ -1480,9 +1801,11 @@ export default function CampaignLog() {
       {mode === 'select' && <Party onPick={pick} />}
       {(mode === 'opening' || mode === 'rejoin') && (isSlash(arm) ? <SplitParty closing={mode === 'rejoin'} /> : <FadeParty closing={mode === 'rejoin'} />)}
       <AnimatePresence>
-        {(mode === 'detail' || mode === 'closing') && (
+        {(mode === 'detail' || mode === 'closing' || (pre && mode === 'opening')) && (
           <motion.div
             key="page"
+            // built early (the wise), it lies over the fading party until the party is gone
+            className={mode === 'opening' ? 'absolute inset-x-0 top-0' : undefined}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: mode === 'closing' || !cardIn ? 0 : 1, y: 0 }}
             exit={{ opacity: 0 }}

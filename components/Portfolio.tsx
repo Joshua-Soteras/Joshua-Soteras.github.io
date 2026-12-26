@@ -491,7 +491,7 @@ export function ExperienceSection() {
   const ref = useOffscreenPause<HTMLElement>();
   return (
     <section ref={ref} id="experience">
-      <SectionHeading kicker="CAMPAIGN LOG" title="EXPERIENCE" />
+      <SectionHeading kicker="EXPERIENTIA" title="EXPERIENCE" />
       <CampaignLog />
     </section>
   );
@@ -502,7 +502,7 @@ export function ProjectsSection() {
   const ref = useOffscreenPause<HTMLElement>();
   return (
     <section ref={ref} id="projects">
-      <SectionHeading kicker="QUEST LOG" title="PROJECTS" note="A collection of experimental builds and production-ready systems." />
+      <SectionHeading kicker="FACTA NON VERBA" title="PROJECTS" note="A collection of experimental builds and production-ready systems." />
       <div className="grid sm:grid-cols-2 2xl:grid-cols-3 gap-6">
         {projects.map((p, i) => (
           <SigilBorder key={i} id={projectId(p.title)} size="sm" corners={false} className="block scroll-mt-28">
