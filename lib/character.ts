@@ -129,14 +129,17 @@ export const ATTRIBUTES: Attribute[] = [
 ];
 
 /**
- * Whether to show the real levels and ranks, and the level-up pages. Only on a local `npm run dev`: the live site (a
- * production build) shows the level as "?" and the rank as "—", and the attributes cannot be opened.
+ * Whether to show the real levels and ranks, and the level-up pages. Only on a local `npm run dev`. The live site (a
+ * production build) shows every level as "?", fills every attribute and language bar to the top (so a bar's length
+ * gives nothing away), leaves the ranks out, and the attributes cannot be opened.
  */
 export const SHOW_LEVELS = process.env.NODE_ENV !== 'production';
 /** How a level is written: the number locally, "?" on the live site. */
 export const shownLevel = (n: number) => (SHOW_LEVELS ? String(n) : '?');
 /** How a rank is written: its name locally, "—" on the live site. */
-export const shownRank = (name: string) => (SHOW_LEVELS ? name : '—');
+export const shownRank = (name: string) => (SHOW_LEVELS ? name : null);
+/** How full a bar is drawn: its real fill locally, full on the live site. */
+export const shownFill = (n: number) => (SHOW_LEVELS ? n : 100);
 
 /** The bar: points of the milestones done (out of 100). */
 export const attrLevel = (a: Attribute) => a.milestones.reduce((n, m) => n + m.pts, 0);
@@ -167,18 +170,28 @@ export const LANGUAGES: { name: string; fill: number }[] = [
 ];
 
 /** Equipment: the tools he carries. */
+/**
+ * Equipment: the tools he carries. In Game Mode each sits at a corner of the stage (`corner`) with a line that ends on
+ * him at `anchor`: a point on the photo itself, as fractions of its width and height (the shield at his left arm, the
+ * armour at his chest, the accessory at his head, the weapon at his hands). Re-place the anchors if the photo changes.
+ */
 export const EQUIPMENT = [
-  { slot: 'WEAPON', name: 'PyTorch', detail: 'with JAX, TensorFlow, OpenCV, YOLOv8' },
-  { slot: 'SHIELD', name: 'AWS', detail: 'ALB, ECS, CLI · Azure OpenAI & AI Search' },
-  { slot: 'ARMOR', name: 'Docker & Terraform', detail: 'GitHub Actions, Jenkins, Linux' },
-  { slot: 'ACCESSORY', name: 'Neovim', detail: 'Ghostty, a TOTEM split keyboard' },
-];
+  { slot: 'WEAPON', name: 'PyTorch', detail: 'with JAX, TensorFlow, OpenCV, YOLOv8', corner: 'br', anchor: [0.5, 0.55] },
+  { slot: 'SHIELD', name: 'AWS', detail: 'ALB, ECS, CLI · Azure OpenAI & AI Search', corner: 'tl', anchor: [0.31, 0.37] },
+  { slot: 'ARMOR', name: 'Docker & Terraform', detail: 'GitHub Actions, Jenkins, Linux', corner: 'bl', anchor: [0.49, 0.31] },
+  { slot: 'ACCESSORY', name: 'Neovim', detail: 'Ghostty, a TOTEM split keyboard', corner: 'tr', anchor: [0.5, 0.1] },
+] as const;
 
 /** Titles earned, like the game's trophies. */
+/**
+ * Titles earned, like the game's trophies, in the order Game Mode strings them along its arc: the current role is the
+ * middle star (`center`), so keep an odd count with it in the middle. Edison Scholar and Dean's List share a star.
+ * `short` is the label on the arc; `name` and `detail` are shown in full in the Simple view and on hover.
+ */
 export const TITLES = [
-  { name: 'Edison Scholar', detail: 'Cal State LA' },
-  { name: 'Dean’s List', detail: 'Cal State LA' },
-  { name: 'FullyHacks 2025, 3rd Place', detail: 'Constellation Tracker' },
-  { name: 'Co-Founder', detail: 'Aery LLC, 2025' },
-  { name: 'Project Manager', detail: 'ACM Cal State LA, 2023 to 2025' },
+  { name: 'Co-Founder', short: 'Co-Founder', detail: 'Aery LLC, 2025' },
+  { name: 'Project Manager', short: 'Project Manager', detail: 'ACM Cal State LA, 2023 to 2025' },
+  { name: 'Sony Pictures Entertainment', short: 'Sony Pictures · AI SWE', detail: 'AI Software Engineer, 2026', center: true },
+  { name: 'Edison Scholar · Dean’s List', short: 'Edison Scholar · Dean’s List', detail: 'Cal State LA' },
+  { name: 'FullyHacks 2025, 3rd Place', short: 'FullyHacks 3rd', detail: 'Constellation Tracker' },
 ];
