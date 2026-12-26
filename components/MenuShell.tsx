@@ -9,6 +9,7 @@ import SwordCursor from './SwordCursor';
 import Overview from './Overview';
 import { ExperienceSection, ProjectsSection, SkillsSection } from './Portfolio';
 import ContactSection from './ContactSection';
+import AboutSection from './AboutSection';
 import { play, setSound, useSoundOn } from '@/lib/sfx';
 import { warpTo } from '@/lib/warp';
 import { SECTIONS, useSection, type SectionId } from '@/lib/route';
@@ -55,6 +56,8 @@ export default function MenuShell() {
 
 function SectionView({ id }: { id: SectionId }) {
   switch (id) {
+    case 'about':
+      return <AboutSection />;
     case 'campaign':
       return <ExperienceSection />;
     case 'quests':
