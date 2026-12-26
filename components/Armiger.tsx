@@ -52,6 +52,7 @@ export function ArmigerLayer({
   side,
   viewBox = '0 0 400 400',
   hideInsideBox = false,
+  omit,
   echoes = true,
   children,
 }: {
@@ -60,6 +61,8 @@ export function ArmigerLayer({
   side: 'back' | 'front'; // which half of the orbit this layer draws: sets which ring's arms are on top
   viewBox?: string;
   hideInsideBox?: boolean;
+  /** arms left out of this orbit */
+  omit?: BladeShape[];
   echoes?: boolean; // faint copies of each blade behind it; off where the blades shed crystal instead
   children?: ReactNode; // drawn underneath the blades (orbit halos, crystal trails)
 }) {
@@ -71,7 +74,7 @@ export function ArmigerLayer({
       aria-hidden="true"
     >
       {children}
-      {DRAW_ORDER[side].map((i) => (
+      {DRAW_ORDER[side].filter((i) => !omit?.includes(BLADES[i].shape)).map((i) => (
         <g
           key={i}
           opacity="0"
@@ -194,7 +197,18 @@ export function OrbitHalos({ g, side, castId }: { g: Geometry; side: 'back' | 'f
  * wrapper that is NOT clipped (no overflow-hidden), as a sibling of the target, and bump
  * `castId` to play it. Mount it only once it's first needed: it costs nothing until then.
  */
-export function ArmigerBurst({ castId }: { castId: number }) {
+export function ArmigerBurst({ castId, timing, omit, between }: {
+  castId: number;
+  /** override the card's timing (and dismissInto: end by spiralling into the centre) */
+  timing?: Partial<Pick<Geometry, 'summon' | 'orbit' | 'dismiss' | 'dismissInto'>>;
+  omit?: BladeShape[];
+  /**
+   * Drawn between the far and near sides of the orbit, for a target with no solid box to hide the far side behind (an
+   * icon): far arms pass behind it, near ones in front, and nothing is clipped. Without it, the far side is hidden
+   * inside the box (a project card covers it).
+   */
+  between?: ReactNode;
+}) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const box = useRef<HTMLDivElement>(null);
   const back = useRef<(SVGGElement | null)[]>([]);
@@ -212,7 +226,7 @@ export function ArmigerBurst({ castId }: { castId: number }) {
     return () => ro.disconnect();
   }, []);
 
-  const geometry = useMemo(() => cardGeometry(size.w, size.h), [size]);
+  const geometry = useMemo(() => ({ ...cardGeometry(size.w, size.h), ...timing }), [size, timing]);
   useArmiger(size.w > 0, castId, back, front, geometry);
 
   const viewBox = `0 0 ${size.w || 1} ${size.h || 1}`;
@@ -220,11 +234,12 @@ export function ArmigerBurst({ castId }: { castId: number }) {
     <div ref={box} aria-hidden="true" className="absolute inset-0 z-20 pointer-events-none">
       <ArmigerDefs uid={uid} />
       {/* far side of the orbit: hidden wherever the card is, so blades pass BEHIND it */}
-      <ArmigerLayer uid={uid} layer={back} side="back" viewBox={viewBox} hideInsideBox>
+      <ArmigerLayer uid={uid} layer={back} side="back" viewBox={viewBox} hideInsideBox={!between} omit={omit}>
         {size.w > 0 && <OrbitHalos g={geometry} side="back" castId={castId} />}
       </ArmigerLayer>
       {/* near side: drawn over the card */}
-      <ArmigerLayer uid={uid} layer={front} side="front" viewBox={viewBox}>
+      {between}
+      <ArmigerLayer uid={uid} layer={front} side="front" viewBox={viewBox} omit={omit}>
         {size.w > 0 && <OrbitHalos g={geometry} side="front" castId={castId} />}
       </ArmigerLayer>
     </div>
