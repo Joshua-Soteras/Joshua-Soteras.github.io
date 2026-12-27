@@ -6,7 +6,7 @@ import SwordGlyph from './SwordGlyph';
  * The thirteen Royal Arms (plus the plain sword, drawn in SwordGlyph.tsx, the same one the sword cursor uses, a plain spear and a joke MacBook Pro), each drawn tip-up (north) in a box 100 tall, centred on x = 10. Most are about 20
  * wide; the axe, shield, star and glaive reach out to either side. The silhouette takes the colour of the
  * parent <g> (the glowing gradient and stroke set in ArmigerDefs); the fine work (engraving, shine, dark grips)
- * is laid over it, and sits in `.arm-detail` groups so that lite mode can drop it.
+ * is laid over it, and sits in `.arm-detail` groups (lite mode used to drop them; it keeps them now).
  *
  * They are original line drawings made after the weapons' in-game designs: a fan tribute, not the game's art.
  */
