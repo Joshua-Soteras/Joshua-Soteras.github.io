@@ -17,7 +17,7 @@ import { useOffscreenPause } from '@/lib/perf';
 import { MoonDisc } from './Moon';
 import dynamic from 'next/dynamic';
 import { play as playSfx } from '@/lib/sfx';
-import { PROJECTS as projects, EXPERIENCES as experiences, CONTACT_LINKS, type Experience } from '@/lib/data';
+import { PROJECTS as projects, EXPERIENCES as experiences, CONTACT_LINKS, CODEX, type Experience } from '@/lib/data';
 import { projectId, SEALED_PROJECT } from '@/lib/armTargets';
 import CampaignLog from './CampaignLog';
 import { retryImport } from '@/lib/retryImport';
@@ -33,7 +33,8 @@ const Skills = dynamic(() => retryImport(() => import('./Skills')), {
 // ─── Hero headline ────────────────────────────────────────────────────────────
 const PHRASES = [
   { l1: 'JOSHUA JOAL', l2: 'SOTERAS'      },
-  { l1: 'ADAPTABILITY', l2: 'AND LEADERSHIP' },
+  { l1: 'CURIOSITY', l2: 'AND ADAPTABILITY' },
+  { l1: 'LEADER',    l2: 'AND MENTOR'       },
 ] as const;
 
 const HOLD_MS     = 3500; // how long each phrase stays up once it has manifested
@@ -481,6 +482,24 @@ export function Hero() {
             />
           </div>
         </TargetPortrait>
+        {/* CODEX, the learning journal: just the lettering, under the portrait */}
+        <p className="relative mt-4 text-center">
+          <a
+            href={CODEX.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onMouseEnter={() => playSfx('hover')}
+            aria-label={`${CODEX.name}, ${CODEX.latin}: my learning journal, ${CODEX.about} (opens in a new tab)`}
+            className="group inline-flex flex-col items-center gap-1 px-3 py-1.5 outline-none focus-visible:outline-2 focus-visible:outline-glow/70"
+          >
+            <span className="font-title text-xl tracking-[0.3em] text-foreground/80 transition-[color,text-shadow] group-hover:text-foreground group-hover:glow-text">
+              {CODEX.name}
+            </span>
+            <span className="text-[10px] font-mono tracking-[0.25em] uppercase text-foreground/45 group-hover:text-foreground/65 transition-colors">
+              {CODEX.latin} ↗
+            </span>
+          </a>
+        </p>
       </motion.div>
     </section>
   );

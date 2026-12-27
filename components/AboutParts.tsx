@@ -3,6 +3,7 @@
 import { motion } from 'motion/react';
 import { play } from '@/lib/sfx';
 import { ATTRIBUTES, CHARACTER, LANGUAGES, VITALS, attrLevel, rankOf, shownFill, shownLevel, shownRank, SHOW_LEVELS } from '@/lib/character';
+import { CODEX } from '@/lib/data';
 
 /**
  * The pieces both About Me layouts share (components/AboutSection.tsx for Simple, components/AboutGame.tsx for Game
@@ -49,6 +50,20 @@ export function Nameplate() {
         <dd>{CHARACTER.home}</dd>
         <dt className="text-foreground/45 tracking-[0.15em]">GUILD</dt>
         <dd>{CHARACTER.guild}</dd>
+        {/* the learning journal, kept like a character's chronicle */}
+        <dt className="text-foreground/45 tracking-[0.15em]">{CODEX.name}</dt>
+        <dd>
+          <a
+            href={CODEX.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="underline decoration-glow/50 underline-offset-2 hover:text-glow hover:glow-text focus-visible:outline-2 focus-visible:outline-glow/70"
+          >
+            {CODEX.latin} ↗
+          </a>
+          <span className="text-foreground/50">, {CODEX.about}</span>
+        </dd>
       </dl>
     </div>
   );

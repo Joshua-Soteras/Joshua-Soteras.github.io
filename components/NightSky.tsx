@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import ShootingStars from './ShootingStars';
+import SkyMoon from './SkyMoon';
 
 // Deterministic pseudo-random numbers, so the server and the client draw the same sky.
 function rng(seed: number) {
@@ -106,6 +107,9 @@ export default function NightSky() {
           />
         ))}
       </div>
+
+      {/* under the clouds, so they drift across it */}
+      <SkyMoon />
 
       <CloudLayers />
 
