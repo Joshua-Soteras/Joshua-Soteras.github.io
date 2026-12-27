@@ -9,10 +9,11 @@ import { useCallback } from 'react';
  *
  *  1. LITE MODE. `perf.lite` / `<html data-perf="lite">`. The page watches its own frame rate (see
  *     PerfGovernor); if it is struggling, it quietly drops the costly decoration (drifting clouds,
- *     twinkling, glows, the crystal trail) and keeps everything you can read and click. CSS keys off
- *     the attribute, and the weapon engine reads `perf.lite` each frame.
- *       ?perf=lite   force it on (and remember)        ?perf=full   force it off (and remember)
- *       ?perf=auto   forget both and go back to detecting
+ *     twinkling, the weapons' glow) and keeps everything you can read and click. The weapons stay whole and keep
+ *     their crystal, with a thinner trail. CSS keys off
+ *     the attribute, and the weapon engine reads `perf.lite` each frame. Every visit decides afresh: a verdict is
+ *     never remembered, so one slow moment (a busy laptop, a phone warming up) can't stick for days.
+ *       ?perf=lite   force it on for this page view    ?perf=full   force it off for this page view
  *
  *  2. OFFSCREEN PAUSE. `useOffscreenPause` marks a section `data-offscreen` while it is well out of
  *     view, and CSS pauses every animation inside it, so a glow you can't see costs nothing.
@@ -21,32 +22,8 @@ import { useCallback } from 'react';
 
 export const perf = { lite: false };
 
-const KEY = 'soteras-perf';
-const LITE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // a verdict of "slow" is re-checked after a week
-
-type Stored = { mode: 'lite'; at: number } | { mode: 'full' } | null;
-
-export function readStored(): Stored {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    if (raw === 'full') return { mode: 'full' };
-    const at = Number(raw.replace('lite:', ''));
-    if (raw.startsWith('lite:') && Date.now() - at < LITE_TTL_MS) return { mode: 'lite', at };
-  } catch {
-    /* storage blocked: just detect afresh every visit */
-  }
-  return null;
-}
-
-export function writeStored(v: Stored) {
-  try {
-    if (!v) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, v.mode === 'full' ? 'full' : `lite:${v.at}`);
-  } catch {
-    /* ignore */
-  }
-}
+/** The key earlier versions kept a verdict under (a 7-day "lite" memory). Nothing reads it now; it is only cleared. */
+export const OLD_STORAGE_KEY = 'soteras-perf';
 
 /** Switches lite mode on or off for this page view. */
 export function setLite(on: boolean) {

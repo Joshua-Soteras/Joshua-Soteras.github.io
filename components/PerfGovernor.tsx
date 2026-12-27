@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { perf, readStored, setLite, writeStored } from '@/lib/perf';
+import { OLD_STORAGE_KEY, perf, setLite } from '@/lib/perf';
 
 // How we decide a machine is struggling. A frame that takes longer than LATE_MS has been missed (16.7 ms
 // is 60 fps, and 8.3 ms is 120 fps, so both read as on time). A window of frames is "slow" if one in
@@ -27,7 +27,7 @@ function verdict(frames: number[]) {
 
 /**
  * Renders nothing. Decides between the full look and the lite look, from three things in order:
- *  - an explicit `?perf=` choice, or a stored verdict from an earlier visit;
+ *  - an explicit `?perf=` choice in the address, for this page view only (nothing is remembered between visits);
  *  - what the device says about itself (2 cores or less, 2 GB of memory or less);
  *  - how the page actually runs: it times its own frames while it loads (the loader is the heaviest
  *    thing on the site) and while you scroll, and goes lite after two slow verdicts (one very slow one
@@ -36,23 +36,21 @@ function verdict(frames: number[]) {
  */
 export default function PerfGovernor() {
   useEffect(() => {
-    // 1. a choice made by hand, or remembered
+    // 1. a choice made by hand in the address. Verdicts used to be stored for a week; clear any left behind.
+    try {
+      localStorage.removeItem(OLD_STORAGE_KEY);
+    } catch {
+      /* storage blocked: nothing to clear */
+    }
     const asked = new URLSearchParams(window.location.search).get('perf');
-    if (asked === 'lite') writeStored({ mode: 'lite', at: Date.now() });
-    else if (asked === 'full') writeStored({ mode: 'full' });
-    else if (asked === 'auto') writeStored(null);
-    const stored = readStored();
-
-    if (stored?.mode === 'lite') setLite(true);
-    else setLite(false);
-    // the visitor said the full look is fine: never second-guess it. The dev server is no test either: its unoptimised
-    // build runs slow on any machine, and a verdict there would stick for a week.
-    const detect = stored?.mode !== 'full' && process.env.NODE_ENV !== 'development';
+    setLite(asked === 'lite');
+    // ?perf=full: never second-guess it. The dev server is no test either: its unoptimised build runs slow on any machine.
+    const detect = asked !== 'full' && asked !== 'lite' && process.env.NODE_ENV !== 'development';
 
     // 2. what the device admits to
     const nav = navigator as Navigator & { deviceMemory?: number };
     const weak = (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) || (nav.deviceMemory && nav.deviceMemory <= 2);
-    if (weak && !perf.lite) setLite(true);
+    if (weak && !perf.lite && asked !== 'full') setLite(true);
 
     // 3. what we see
     let strikes = 0;
@@ -60,10 +58,7 @@ export default function PerfGovernor() {
       if (perf.lite) return;
       const v = verdict(frames);
       strikes = v === 0 ? Math.max(0, strikes - 1) : strikes + v;
-      if (strikes >= STRIKES) {
-        setLite(true);
-        writeStored({ mode: 'lite', at: Date.now() });
-      }
+      if (strikes >= STRIKES) setLite(true);
     };
 
     let raf = 0;
