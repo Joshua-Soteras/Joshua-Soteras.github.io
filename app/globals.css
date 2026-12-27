@@ -390,7 +390,17 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 /* ── The main menu (components/MenuShell.tsx), after FFXV's ─────────────────────
    A title bar with a rule that is bright in the middle and fades out at both ends; the list of entries on a dark,
    see-through panel down the left that fades into the scene; the open entry bright, the rest a little softer.
-   All static: no filters, nothing animating every frame (docs/perf/README.md, rules 1 and 10). */
+   All static: no filters, nothing animating every frame (docs/perf/README.md, rules 1 and 10).
+   The title bar, the phone strip and the rail each get their own compositor layer (translateZ). Without one, iOS
+   Safari repaints a fixed bar along with the page, and a fast flick left the bar trailing and stuck a third or half
+   of the way down the screen until the scroll settled. None of the three holds a fixed child, so the transform
+   (which would become a fixed child's containing block) changes nothing else. */
+.menu-titlebar,
+.menu-strip,
+.menu-rail {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
 .menu-titlebar {
   background: linear-gradient(180deg, color-mix(in srgb, var(--background) 92%, transparent), color-mix(in srgb, var(--background) 70%, transparent));
 }
@@ -843,10 +853,7 @@ html[data-perf='lite'] .mf-dissolve .mf-letter { animation-name: mf-dissolve-lit
 html[data-perf='lite'] .mf-glint .mf-letter { animation: none; }
 html[data-perf='lite'] .mf-blade { display: none; }
 
-/* Lite mode: the Royal Arms keep their silhouettes but lose their engraving, shine and dark inlay */
-html[data-perf='lite'] .arm-detail {
-  display: none;
-}
+/* Lite mode leaves the Royal Arms whole (engraving, shine and inlay): half-drawn weapons cost the site more than they save. */
 
 /* 3. Phones and tablets start lean (the glow and the Contact beam; not the clouds). The same cuts as lite mode, from the first paint, by what the device is
    (a coarse pointer) rather than by how it ran, because lite mode decides too late to help on a phone: it

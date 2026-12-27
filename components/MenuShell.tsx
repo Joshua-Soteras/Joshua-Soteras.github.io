@@ -13,7 +13,8 @@ import AboutSection from './AboutSection';
 import { play, setSound, useSoundOn } from '@/lib/sfx';
 import { warpTo } from '@/lib/warp';
 import { SECTIONS, useSection, type SectionId } from '@/lib/route';
-import { CONTACT_LINKS } from '@/lib/data';
+import { CODEX, CONTACT_LINKS } from '@/lib/data';
+import { MoonDisc } from './Moon';
 
 /**
  * The whole site as one game menu, after FFXV's main menu: a title bar across the top ("MAIN MENU"), the list of
@@ -42,6 +43,8 @@ export default function MenuShell() {
           // BEACON is one window tall (ContactSection.tsx), so it takes a slim, even margin instead of the usual one
           className={`relative max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 ${section === 'beacon' ? 'py-4' : 'pt-8 md:pt-12 pb-16'}`}
         >
+          {/* phones: a small corner moon at the top of every section (STATUS draws its own; desktop has it in the sky, SkyMoon.tsx) */}
+          {section !== 'status' && <MoonDisc className="md:hidden absolute z-0 top-3 right-4 w-12 h-12 pointer-events-none" />}
           <SectionView id={section} />
         </motion.div>
 
@@ -214,6 +217,27 @@ function MenuRail({ section }: { section: SectionId }) {
               </span>
             </a>
           </li>
+          <li>
+            {/* CODEX: the learning journal, a site of its own (lib/data.ts) */}
+            <a
+              data-menu-item
+              href={CODEX.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseEnter={() => play('hover')}
+              aria-label={`${CODEX.name}, ${CODEX.latin}: my learning journal, ${CODEX.about} (opens in a new tab)`}
+              title={`My learning journal: ${CODEX.about}`}
+              className="menu-item group relative flex w-full items-center min-h-12 pl-16 pr-4 py-1.5 text-left outline-none"
+            >
+              <span aria-hidden="true" className="menu-sword absolute left-5 top-1/2 -translate-y-1/2">
+                <SwordCursor className="w-8 h-[10px]" />
+              </span>
+              <span className="block">
+                <span className="menu-label block text-[15px] tracking-[0.16em] leading-tight">{CODEX.name}</span>
+                <span className="block text-[10px] tracking-[0.22em] uppercase text-foreground/40 group-hover:text-foreground/60 transition-colors">{CODEX.latin}</span>
+              </span>
+            </a>
+          </li>
         </ul>
       </nav>
 
@@ -308,6 +332,22 @@ function MenuStrip({ section }: { section: SectionId }) {
             </li>
           );
         })}
+        {/* CODEX, the learning journal: a link out, last in the strip */}
+        <li className="shrink-0">
+          <a
+            data-menu-item
+            href={CODEX.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${CODEX.name}, ${CODEX.latin}: my learning journal (opens in a new tab)`}
+            className="menu-item group relative flex items-center min-h-11 px-2 min-[400px]:px-3 text-[10.5px] tracking-[0.08em] min-[400px]:tracking-[0.12em] outline-none"
+          >
+            <span className="flex flex-col items-center leading-none">
+              <span className="menu-label">{CODEX.name}</span>
+              <span className="mt-1 text-[8px] normal-case tracking-[0.14em] text-foreground/40">{CODEX.latin}</span>
+            </span>
+          </a>
+        </li>
       </ul>
     </nav>
   );

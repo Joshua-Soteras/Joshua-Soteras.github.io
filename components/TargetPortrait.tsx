@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { ARMS_COUNT, PORTRAIT_GEOMETRY, PORTRAIT_TRAIL, prefersReducedMotion, useArmigerOrbit } from '@/lib/armiger';
-import { ArmigerDefs, ArmigerLayer, CrystalPieces, CrystalTrail, FormWindows } from './Armiger';
+import { ARMS_COUNT, PORTRAIT_GEOMETRY, PORTRAIT_TRAIL, prefersReducedMotion, useArmigerOrbit, type OrbitShape } from '@/lib/armiger';
+import { ArmigerDefs, ArmigerLayer, CrystalPieces } from './Armiger';
+import { play } from '@/lib/sfx';
 import { warpTo } from '@/lib/warp';
 
 /**
@@ -29,8 +30,15 @@ const APERTURE =
 const LOZENGE = 'M140 0Q153 -4 158 -10Q163 -4 176 0Q163 4 158 10Q153 4 140 0Z';
 const SPIKE = 'M168 -3.4Q182 -1 199.5 0Q182 1 168 3.4Z';
 
-const STEP_MS = 140; // one weapon, then the next: quicker than the loading screen, as they can be called back often
+// The arms streak in all together, as they do round a project card when it is clicked, but slowly, and then they stay.
+// That replaced crystallising in one at a time (the loading screen's way), which drew a clip, gathering crystal and a
+// trail for every blade on the landing page.
+const HERO_GEOMETRY: OrbitShape = { ...PORTRAIT_GEOMETRY, streak: 1.8 };
 const ARRIVE_MS = 600; // a beat after the portrait first comes into view
+// A click: the arms whirl faster, as they do round a clicked project card, then burst into crystal, and the warp to
+// About Me goes once the burst is under way (950 ms in all, the same wait as a project card's link).
+const SURGE_MS = 450;
+const OPEN_MS = 950;
 
 /** The Seer's Eye crest from the grid, spread behind the portrait. Place it before the portrait. */
 export function SeerBackdrop() {
@@ -53,9 +61,8 @@ type Props = {
 };
 
 /**
- * The Royal Arms circle it as they do on the loading screen: called one at a time, hanging tip-down.
- * A click or tap on it warps to About Me. It used to shatter the arms instead; the About Me stage
- * (components/CharacterStage.tsx) still does that.
+ * The Royal Arms streak in round it and keep circling, hanging tip-down. A click or tap whirls them, bursts them into
+ * crystal and warps to About Me.
  */
 export default function TargetPortrait({ children }: Props) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -68,11 +75,13 @@ export default function TargetPortrait({ children }: Props) {
   const trailFront = useRef<(SVGGElement | null)[]>([]);
   const reveals = useRef<(SVGRectElement | null)[]>([]);
   const summoned = useRef(0);
-  // the orbit can break the arms into crystal, but here nothing does any more, so it stays null
   const brokenAt = useRef<number | null>(null);
   const paused = useRef(false);
   // 0 until first seen (and for good with reduced motion); each later round calls the weapons again
   const [round, setRound] = useState(0);
+  const surgeAt = useRef<number | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   // start once it is on screen, and stop drawing whenever it is not
   useEffect(() => {
@@ -86,34 +95,44 @@ export default function TargetPortrait({ children }: Props) {
     return () => io.disconnect();
   }, []);
 
-  // call them one at a time. Declared before the orbit, which reads the count.
+  // call them all at once. Declared before the orbit, which reads the count.
   useEffect(() => {
     if (round === 0) return;
     summoned.current = 0;
-    let timer = setTimeout(function next() {
-      if (!paused.current) summoned.current += 1;
-      if (summoned.current < ARMS_COUNT) timer = setTimeout(next, STEP_MS);
+    const timer = setTimeout(() => {
+      summoned.current = ARMS_COUNT;
     }, round === 1 ? ARRIVE_MS : 0);
     return () => clearTimeout(timer);
   }, [round]);
 
   useArmigerOrbit(
     round > 0,
-    { summoned, brokenAt, back, front, shardsBack, shardsFront, trailBack, trailFront, reveals, paused },
-    PORTRAIT_GEOMETRY,
+    { summoned, brokenAt, back, front, shardsBack, shardsFront, trailBack, trailFront, reveals, paused, surgeAt },
+    HERO_GEOMETRY,
     PORTRAIT_TRAIL,
     round,
   );
 
-  // works with reduced motion too (round stays 0 there); warpTo then just switches sections
-  const open = () => warpTo('about');
+  const press = () => {
+    // reduced motion (round stays 0 there): no arms to burst, just go
+    if (round === 0) return warpTo('about');
+    if (surgeAt.current !== null) return; // already on its way
+    surgeAt.current = performance.now();
+    play('summon');
+    timers.current.push(
+      setTimeout(() => {
+        brokenAt.current = performance.now();
+        play('chime');
+      }, SURGE_MS),
+      setTimeout(() => warpTo('about'), OPEN_MS),
+    );
+  };
 
   const ring = (r: number, width: number, opacity: number) => <circle cx="200" cy="200" r={r} strokeWidth={width} opacity={opacity} />;
 
   return (
-    <div ref={root} onClick={open} className="group relative w-full aspect-square text-glow cursor-pointer">
+    <div ref={root} onClick={press} className="group relative w-full aspect-square text-glow cursor-pointer">
       <ArmigerDefs uid={uid} />
-      <FormWindows uid={uid} reveals={reveals} />
 
       <svg viewBox="0 0 400 400" className="absolute inset-0 w-full h-full overflow-visible" fill="none" aria-hidden="true" focusable="false">
         {/* the target selector. Its glow is stacked strokes: Safari ignores filters on SVG shapes */}
@@ -141,7 +160,6 @@ export default function TargetPortrait({ children }: Props) {
       {/* arms circling behind the portrait */}
       <ArmigerLayer uid={uid} layer={back} side="back" echoes={false}>
         <CrystalPieces pool={shardsBack} />
-        <CrystalTrail pool={trailBack} look={PORTRAIT_TRAIL} />
       </ArmigerLayer>
 
       {/* portrait window: r=116 of 200 → 58% wide. On hover (or keyboard focus) a soft halo of spell light says it can be opened */}
@@ -155,7 +173,6 @@ export default function TargetPortrait({ children }: Props) {
       {/* arms passing in front of the portrait */}
       <ArmigerLayer uid={uid} layer={front} side="front" echoes={false}>
         <CrystalPieces pool={shardsFront} />
-        <CrystalTrail pool={trailFront} look={PORTRAIT_TRAIL} />
       </ArmigerLayer>
 
       {/* for keyboards and screen readers; its click reaches the frame like any other */}

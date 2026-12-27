@@ -15,6 +15,12 @@ export const CONTACT_LINKS = {
   learningJournal: 'https://soteras.dev/learning-journal/',
 } as const;
 
+/**
+ * The learning journal (a site of its own), named CODEX on this one, with "Acta Diurna" as its Latin line: Rome's
+ * daily record, posted in the Forum. It is linked from the menu (components/MenuShell.tsx) and the About Me nameplate.
+ */
+export const CODEX = { name: 'CODEX', latin: 'Acta Diurna', href: CONTACT_LINKS.learningJournal, about: 'what I learn, day by day' } as const;
+
 export type Project = {
   title: string;
   desc: string;

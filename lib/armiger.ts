@@ -139,8 +139,10 @@ function hideAll(back: Layers, front: Layers) {
   }
 }
 
-// Crystal trail: each blade drops a small flake every SHED_MS, gone again `ms` later.
+// Crystal trail: each blade drops a small flake every SHED_MS, gone again `ms` later. In lite mode it drops them half
+// as often: the trail stays, at half the flakes to move each frame.
 const SHED_MS = 45;
+const LITE_SHED_MS = 90;
 /** ms: how long a flake lasts. width/length: half-sizes. farK: dimming behind the target. sink: how far it falls. */
 export type TrailLook = { ms: number; opacity: number; farK: number; width: number; length: number; sink: number };
 export const LOADER_TRAIL: TrailLook = { ms: 280, opacity: 0.6, farK: 0.7, width: 2.2, length: 5, sink: 6 };
@@ -158,7 +160,7 @@ function crystalTrail(back: Layers, front: Layers, look: TrailLook) {
   return {
     /** If one is due, leaves a flake by blade `i` at (x, y), a point somewhere along its length. */
     shed(i: number, now: number, x: number, y: number, scale: number, isFront: boolean) {
-      if (now - shedAt[i] < SHED_MS) return;
+      if (now - shedAt[i] < (perf.lite ? LITE_SHED_MS : SHED_MS)) return;
       shedAt[i] = now;
       flakes[i * slots + nextSlot[i]] = {
         born: now,
@@ -335,7 +337,17 @@ export function useArmiger(
  * evenly along the ellipse's length instead of evenly by angle: by angle they bunch up at the two ends, where the
  * ellipse is steepest, and spread thin across the middle, which shows when a portrait hides the far side.
  */
-export type OrbitShape = Pick<Geometry, 'cx' | 'cy' | 'tilt' | 'rings'> & { even?: number; /** seconds one blade takes to form (default FORM_S) */ form?: number };
+export type OrbitShape = Pick<Geometry, 'cx' | 'cy' | 'tilt' | 'rings'> & {
+  even?: number;
+  /** seconds one blade takes to form (default FORM_S) */
+  form?: number;
+  /**
+   * Seconds for a blade to streak in, as the project cards' arms do (useArmiger's summon: from far out, small, spinning
+   * fast, settling onto the ring), instead of crystallising in. Set, the blades arrive whole: no forming clip, no
+   * gathering crystal and no trail, which is much less to draw. The crystal pieces are still used when they break.
+   */
+  streak?: number;
+};
 
 const ARC_STEPS = 360;
 const arcTables = new Map<string, number[]>();
@@ -460,7 +472,12 @@ export type OrbitRefs = {
   trailFront: Layers;
   reveals: { current: (SVGRectElement | null)[] }; // FormWindows
   paused?: { current: boolean }; // nothing is redrawn while true (the orbit is off screen)
+  /** A performance.now() time once they are told to surge: the orbit spins up to SURGE_K times its speed, as round a clicked project card. */
+  surgeAt?: { current: number | null };
 };
+
+const SURGE_K = 4; // how much faster they whirl when surging
+const SURGE_RAMP_S = 0.25; // how long they take to get there
 
 /**
  * Drives weapons that stand upright, tip to the north, and circle until broken. Each one called crystallises
@@ -470,7 +487,7 @@ export type OrbitRefs = {
  * still in a row under the middle, and nothing bursts.
  */
 export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: OrbitShape, trailLook: TrailLook, round = 0) {
-  const { summoned, brokenAt, back, front, shardsBack, shardsFront, trailBack, trailFront, reveals, paused } = refs;
+  const { summoned, brokenAt, back, front, shardsBack, shardsFront, trailBack, trailFront, reveals, paused, surgeAt } = refs;
   const geomRef = useRef(geometry);
   useEffect(() => {
     geomRef.current = geometry;
@@ -488,7 +505,6 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
     const formed = BLADES.map(() => 0); // progress of each blade's forming; 1 = whole (keeps counting)
 
     const trail = crystalTrail(trailBack, trailFront, trailLook);
-    let wasLite = false;
     let wake: ReturnType<typeof setTimeout> | undefined;
     // a crystal piece goes in the layer its blade is on; its twin in the other layer is put away
     const piece = (j: number, isFront: boolean) => {
@@ -517,6 +533,27 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
         x = g.cx + (ARRIVAL.indexOf(i) - (BLADES.length - 1) / 2) * spacing;
         y = g.cy + 90;
         scale = 0.56;
+      } else if (g.streak) {
+        // the card burst's summon, slowed down, and then they stay
+        const ring = g.rings[blade.ring];
+        formed[i] = Infinity; // nothing to assemble
+        const s = Math.min(1, (now - at) / 1000 / g.streak);
+        const e = 1 - Math.pow(1 - s, 3); // ease-out
+        const radiusK = 2.3 - 1.3 * e;
+        // arrives spinning fast, settles into the orbit. It starts behind its place and catches up, so it travels the
+        // way the ring turns all along (a boost counted down from ahead would run it backwards as it came in).
+        const spinBoost = -2.6 * (1 - e);
+        const th = ringAngle(ring, blade.phase + ring.dir * (ring.speed * spin + spinBoost), g.even);
+        const cosT = Math.cos(g.tilt);
+        const sinT = Math.sin(g.tilt);
+        const ex = ring.rx * radiusK * Math.cos(th);
+        const ey = ring.ry * radiusK * Math.sin(th);
+        const depth = Math.sin(th);
+        isFront = depth > 0;
+        scale = ring.scale * SIZE_K[i] * (1 + 0.3 * depth) * (0.45 + 0.55 * e);
+        alpha = Math.min(1, s * 2.2) * (isFront ? 1 : 0.72);
+        x = g.cx + ex * cosT - ey * sinT;
+        y = g.cy + (ring.dy ?? 0) + ex * sinT + ey * cosT + 3 * Math.sin(spin * 4 + blade.phase * 3);
       } else {
         const ring = g.rings[blade.ring];
         formed[i] = (now - at) / 1000 / (g.form ?? FORM_S);
@@ -534,7 +571,7 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
         x = g.cx + ex * cosT - ey * sinT;
         // it rises into its place on the ring as it forms
         y = g.cy + (ring.dy ?? 0) + ex * sinT + ey * cosT + 3 * Math.sin(spin * 4 + blade.phase * 3) + FORM_SLIDE * scale * Math.pow(1 - p, 3);
-        if (p >= 1 && !perf.lite) trail.shed(i, now, x, y + (25 - Math.random() * 65) * scale, scale, isFront);
+        if (p >= 1) trail.shed(i, now, x, y + (25 - Math.random() * 65) * scale, scale, isFront);
       }
       held[i] = { x, y, scale, front: isFront };
 
@@ -622,21 +659,17 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
       }
       const t = brokenAt.current === null ? null : (now - brokenAt.current) / 1000;
 
-      // Lite mode (the page can't keep up): the weapons just form, with no gathering crystal and no trail
-      if (perf.lite && !wasLite) {
-        wasLite = true;
-        hideAll(shardsBack, shardsFront);
-        trail.clear();
-      }
-
       if (t === null) {
-        if (!still) spin += dt;
+        const surge = surgeAt?.current == null ? 0 : Math.min(1, (now - surgeAt.current) / 1000 / SURGE_RAMP_S);
+        if (!still) spin += dt * (1 + (SURGE_K - 1) * surge * surge);
         for (let k = 0; k < Math.min(summoned.current, ARRIVAL.length); k++) {
           if (arrivedAt[ARRIVAL[k]] === null) arrivedAt[ARRIVAL[k]] = now;
         }
         BLADES.forEach((_, i) => hang(i, now));
-        if (!still && !perf.lite) assemble();
-        if (!perf.lite) trail.draw(now);
+        const g = geomRef.current;
+        // lite mode keeps these too (the weapons' glow is what it drops, in globals.css); the trail just sheds less
+        if (!still && !g.streak) assemble();
+        if (!g.streak) trail.draw(now);
       } else if (!still) {
         shatter(t);
         trail.draw(now); // what was already shed finishes fading
@@ -654,5 +687,5 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
       hideAll(shardsBack, shardsFront);
       trail.clear();
     };
-  }, [enabled, round, trailLook, summoned, brokenAt, back, front, shardsBack, shardsFront, trailBack, trailFront, reveals, paused]);
+  }, [enabled, round, trailLook, summoned, brokenAt, back, front, shardsBack, shardsFront, trailBack, trailFront, reveals, paused, surgeAt]);
 }

@@ -49,7 +49,7 @@ const STARS: Star[] = [
   // layer 2: the guides, round the blade
   { id: 'studentguide', layer: 2, label: 'STUDENT GUIDE', hint: 'A field guide for CS students', href: CONTACT_LINKS.studentGuide, x: 30, y: 75, Icon: BookOpen, external: true },
   { id: 'dsa', layer: 2, label: 'DSA VISUALIZERS', hint: 'Algorithms you can watch', href: CONTACT_LINKS.dsaVisualizers, x: 74, y: 71, Icon: Binary, external: true },
-  { id: 'journal', layer: 2, label: 'JOURNAL', hint: 'My learning journal, as it grows', href: CONTACT_LINKS.learningJournal, x: 14, y: 82, Icon: Sparkles, external: true },
+  { id: 'journal', layer: 2, label: 'CODEX', hint: 'Acta Diurna: my learning journal, as it grows', href: CONTACT_LINKS.learningJournal, x: 14, y: 82, Icon: Sparkles, external: true },
   // (they sit at different heights so their labels never run into each other on a phone)
 ];
 
@@ -282,7 +282,7 @@ export default function Contact() {
                   href={s.href}
                   {...(s.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   {...(s.download ? { download: s.download } : {})}
-                  aria-label={`${s.id === 'journal' ? 'Learning journal' : `${s.label.charAt(0)}${s.label.slice(1).toLowerCase()}`}: ${s.hint}`}
+                  aria-label={`${s.id === 'journal' ? 'Codex, my learning journal' : `${s.label.charAt(0)}${s.label.slice(1).toLowerCase()}`}: ${s.hint}`}
                   className="group pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 outline-none"
                   style={{ left: `${s.x}%`, top: `${s.y}%` }}
                   onPointerEnter={(e) => {

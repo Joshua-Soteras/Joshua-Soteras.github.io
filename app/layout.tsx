@@ -34,12 +34,11 @@ export const metadata: Metadata = {
   description: 'Joshua Soteras — computer vision and software engineer.',
 };
 
-// Runs before the first paint: puts a remembered "lite" verdict (or ?perf=lite) on <html> at once, so the
-// phone-and-laptop cuts in globals.css apply from the start instead of after hydration. Mirrors lib/perf.ts
-// (key `soteras-perf`, a 7-day memory); PerfGovernor stays in charge afterwards. It also reads `?look=full`, which
+// Runs before the first paint: puts ?perf=lite on <html> at once, so the cuts in globals.css apply from the start
+// instead of after hydration. Nothing is remembered between visits (lib/perf.ts); PerfGovernor stays in charge afterwards. It also reads `?look=full`, which
 // switches off the phone-only cuts in globals.css (the weapon glow, the Contact beam) so the two looks can be
 // compared on a real phone: soteras.dev/?look=full&perf=full (perf=full also stops lite mode switching on).
-const PERF_FIRST_PAINT = `try{var d=document.documentElement,p=new URLSearchParams(location.search).get('perf'),r=localStorage.getItem('soteras-perf'),l=p==='lite'||(p!=='full'&&p!=='auto'&&r!==null&&r.indexOf('lite:')===0&&Date.now()-Number(r.slice(5))<6048e5);d.dataset.perf=l?'lite':'full';if(new URLSearchParams(location.search).get('look')==='full')d.dataset.look='full'}catch(e){}`;
+const PERF_FIRST_PAINT = `try{var d=document.documentElement,p=new URLSearchParams(location.search).get('perf'),l=p==='lite';d.dataset.perf=l?'lite':'full';if(new URLSearchParams(location.search).get('look')==='full')d.dataset.look='full'}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
