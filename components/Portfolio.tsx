@@ -381,10 +381,12 @@ export function Hero() {
     // On a wide screen the hero fills the first window (less the title bar and the window's top padding) with its content
     // centred up and down, instead of hanging under a tall empty band. Two rows on the left (the name; the About box and
     // buttons), with the portrait spanning both and centred on the whole column, as before.
+    // Big screens (1800px+, a wider column from MenuShell): a two-column page instead, the name at the top left like the
+    // other sections' titles, a wider left column with the About box stretched across it, and the portrait on the right.
     <section
       ref={ref}
       id="about"
-      className="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-6 pt-14 lg:pt-0 lg:min-h-[calc(100dvh-7rem)] lg:content-center"
+      className="grid grid-cols-1 lg:grid-cols-2 min-[1800px]:grid-cols-[1.25fr_1fr]! gap-x-12 min-[1800px]:gap-x-20 gap-y-6 min-[1800px]:gap-y-10 pt-14 lg:pt-0 lg:min-h-[calc(100dvh-7rem)] lg:content-center min-[1800px]:content-start! min-[1800px]:pt-2!"
     >
       <motion.div
         initial={{ opacity: 0, x: -50 }}
@@ -395,7 +397,7 @@ export function Hero() {
           Computer Vision / AI Software Engineer
         </h2>
         <AnimatedName />
-        <div aria-hidden="true" className="h-px w-full max-w-md bg-gradient-to-r from-foreground/70 via-glow/50 to-transparent" />
+        <div aria-hidden="true" className="h-px w-full max-w-md min-[1800px]:max-w-none bg-gradient-to-r from-foreground/70 via-glow/50 to-transparent" />
       </motion.div>
 
       <motion.div
@@ -404,7 +406,7 @@ export function Hero() {
         className="space-y-6 min-w-0 lg:col-start-1 lg:row-start-2"
       >
         {/* in the same framed card as the Experience and Projects cards; the words are there from the first frame, nothing types itself out */}
-        <div className="arms-window relative max-w-lg p-7">
+        <div className="arms-window relative max-w-lg min-[1800px]:max-w-none p-7 min-[1800px]:p-9">
           <WindowCorners />
           <div className="space-y-4">
             <p className="text-lg text-foreground/80 leading-relaxed">
@@ -459,7 +461,7 @@ export function Hero() {
         animate={{ opacity: 1, scale: 1 }}
         // 2.5rem narrower than the column: the Royal Arms overhang the portrait box by about 5.5% a side, and the page clips
         // sideways overflow, so on a phone they would lose their tips at the screen edge
-        className="relative max-w-md mx-auto w-[calc(100%-2.5rem)] mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center"
+        className="relative max-w-md mx-auto w-[calc(100%-2.5rem)] mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center min-[1800px]:self-end! min-[1800px]:-mb-12"
       >
         <SeerBackdrop />
         {/* The moon hangs above the portrait, like it does over the title in the game */}
