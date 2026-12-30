@@ -41,7 +41,8 @@ export default function MenuShell() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.35, ease: 'easeOut' }}
           // BEACON is one window tall (ContactSection.tsx), so it takes a slim, even margin instead of the usual one
-          className={`relative max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 ${section === 'beacon' ? 'py-4' : 'pt-8 md:pt-12 pb-16'}`}
+          // on big screens EXPERIENCE and PROJECTS are short for the window, so they sit in its middle instead of at the top
+          className={`relative max-w-6xl min-[1800px]:max-w-[90rem] min-[2300px]:max-w-[104rem] mx-auto px-4 sm:px-8 lg:px-12 ${section === 'beacon' ? 'py-4' : 'pt-8 md:pt-12 pb-16'} ${section === 'campaign' || section === 'quests' ? 'min-[1800px]:min-h-[calc(100dvh-4rem)] min-[1800px]:flex min-[1800px]:flex-col min-[1800px]:justify-center' : ''}`}
         >
           {/* phones: a small corner moon at the top of every section (STATUS draws its own; desktop has it in the sky, SkyMoon.tsx) */}
           {section !== 'status' && <MoonDisc className="md:hidden absolute z-0 top-3 right-4 w-12 h-12 pointer-events-none" />}

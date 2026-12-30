@@ -181,7 +181,7 @@ export default function Contact() {
       <motion.div
         viewport={{ once: true, amount: 0.15 }}
         onViewportEnter={() => setSeen(true)}
-        className={`relative mx-auto h-full w-[min(100cqw,48rem,140cqh)] [--scene-h:100cqh]${seen ? ' contact-seen' : ''}`}
+        className={`relative mx-auto h-full w-[min(100cqw,48rem,140cqh)] min-[1800px]:w-[min(100cqw,66rem,140cqh)] [--scene-h:100cqh]${seen ? ' contact-seen' : ''}`}
         style={{ ['--fire-y' as string]: `${FIRE.y}%` }}
       >
         {/* the beam of light from the blade, and the starlight it catches */}
@@ -190,7 +190,7 @@ export default function Contact() {
 
         {/* the weapons left standing in the earth round the blade, like the Keyblade Graveyard; behind the stars and the blade.
             Each is a link to a project or a role (lib/armTargets.ts). */}
-        <WeaponGraveyard arms={arms} className="absolute bottom-0 left-1/2 w-[min(max(26rem,130%),62rem,110cqh)] -translate-x-1/2" />
+        <WeaponGraveyard arms={arms} className="absolute bottom-0 left-1/2 w-[min(max(26rem,130%),62rem,110cqh)] min-[1800px]:w-[min(115%,76rem,110cqh)] -translate-x-1/2" />
 
         {/* motes of light floating up the beam toward the stars */}
         {MOTES.map((m, i) => (
