@@ -59,14 +59,6 @@
   --night: 1;
 }
 
-/* Big screens scale the whole interface up, as a game's menus do, instead of leaving the MacBook-sized layout as an
-   island in the middle. Sizes are in rem (px lengths were converted), so they all follow this root size: 16px up to a
-   1512 x 860 window (a 14" MacBook's), then growing with whichever of width or height runs out first, so a section
-   still fits the window it was laid out for. Phones, tablets and smaller laptops keep 16px. */
-@media (min-width: 1024px) {
-  html { font-size: clamp(16px, min(100vw / 94.5, 100vh / 53.75), 28px); }
-}
-
 /* The Contact scene is wider than a phone's column on purpose; clipping sideways overflow stops it widening
    the layout viewport, which made taps land low and let the page pan sideways (measured 2026-12-24; #contact
    clips it too). `clip` on BOTH html and body: with `hidden` on body and `clip` on html, body would stop
