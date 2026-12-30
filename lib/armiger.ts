@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { perf } from './perf';
 import { LAYOUT, ringsFor, type Ring } from './orbitLayouts';
 
 /**
  * The "Armiger": spectral Royal Arms that materialise around a target, orbit it in a ring
  * (some passing behind, some in front), then launch outward and fade.
  *
- * Positions are driven frame-by-frame straight onto SVG <g> elements (no React re-renders).
+ * Positions are driven frame by frame straight onto the elements (no React re-renders). Each weapon is its own small
+ * <svg> on its own compositor layer (components/Armiger.tsx), moved with a CSS transform: the browser draws a weapon
+ * once and then only slides, turns and fades that picture, instead of redrawing every weapon on every frame (which is
+ * what moving them by SVG attributes inside one shared drawing made it do). Only the crystal pieces and flakes, small
+ * plain triangles in a drawing of their own, still move by SVG attributes.
  * Coordinates live in whatever viewBox the layers use: the portrait uses the 400×400 sigil
  * viewBox, project cards use a 1:1 pixel viewBox sized to the card.
  */
@@ -117,12 +120,14 @@ export function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-type Layers = { current: (SVGGElement | null)[] };
+type Layers = { current: (Element | null)[] };
 
 /**
- * Sets an SVG attribute only if its value is different from the last one set through here. The orbit
+ * Sets an opacity or transform only if it is different from the last one set through here. The orbit
  * runs every frame over hundreds of tiny shapes, most of them hidden; rewriting a hidden shape's opacity
  * to "0" sixty times a second still makes the browser re-check its style each time.
+ * A weapon (its own <svg> in a <div>, see components/Armiger.tsx) takes it as CSS on the <div>, which the compositor applies without redrawing
+ * it; anything else (crystal pieces, flakes, afterimages) as an SVG attribute.
  */
 function put(el: Element | null | undefined, name: 'opacity' | 'transform', value: string) {
   if (!el) return;
@@ -130,7 +135,30 @@ function put(el: Element | null | undefined, name: 'opacity' | 'transform', valu
   const key = name === 'opacity' ? '__o' : '__t';
   if (memo[key] === value) return;
   memo[key] = value;
-  el.setAttribute(name, value);
+  if (isBlade(el)) (el as HTMLElement).style[name] = value;
+  else el.setAttribute(name, value);
+}
+
+const isBlade = (el: Element) => el.tagName === 'DIV';
+/** Whether a weapon is showing (put last gave it an opacity other than 0). */
+const showing = (el: Element) => (el as unknown as { __o?: string }).__o !== '0';
+/** The group inside a weapon's <svg> that holds its drawing: what the forming window clips, and the parent of its afterimages. */
+const drawingOf = (el: Element | null | undefined) => el?.firstElementChild?.firstElementChild ?? null;
+
+/**
+ * A weapon's CSS transform: its pivot (the point (10, 50) of its drawing, which the layer has put at the element's
+ * origin) goes to (x, y), turned `angle` degrees and scaled. The element is drawn `res` times larger than its natural
+ * size, so the browser rasterises it sharp at the largest size it will reach; the scale here makes up for that.
+ */
+function bladeTransform(el: Element, x: number, y: number, angle: number, scale: number) {
+  const res = Number((el as HTMLElement).dataset.res) || 1;
+  return `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${angle.toFixed(1)}deg) scale(${(scale / res).toFixed(4)})`;
+}
+
+/** The largest a weapon gets in this orbit, relative to its drawing: how large its layer should rasterise it (see bladeTransform). */
+export function bladeRes(rings: readonly Ring[]) {
+  const ring = Math.max(...rings.map((r) => r.scale));
+  return Math.max(1, ring * 1.3 * Math.max(...SIZE_K)); // 1.3: the near side of the ring is drawn bigger
 }
 
 function hideAll(back: Layers, front: Layers) {
@@ -139,28 +167,47 @@ function hideAll(back: Layers, front: Layers) {
   }
 }
 
-// Crystal trail: each blade drops a small flake every SHED_MS, gone again `ms` later. In lite mode it drops them half
-// as often: the trail stays, at half the flakes to move each frame.
+// Crystal trail: each blade drops a small flake every SHED_MS, gone again `ms` later.
 const SHED_MS = 45;
-const LITE_SHED_MS = 90;
 /** ms: how long a flake lasts. width/length: half-sizes. farK: dimming behind the target. sink: how far it falls. */
 export type TrailLook = { ms: number; opacity: number; farK: number; width: number; length: number; sink: number };
 export const LOADER_TRAIL: TrailLook = { ms: 280, opacity: 0.6, farK: 0.7, width: 2.2, length: 5, sink: 6 };
 export const PORTRAIT_TRAIL: TrailLook = { ms: 613, opacity: 0.8, farK: 0.75, width: 2.7, length: 6, sink: 9 };
 export const trailSlots = (look: TrailLook) => Math.ceil(look.ms / SHED_MS); // flakes per blade
 
-/** Moves a fixed pool of flakes about (see CrystalTrail): trailSlots per blade, in a far and a near layer. */
-function crystalTrail(back: Layers, front: Layers, look: TrailLook) {
+type Canvas = { current: HTMLCanvasElement | null };
+
+/**
+ * The crystal trail, painted on a <canvas> per layer (see ArmigerLayer's `trail`): each frame it is cleared and the live
+ * flakes painted again, which is what a canvas is made for. It used to be a pool of a couple of hundred SVG groups
+ * moved by attribute, every one of them restyled and redrawn each frame.
+ * The layer writes how its canvas maps the orbit's units onto pixels into `data-k`, `data-x` and `data-y`.
+ */
+function crystalTrail(back: Canvas, front: Canvas, look: TrailLook) {
   const slots = trailSlots(look);
   type Flake = { born: number; x: number; y: number; k: number; turn: number; front: boolean };
   const flakes: (Flake | null)[] = Array(BLADES.length * slots).fill(null);
   const shedAt = BLADES.map(() => 0);
   const nextSlot = BLADES.map(() => 0);
+  const painted = [false, false]; // whether each canvas has anything on it, so an idle one is not cleared every frame
+  let arcane = '';
+  let arcaneAt = -Infinity;
+
+  const wipe = (c: HTMLCanvasElement | null, side: number) => {
+    const ctx = c?.getContext('2d');
+    if (!c || !ctx) return null;
+    if (painted[side]) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, c.width, c.height);
+      painted[side] = false;
+    }
+    return ctx;
+  };
 
   return {
     /** If one is due, leaves a flake by blade `i` at (x, y), a point somewhere along its length. */
     shed(i: number, now: number, x: number, y: number, scale: number, isFront: boolean) {
-      if (now - shedAt[i] < (perf.lite ? LITE_SHED_MS : SHED_MS)) return;
+      if (now - shedAt[i] < SHED_MS) return;
       shedAt[i] = now;
       flakes[i * slots + nextSlot[i]] = {
         born: now,
@@ -174,23 +221,53 @@ function crystalTrail(back: Layers, front: Layers, look: TrailLook) {
     },
     /** Once a frame: what has been shed stays where it fell, shrinking, fading and sinking a little. */
     draw(now: number) {
-      flakes.forEach((f, j) => {
-        if (!f) return;
-        const age = (now - f.born) / look.ms;
-        const here = (f.front ? front : back).current[j];
-        put((f.front ? back : front).current[j], 'opacity', '0');
-        if (!here) return;
-        if (age >= 1) {
-          put(here, 'opacity', '0');
-          flakes[j] = null;
-          return;
+      [back, front].forEach((ref, side) => {
+        const c = ref.current;
+        const ctx = wipe(c, side);
+        if (!c || !ctx) return;
+        const k = Number(c.dataset.k);
+        const ox = Number(c.dataset.x);
+        const oy = Number(c.dataset.y);
+        if (!(k > 0)) return;
+        if (now - arcaneAt > 1000) {
+          arcane = getComputedStyle(c).getPropertyValue('--arcane').trim() || '#6f9cff';
+          arcaneAt = now;
         }
-        const k = f.k * (1 - 0.5 * age);
-        put(here, 'transform', `translate(${f.x.toFixed(2)} ${(f.y + look.sink * age).toFixed(2)}) rotate(${f.turn.toFixed(1)}) scale(${k.toFixed(3)})`);
-        put(here, 'opacity', (look.opacity * (1 - age) * (f.front ? 1 : look.farK)).toFixed(3));
+        const { width: w, length: l } = look;
+        flakes.forEach((f, j) => {
+          if (!f || f.front !== (side === 1)) return;
+          const age = (now - f.born) / look.ms;
+          if (age >= 1) {
+            flakes[j] = null;
+            return;
+          }
+          const s = f.k * (1 - 0.5 * age) * k;
+          const turn = (f.turn * Math.PI) / 180;
+          const cos = Math.cos(turn) * s;
+          const sin = Math.sin(turn) * s;
+          ctx.setTransform(cos, sin, -sin, cos, ox + f.x * k, oy + (f.y + look.sink * age) * k);
+          ctx.globalAlpha = look.opacity * (1 - age) * (f.front ? 1 : look.farK);
+          ctx.fillStyle = '#dcebff';
+          ctx.beginPath();
+          ctx.moveTo(0, -l);
+          ctx.lineTo(w, 0);
+          ctx.lineTo(0, l);
+          ctx.fill();
+          ctx.fillStyle = arcane;
+          ctx.beginPath();
+          ctx.moveTo(0, -l);
+          ctx.lineTo(-w, 0);
+          ctx.lineTo(0, l);
+          ctx.fill();
+          painted[side] = true;
+        });
       });
     },
-    clear: () => hideAll(back, front),
+    clear: () => {
+      flakes.fill(null);
+      wipe(back.current, 0);
+      wipe(front.current, 1);
+    },
   };
 }
 
@@ -272,20 +349,21 @@ function placeBlades(t: number, g: Geometry, back: Layers, front: Layers, stateO
     const depth = Math.sin(th); // > 0: lower half of the ring → nearer the viewer
     const isFront = depth > 0;
     const scale = ring.scale * sizeK * SIZE_K[i] * (1 + 0.3 * depth);
-    const transform = `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${angle.toFixed(1)}) scale(${scale.toFixed(3)}) translate(-10 -50)`;
     const opacity = (alpha * (isFront ? 1 : 0.72)).toFixed(3);
 
     const here = (isFront ? front : back).current[i];
     const other = (isFront ? back : front).current[i];
-    put(here, 'transform', transform);
-    put(here, 'opacity', opacity);
     put(other, 'opacity', '0');
 
     if (here) {
-      // afterimages trail sideways, opposite to the direction of travel (children 0/1 are the echoes)
+      put(here, 'transform', bladeTransform(here, x, y, angle, scale));
+      put(here, 'opacity', opacity);
+      // afterimages trail sideways, opposite to the direction of travel (children 0/1 are the echoes). They change
+      // only when a blade turns round, so its picture is redrawn only then.
       const side = hx >= 0 ? 1 : -1;
-      put(here.children[0], 'transform', `translate(${-side * 16} 0)`);
-      put(here.children[1], 'transform', `translate(${-side * 8} 0)`);
+      const drawing = drawingOf(here);
+      put(drawing?.children[0], 'transform', `translate(${-side * 16} 0)`);
+      put(drawing?.children[1], 'transform', `translate(${-side * 8} 0)`);
     }
   });
 }
@@ -468,8 +546,8 @@ export type OrbitRefs = {
   front: Layers;
   shardsBack: Layers; // CrystalPieces, one pool per layer
   shardsFront: Layers;
-  trailBack: Layers; // CrystalTrail, likewise
-  trailFront: Layers;
+  trailBack: Canvas; // the trail's canvases (ArmigerLayer's `trail`)
+  trailFront: Canvas;
   reveals: { current: (SVGRectElement | null)[] }; // FormWindows
   paused?: { current: boolean }; // nothing is redrawn while true (the orbit is off screen)
   /** A performance.now() time once they are told to surge: the orbit spins up to SURGE_K times its speed, as round a clicked project card. */
@@ -578,19 +656,21 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
       const here = (isFront ? front : back).current[i];
       const other = (isFront ? back : front).current[i];
       put(other, 'opacity', '0');
-      other?.removeAttribute('clip-path');
+      drawingOf(other)?.removeAttribute('clip-path');
       if (!here) return;
       // always exactly upright, tip to the north, with no lean (the shapes are drawn tip-up)
-      put(here, 'transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(3)}) translate(-10 -50)`);
+      put(here, 'transform', bladeTransform(here, x, y, 0, scale));
       put(here, 'opacity', alpha.toFixed(3));
-      // the clip is read in the blade's own drawing (tip 0, pommel 100), so it opens pommel first
+      // the clip is read in the blade's own drawing (tip 0, pommel 100), so it opens pommel first. While it opens, this one
+      // weapon's picture is redrawn each frame; once whole, it is only moved.
       const reveal = reveals.current[i];
+      const drawing = drawingOf(here);
       if (steel < 1 && reveal?.parentElement) {
         reveal.setAttribute('y', (102 - 104 * steel).toFixed(2));
         reveal.setAttribute('height', (104 * steel).toFixed(2));
-        here.setAttribute('clip-path', `url(#${reveal.parentElement.id})`);
-      } else {
-        here.removeAttribute('clip-path');
+        drawing?.setAttribute('clip-path', `url(#${reveal.parentElement.id})`);
+      } else if (drawing?.hasAttribute('clip-path')) {
+        drawing.removeAttribute('clip-path');
       }
     };
 
@@ -622,7 +702,7 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
       BLADES.forEach((_, i) => {
         for (const layer of [back, front]) {
           const el = layer.current[i];
-          if (el && el.getAttribute('opacity') !== '0') put(el, 'opacity', whole);
+          if (el && showing(el)) put(el, 'opacity', whole);
         }
       });
       // ...which then fly apart, away from the middle, tumbling and fading
@@ -667,7 +747,6 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
         }
         BLADES.forEach((_, i) => hang(i, now));
         const g = geomRef.current;
-        // lite mode keeps these too (the weapons' glow is what it drops, in globals.css); the trail just sheds less
         if (!still && !g.streak) assemble();
         if (!g.streak) trail.draw(now);
       } else if (!still) {
@@ -683,7 +762,7 @@ export function useArmigerOrbit(enabled: boolean, refs: OrbitRefs, geometry: Orb
       cancelAnimationFrame(raf);
       clearTimeout(wake);
       hideAll(back, front);
-      for (const layer of [back, front]) layer.current.forEach((g) => g?.removeAttribute('clip-path'));
+      for (const layer of [back, front]) layer.current.forEach((g) => drawingOf(g)?.removeAttribute('clip-path'));
       hideAll(shardsBack, shardsFront);
       trail.clear();
     };

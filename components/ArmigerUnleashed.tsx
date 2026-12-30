@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { CIRCLE_GEOMETRY, UNLEASH_EVENT, prefersReducedMotion, unleashedGeometry, useArmiger } from '@/lib/armiger';
+import { CIRCLE_GEOMETRY, UNLEASH_EVENT, bladeRes, prefersReducedMotion, unleashedGeometry, useArmiger } from '@/lib/armiger';
 import { play } from '@/lib/sfx';
 import { ArmigerDefs, ArmigerLayer, OrbitHalos } from './Armiger';
 
@@ -15,8 +15,8 @@ const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'Ar
 export default function ArmigerUnleashed() {
   const [run, setRun] = useState<{ id: number; w: number; h: number } | null>(null);
   const runId = useRef(0);
-  const back = useRef<(SVGGElement | null)[]>([]);
-  const front = useRef<(SVGGElement | null)[]>([]);
+  const back = useRef<(Element | null)[]>([]);
+  const front = useRef<(Element | null)[]>([]);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
   useEffect(() => {
@@ -60,16 +60,17 @@ export default function ArmigerUnleashed() {
 
   if (!run) return null;
   const viewBox = `0 0 ${run.w} ${run.h}`;
+  const res = bladeRes(geometry.rings); // the blades get large here: rasterise them that large
   return (
     <div key={run.id} aria-hidden="true" className="fixed inset-0 z-[80] pointer-events-none overflow-hidden">
       <div className="unleash-vignette absolute inset-0" />
       <div className="unleash-flash absolute inset-0" />
 
       <ArmigerDefs uid={uid} />
-      <ArmigerLayer uid={uid} layer={back} side="back" viewBox={viewBox}>
+      <ArmigerLayer uid={uid} layer={back} side="back" viewBox={viewBox} res={res}>
         <OrbitHalos g={geometry} side="back" castId={run.id} />
       </ArmigerLayer>
-      <ArmigerLayer uid={uid} layer={front} side="front" viewBox={viewBox}>
+      <ArmigerLayer uid={uid} layer={front} side="front" viewBox={viewBox} res={res}>
         <OrbitHalos g={geometry} side="front" castId={run.id} />
       </ArmigerLayer>
 

@@ -67,12 +67,12 @@ type Props = {
 export default function TargetPortrait({ children }: Props) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const root = useRef<HTMLDivElement>(null);
-  const back = useRef<(SVGGElement | null)[]>([]);
-  const front = useRef<(SVGGElement | null)[]>([]);
-  const shardsBack = useRef<(SVGGElement | null)[]>([]);
-  const shardsFront = useRef<(SVGGElement | null)[]>([]);
-  const trailBack = useRef<(SVGGElement | null)[]>([]);
-  const trailFront = useRef<(SVGGElement | null)[]>([]);
+  const back = useRef<(Element | null)[]>([]);
+  const front = useRef<(Element | null)[]>([]);
+  const shardsBack = useRef<(Element | null)[]>([]);
+  const shardsFront = useRef<(Element | null)[]>([]);
+  const trailBack = useRef<HTMLCanvasElement>(null); // no trail here (the arms streak in), so never mounted
+  const trailFront = useRef<HTMLCanvasElement>(null);
   const reveals = useRef<(SVGRectElement | null)[]>([]);
   const summoned = useRef(0);
   const brokenAt = useRef<number | null>(null);
@@ -134,10 +134,12 @@ export default function TargetPortrait({ children }: Props) {
     <div ref={root} onClick={press} className="group relative w-full aspect-square text-glow cursor-pointer">
       <ArmigerDefs uid={uid} />
 
+      {/* the target selector, turning. The whole drawing turns, so it is the box that rotates (on the GPU): turning a group
+          inside the svg would repaint the ring every frame. Its glow is stacked strokes: Safari ignores filters on SVG shapes */}
+      <div className="target-spin absolute inset-0" aria-hidden="true">
       <svg viewBox="0 0 400 400" className="absolute inset-0 w-full h-full overflow-visible" fill="none" aria-hidden="true" focusable="false">
-        {/* the target selector. Its glow is stacked strokes: Safari ignores filters on SVG shapes */}
         <g className="target-frame" stroke="currentColor">
-          <g className="target-spin">
+          <g>
             {ring(RING, 14, 0.07)}
             {ring(RING, 7, 0.12)}
             {ring(RING, 1.8, 0.95)}
@@ -154,8 +156,8 @@ export default function TargetPortrait({ children }: Props) {
             ))}
           </g>
         </g>
-
       </svg>
+      </div>
 
       {/* arms circling behind the portrait */}
       <ArmigerLayer uid={uid} layer={back} side="back" echoes={false}>
