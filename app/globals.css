@@ -28,17 +28,20 @@
    --night            1 at night, 0 at dawn — fades stars and moon
 ─────────────────────────────────────────────────────────────────────────────── */
 :root {
-  --background: #eef0ee;
-  --foreground: #0f1a2b;
-  --accent: #a35f24;
-  --gold: #9a7420;
-  --arcane: #2c5bb5;
-  --glow: #3d73d4;
-  --blade-tip: #8fb2ee; /* sword tips: white vanishes on the pale dawn sky */
+  --background: #e9e1d9; /* dawn: a warm, soft off-white (was a cooler, brighter #eef0ee) */
+  /* dawn's palette, made for the sunrise sky: deep plum ink, and the weapons as steel caught by the rising sun,
+     pale gold at the tip through amber to a deep rose (the tip isn't white: it would vanish on the light sky) */
+  --foreground: #2b1e2c;
+  --accent: #b0582a;
+  --gold: #a66a14;
+  --arcane: #9c4466;
+  --glow: #d27a45;
+  --blade-tip: #ffe2b4;
   --term-fg: #cfe6ff;
-  --sky-top: #cddae8;
-  --sky-bottom: #f1eee4;
-  --cloud-filter: brightness(0) invert(1) opacity(0.7); /* the night cloud textures, as plain white */
+  /* dawn: the sun just under the horizon. Dusky blue overhead, a rose band, peach low down (NightSky.tsx adds the sun's glow) */
+  --sky-top: #93a5c5;
+  --sky-mid: #cdb7c5;
+  --sky-bottom: #f1c7a2;
   --night: 0;
 }
 
@@ -52,7 +55,7 @@
   --blade-tip: #ffffff;
   --sky-top: #0d171c; /* the dark teal-slate of a moonlit, overcast night */
   --sky-bottom: #142328;
-  --cloud-filter: none;
+  --sky-mid: #111e23;
   --night: 1;
 }
 
@@ -96,8 +99,13 @@ body {
 }
 .animate-twinkle { animation: twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite; }
 
-/* The glow around the weapons (the Royal Arms layers). Lite mode switches it off. */
+/* The glow around the weapons: each weapon is its own layer (components/Armiger.tsx), so the glow is drawn once per weapon
+   and slides with it. Phones leave it out (section 2 near the end of this file). */
 .armiger-glow { filter: drop-shadow(0 0 7px var(--glow)); }
+/* Each weapon, and the crystal drawn under them, on a compositor layer of its own: moved and faded by the GPU, never
+   redrawn for it. Do not move the weapons by rewriting SVG attributes every frame (see lib/armiger.ts): that redraws them all. */
+.armiger-blade { will-change: transform, opacity; }
+.armiger-under { will-change: transform; }
 
 /* Clouds: each layer holds two copies of a texture that tiles left to right, and slides by exactly
    one copy, so the loop has no seam. A copy is at least 1200px wide so phones don't squash it. */
@@ -109,10 +117,14 @@ body {
   width: calc(2 * max(100vw, 1200px));
   background-size: 50% 100%;
   background-repeat: repeat-x;
-  filter: var(--cloud-filter);
+  /* dawn: sunrise-tinted copies of the textures, made once by scripts/make_dawn_clouds.mjs (this used to be a CSS filter,
+     brightness(0) invert(1) opacity(0.7), recomputed as each layer moved). Night, and the always-night loading screen: as drawn. */
+  background-image: var(--cloud-dawn);
   animation: cloud-drift var(--dur, 180s) steps(var(--steps, 3600)) infinite;
   will-change: transform;
 }
+.dark .cloud-layer,
+.boot-sky .cloud-layer { background-image: var(--cloud-night); }
 @keyframes cloud-drift {
   to { transform: translate3d(-50%, 0, 0); }
 }
@@ -261,9 +273,9 @@ body {
 .group:hover .arms-flare { opacity: 0.8; }
 
 /* The light of the Ascension Grid's target, on the selected role's card and logo mount: pale
-   white-blue with a soft halo at night, ink blue on the dawn sky. */
+   white-blue with a soft halo at night, rose and amber on the dawn sky. */
 .target-glow { --target-ink: #eaf2ff; --target-halo: 168 196 255; }
-html:not(.dark) .target-glow { --target-ink: #2c5bb5; --target-halo: 61 115 212; }
+html:not(.dark) .target-glow { --target-ink: #8e3a5c; --target-halo: 210 122 69; }
 .arms-window.target-glow {
   border-color: color-mix(in srgb, var(--target-ink) 58%, transparent);
   box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.18), 0 0 18px -2px rgb(var(--target-halo) / 0.42),
@@ -329,19 +341,20 @@ html:not(.dark) .target-glow { --target-ink: #2c5bb5; --target-halo: 61 115 212;
 
 /* ── Transmutation circle ─────────────────────────────────────────────────── */
 @keyframes sigil-spin { to { transform: rotate(360deg); } }
-.sigil-spin     { transform-origin: 200px 200px; animation: sigil-spin 120s linear infinite; }
-.sigil-spin-rev { transform-origin: 200px 200px; animation: sigil-spin 160s linear infinite reverse; }
+/* these turn whole boxes (HTML elements), so the compositor turns them without repainting their drawings */
+.sigil-spin     { transform-origin: 50% 50%; animation: sigil-spin 120s linear infinite; }
+.sigil-spin-rev { transform-origin: 50% 50%; animation: sigil-spin 160s linear infinite reverse; }
 
 /* The portrait's frame (TargetPortrait): the grid's target selector, dimmed, and the Seer's crest */
 .target-frame { color: #eaf2ff; opacity: 0.6; }
-.target-spin  { transform-origin: 200px 200px; animation: sigil-spin 48s linear infinite; }
+.target-spin  { transform-origin: 50% 50%; animation: sigil-spin 48s linear infinite; }
 .seer-backdrop {
   opacity: 0.2;
   -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 104%);
   mask-image: radial-gradient(closest-side, #000 58%, transparent 104%);
 }
 /* pale light would vanish on the dawn sky, so both turn to ink */
-html:not(.dark) .target-frame { color: #27456f; opacity: 0.7; }
+html:not(.dark) .target-frame { color: #5b3450; opacity: 0.7; }
 html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180deg); }
 
 @keyframes sigil-breathe {
@@ -380,6 +393,12 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
   50%      { transform: translateX(3px); }
 }
 .sword-cursor { animation: cursor-nudge 1.2s ease-in-out infinite; }
+/* the menu keeps a sword on every entry, hidden until pointed at: only the one showing nudges (eight hidden ones used to, all the time) */
+.menu-sword .sword-cursor { animation: none; }
+.menu-item:focus-visible .menu-sword .sword-cursor { animation: cursor-nudge 1.2s ease-in-out infinite; }
+@media (hover: hover) {
+  .menu-item:hover .menu-sword .sword-cursor { animation: cursor-nudge 1.2s ease-in-out infinite; }
+}
 
 .menu-streak {
   height: 2px;
@@ -544,18 +563,18 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 }
 
 /* ── The haven: the Sword of the Father (components/Contact.tsx, FatherBlade.tsx) ───────────
-   The blade's light breathes slowly rather than flickering. Lite mode and reduced motion keep it still. */
+   The blade's light breathes slowly rather than flickering. Reduced motion keeps it still. */
 @keyframes blade-pulse {
   0%, 100% { opacity: 0.72; transform: scale(1); }
   50%      { opacity: 1;    transform: scale(1.06); }
 }
-.blade-halo { transform-box: fill-box; transform-origin: 50% 50%; animation: blade-pulse 4.2s ease-in-out infinite; }
+/* each light is its own svg box (FatherBlade.tsx) so the GPU pulses it; --o is its centre within the box */
+.blade-halo { transform-origin: var(--o, 50% 50%); animation: blade-pulse 4.2s ease-in-out infinite; }
 @keyframes blade-glint {
   0%, 100% { opacity: 0.65; transform: scale(0.75); }
   50%      { opacity: 1;    transform: scale(1.25); }
 }
-.blade-glint { transform-box: fill-box; transform-origin: 50% 50%; animation: blade-glint 3.1s ease-in-out infinite; }
-html[data-perf='lite'] .blade-halo, html[data-perf='lite'] .blade-glint { animation: none; }
+.blade-glint { transform-origin: var(--o, 50% 50%); animation: blade-glint 3.1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .blade-halo, .blade-glint { animation: none; } }
 
 
@@ -738,7 +757,9 @@ html:not(.dark) .ascension.arms-window {
 .asc-motion .asc-reticle { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.25, 1); }
 .asc-motion .asc-arrive { animation: asc-arrive 0.32s ease-out; }
 @keyframes asc-arrive { from { transform: scale(1.32); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.asc-flare { mix-blend-mode: plus-lighter; }
+/* the reticle's flare: a box of its own over the grid (AscensionGrid.tsx), breathing on the GPU */
+.asc-flare { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: plus-lighter; }
+.asc-flare > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .asc-motion .asc-flare { animation: asc-flare 3.2s ease-in-out infinite; }
 @keyframes asc-flare { 0%, 100% { opacity: 0.68; } 50% { opacity: 1; } }
 .asc-foot {
@@ -815,7 +836,7 @@ html:not(.dark) .ascension.arms-window {
 }
 
 /* ── Keeping it smooth ───────────────────────────────────────────────────────
-   lib/perf.ts and components/PerfGovernor.tsx drive these two. The sky keeps drifting while you scroll. */
+   lib/perf.ts (useOffscreenPause) drives the first. The sky keeps drifting while you scroll. */
 
 /* 1. Sections well out of view stop animating altogether (see useOffscreenPause). */
 [data-offscreen] *,
@@ -824,40 +845,8 @@ html:not(.dark) .ascension.arms-window {
   animation-play-state: paused !important;
 }
 
-/* 2. Lite mode: set when the page can't keep up (or by ?perf=lite). Everything you read or click
-   stays; the decoration that costs a repaint on every frame goes. */
-html[data-perf='lite'] .cloud-layer { animation: none; will-change: auto; }
-html[data-perf='lite'] .animate-twinkle { animation: none; opacity: 0.7; }
-html[data-perf='lite'] .animate-twinkle-dim { animation: none; }
-html[data-perf='lite'] .armiger-glow { filter: none; }
-html[data-perf='lite'] .arms-window.target-glow.is-active::after { animation: none; opacity: 0.5; }
-html[data-perf='lite'] .animate-arcane-border,
-html[data-perf='lite'] .exp-active,
-html[data-perf='lite'] .animate-sigil-breathe,
-html[data-perf='lite'] .sigil-spin,
-html[data-perf='lite'] .sigil-spin-rev,
-html[data-perf='lite'] .target-spin { animation: none; }
-html[data-perf='lite'] .asc-motion .asc-shimmer-a,
-html[data-perf='lite'] .asc-motion .asc-shimmer-b,
-html[data-perf='lite'] .asc-motion .asc-flare { animation: none; }
-html[data-perf='lite'] .shooting-star { display: none; }
-/* letters still arrive in the weapons' colours, just without the blurred glow around each one */
-@keyframes mf-ignite-lite {
-  0%   { opacity: 0; color: transparent; }
-  30%  { opacity: 1; color: var(--blade-tip); }
-  65%  { opacity: 1; color: var(--glow); }
-}
-@keyframes mf-dissolve-lite { to { opacity: 0; color: transparent; } }
-html[data-perf='lite'] .mf-ignite .mf-letter { animation-name: mf-ignite-lite; }
-html[data-perf='lite'] .mf-dissolve .mf-letter { animation-name: mf-dissolve-lite; }
-html[data-perf='lite'] .mf-glint .mf-letter { animation: none; }
-html[data-perf='lite'] .mf-blade { display: none; }
-
-/* Lite mode leaves the Royal Arms whole (engraving, shine and inlay): half-drawn weapons cost the site more than they save. */
-
-/* 3. Phones and tablets start lean (the glow and the Contact beam; not the clouds). The same cuts as lite mode, from the first paint, by what the device is
-   (a coarse pointer) rather than by how it ran, because lite mode decides too late to help on a phone: it
-   needs about four seconds of frame timing, and Safari does not report memory or core count.
+/* 2. Phones and tablets leave out the glow and the Contact beam extras, decided by what the device is (a coarse pointer),
+   the same on every visit. There is no lite mode any more: every desktop visit gets the same full look.
    MEASURED 2026-12-24 (software-rendered WebKit, iPhone size, 3x): nothing painted for ~13 s, and the cause was
    the drop-shadow below, on a full-stage SVG that moves every frame; with it off the first frame took 0.3 s. */
 @media (pointer: coarse) {
@@ -871,13 +860,7 @@ html[data-perf='lite'] .mf-blade { display: none; }
    never measured to be a problem (only the glow above was), and it runs fine on an iPhone Pro: see docs/perf/README.md. */
 
 /* Contact scene: the light beam and its glow stop pulsing, the rising motes and travelling dashes go, and the
-   blend mode that forced the whole scene into an offscreen layer is dropped. Lite mode and phones only. */
-html[data-perf='lite'] .haven-beam,
-html[data-perf='lite'] .haven-skyglow { animation: none; }
-html[data-perf='lite'] .beam-mote,
-html[data-perf='lite'] .ray-pulse { display: none; }
-html[data-perf='lite'].dark .haven-beam,
-html[data-perf='lite'].dark .haven-skyglow { mix-blend-mode: normal; }
+   blend mode that forced the whole scene into an offscreen layer is dropped. Phones only. */
 @media (pointer: coarse) {
   html:not([data-look='full']) .haven-beam,
   html:not([data-look='full']) .haven-skyglow { animation: none; }

@@ -4,7 +4,7 @@ import { useRef, useState, useSyncExternalStore } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { WindowCorners } from '../ArmsWindow';
-import { Beads, Beam, Emblem, FaintLink, GridDefs, Junction, Medallion, R, Reticle, Sealed, Sigil, type Pt, type Tone } from './art';
+import { Beads, Beam, Emblem, FaintLink, GridDefs, Junction, Medallion, R, Reticle, ReticleFlare, Sealed, Sigil, type Pt, type Tone } from './art';
 import { GRIDS, usesOf, type Grid, type Side, type Skill } from '@/lib/skills';
 import { play } from '@/lib/sfx';
 
@@ -278,6 +278,16 @@ export default function AscensionGrid() {
               </g>
             </g>
           </svg>
+          {/* the reticle's flare, following it (its own layer: see ReticleFlare) */}
+          <div className="asc-flare" aria-hidden="true">
+          <svg viewBox={layout.view} focusable="false">
+            <g className="asc-reticle" style={{ transform: `translate(${aim[0]}px, ${aim[1]}px) scale(${!active && narrow ? 0.74 : 1})` }}>
+              <g key={`${grid.id}-${targetId}`} className="asc-arrive">
+                <ReticleFlare />
+              </g>
+            </g>
+          </svg>
+          </div>
         </div>
 
         <div className="asc-foot">

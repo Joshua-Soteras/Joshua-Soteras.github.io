@@ -4,8 +4,9 @@ import { useState, useEffect, useRef, useCallback, useId, useMemo, useSyncExtern
 import { motion } from 'motion/react';
 import { MoonDisc } from './Moon';
 import { CloudLayers, StarField } from './NightSky';
-import { ArmigerDefs, ArmigerLayer, CrystalPieces, CrystalTrail, FormWindows } from './Armiger';
+import { ArmigerDefs, ArmigerLayer, CrystalPieces, FormWindows } from './Armiger';
 import { ARMS_COUNT, LOADER_SPEED, LOADER_TRAIL, loaderGeometry, prefersReducedMotion, useArmigerOrbit } from '@/lib/armiger';
+import { play } from '@/lib/sfx';
 
 const COARSE = '(pointer: coarse)';
 function subscribeCoarse(notify: () => void) {
@@ -39,7 +40,10 @@ const STEP_MS = 360 / LOADER_SPEED; // ...then one more each step
 const SETTLE_MS = 800 / LOADER_SPEED; // the last one finishes forming before UNLEASH appears
 const LOAD_MS = FIRST_MS + (ARMS_COUNT - 1) * STEP_MS + SETTLE_MS; // the whole build-up, until UNLEASH appears
 const LINE_MS = LOAD_MS / LOADING_LINES.length; // the loading line changes this often: slower than the weapons arrive
-const LEAVE_MS = 650; // the burst is well under way when the site starts to show
+// Unleash plays the hero portrait's click (TargetPortrait.tsx): the arms whirl up to speed, as round a clicked project
+// card, then burst into crystal, and the site starts to show once the burst is well under way.
+const SURGE_MS = 450;
+const LEAVE_MS = 650; // after the burst begins
 // The build-up counts frames actually shown (so a stutter holds it back), which on a struggling phone can stretch it
 // to many times LOAD_MS. This is the cap in real time: past it the prompt appears whatever the frame rate is,
 // and "TAP ANYWHERE" tells the visitor they can go in. (Measured 2026-12-24: WebKit at iPhone size took 31 s.)
@@ -51,7 +55,6 @@ const NIGHT_VARS = {
   '--arcane': '#5f98ee',
   '--blade-tip': '#ffffff',
   '--background': '#0a1216',
-  '--cloud-filter': 'none',
 } as CSSProperties;
 
 /**
@@ -89,16 +92,19 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
   // The weapons themselves
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const stage = useRef<HTMLDivElement>(null);
-  const back = useRef<(SVGGElement | null)[]>([]);
-  const front = useRef<(SVGGElement | null)[]>([]);
-  const shardsBack = useRef<(SVGGElement | null)[]>([]);
-  const shardsFront = useRef<(SVGGElement | null)[]>([]);
-  const trailBack = useRef<(SVGGElement | null)[]>([]);
-  const trailFront = useRef<(SVGGElement | null)[]>([]);
+  const back = useRef<(Element | null)[]>([]);
+  const front = useRef<(Element | null)[]>([]);
+  const shardsBack = useRef<(Element | null)[]>([]);
+  const shardsFront = useRef<(Element | null)[]>([]);
+  const trailBack = useRef<HTMLCanvasElement>(null);
+  const trailFront = useRef<HTMLCanvasElement>(null);
   const reveals = useRef<(SVGRectElement | null)[]>([]);
   const countRef = useRef(0);
   const fill = useRef<HTMLDivElement>(null); // the loading bar's fill, scaled each frame (no re-render)
-  const unleashedAt = useRef<number | null>(null);
+  const unleashedAt = useRef<number | null>(null); // the prompt was answered: the load stops counting
+  const surgeAt = useRef<number | null>(null); // the arms start to whirl
+  const brokenAt = useRef<number | null>(null); // ...and then burst
+  const breakTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const touch = useSyncExternalStore(subscribeCoarse, isCoarse, () => false); // a phone or tablet: there is no keyboard to press
 
@@ -119,7 +125,7 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
   const geometry = useMemo(() => loaderGeometry(size.w, size.h), [size]);
   useArmigerOrbit(
     size.w > 0,
-    { summoned: countRef, brokenAt: unleashedAt, back, front, shardsBack, shardsFront, trailBack, trailFront, reveals },
+    { summoned: countRef, brokenAt, surgeAt, back, front, shardsBack, shardsFront, trailBack, trailFront, reveals },
     geometry,
     LOADER_TRAIL,
   );
@@ -162,10 +168,26 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
     unleashedAt.current = performance.now();
     setUnleashed(true);
     // with nothing summoned yet there is nothing to shatter, and with reduced motion nothing moves
-    leaveTimer.current = setTimeout(finish, countRef.current === 0 || prefersReducedMotion() ? 0 : LEAVE_MS);
+    if (countRef.current === 0 || prefersReducedMotion()) {
+      leaveTimer.current = setTimeout(finish, 0);
+      return;
+    }
+    surgeAt.current = performance.now();
+    play('summon');
+    breakTimer.current = setTimeout(() => {
+      brokenAt.current = performance.now();
+      play('chime');
+    }, SURGE_MS);
+    leaveTimer.current = setTimeout(finish, SURGE_MS + LEAVE_MS);
   }, [finish]);
 
-  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(leaveTimer.current);
+      clearTimeout(breakTimer.current);
+    },
+    [],
+  );
 
   // Any click, tap or ordinary key unleashes, whether or not the summoning has finished
   useEffect(() => {
@@ -194,7 +216,7 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
       style={NIGHT_VARS}
       className="fixed inset-0 z-[100] overflow-hidden bg-[linear-gradient(180deg,#0d171c,#142328)] text-[#dce6ee] flex flex-col items-center justify-center p-4 font-mono cursor-pointer"
     >
-      <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
+      <div aria-hidden="true" className="boot-sky absolute inset-0 pointer-events-none">
         <StarField />
         <CloudLayers />
       </div>
@@ -206,18 +228,16 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
         <div ref={stage} className="relative h-[270px] w-full flex items-center justify-center">
           <ArmigerDefs uid={uid} />
           <FormWindows uid={uid} reveals={reveals} />
-          <ArmigerLayer uid={uid} layer={back} side="back" viewBox={viewBox} echoes={false}>
+          <ArmigerLayer uid={uid} layer={back} trail={trailBack} side="back" viewBox={viewBox} echoes={false}>
             <CrystalPieces pool={shardsBack} />
-            <CrystalTrail pool={trailBack} look={LOADER_TRAIL} />
           </ArmigerLayer>
           <div className="relative text-center space-y-3">
             <h1 className="font-title text-5xl tracking-[0.3em] pl-[0.3em]">SOTERAS</h1>
             <div className="h-px w-full bg-gradient-to-r from-transparent via-[#7fb2ff]/60 to-transparent" />
             <p className="text-[10px] tracking-[0.4em] text-[#dce6ee]/50">PORTFOLIO · MMXXVI</p>
           </div>
-          <ArmigerLayer uid={uid} layer={front} side="front" viewBox={viewBox} echoes={false}>
+          <ArmigerLayer uid={uid} layer={front} trail={trailFront} side="front" viewBox={viewBox} echoes={false}>
             <CrystalPieces pool={shardsFront} />
-            <CrystalTrail pool={trailFront} look={LOADER_TRAIL} />
           </ArmigerLayer>
         </div>
 

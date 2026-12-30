@@ -22,10 +22,25 @@ export default function FatherBlade({ className = '', arms }: { className?: stri
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const on = arms?.active === 'father';
 
+  // The breathing lights (the halo, its light on the earth, the pommel's glint) are each an svg of their own over the same
+  // 60 × 120 box, pulsed as a whole box on the GPU (globals.css: .blade-halo, .blade-glint; --o is the light's centre).
+  // Animated inside the blade's own svg they made the browser repaint the whole blade, glow and all, every frame.
+  const light = (o: string, cls: string, children: React.ReactNode, style?: React.CSSProperties) => (
+    <span className={`${cls} pointer-events-none absolute inset-0`} style={{ ['--o' as string]: o }} aria-hidden="true">
+      <svg viewBox="0 0 60 120" className="absolute inset-0 h-full w-full overflow-visible" style={style} focusable="false">
+        {children}
+      </svg>
+    </span>
+  );
+
   return (
+    <span className={`relative block pointer-events-none ${className}`}>
+      {/* its light on the earth, and the halo round the guard (gradients: the blade's svg, below) */}
+      {light('50% 90.83%', 'blade-halo', <ellipse cx="30" cy="109" rx="60" ry="9" fill={`url(#${uid}-floor)`} />)}
+      {light('50% 43.33%', 'blade-halo', <circle cx="30" cy="52" r="42" fill={`url(#${uid}-halo)`} />)}
     <svg
       viewBox="0 0 60 120"
-      className={`pointer-events-none overflow-visible ${className}`}
+      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
       {...(arms ? {} : { 'aria-hidden': true })}
       focusable="false"
     >
@@ -54,9 +69,6 @@ export default function FatherBlade({ className = '', arms }: { className?: stri
         </clipPath>
       </defs>
 
-      {/* its light on the earth, and the halo round the guard */}
-      <ellipse cx="30" cy="109" rx="60" ry="9" fill={`url(#${uid}-floor)`} className="blade-halo" />
-      <circle cx="30" cy="52" r="42" fill={`url(#${uid}-halo)`} className="blade-halo" />
       {/* hovered: a second, wider halo fades in */}
       <circle cx="30" cy="56" r="56" fill={`url(#${uid}-halo)`} style={{ opacity: on ? 0.8 : 0, transition: 'opacity .25s' }} />
 
@@ -82,10 +94,16 @@ export default function FatherBlade({ className = '', arms }: { className?: stri
       {arms && <rect x="0" y="4" width="60" height="110" fill="transparent" pointerEvents="all" />}
       </g>
 
-      {/* the glint on the pommel, where the light leaves for the stars */}
-      <g transform="translate(30 5)">
-        <path className="blade-glint" d={SPARKLE} fill="#ffffff" style={{ filter: 'drop-shadow(0 0 3px var(--glow))' }} />
-      </g>
     </svg>
+      {/* the glint on the pommel, where the light leaves for the stars */}
+      {light(
+        '50% 4.17%',
+        'blade-glint',
+        <g transform="translate(30 5)">
+          <path d={SPARKLE} fill="#ffffff" />
+        </g>,
+        { filter: 'drop-shadow(0 0 3px var(--glow))' },
+      )}
+    </span>
   );
 }

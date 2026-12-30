@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { prefersReducedMotion } from '@/lib/armiger';
-import { perf } from '@/lib/perf';
 
 type Star = {
   id: number;
@@ -59,7 +58,6 @@ export default function ShootingStars() {
     };
     const spawn = (force = false): boolean => {
       const now = performance.now();
-      if (perf.lite) return false; // the page is struggling: no extras
       if (live.current.length >= MAX_ACTIVE) return false;
       if (!force && now - lastSpawn.current < MIN_GAP_MS) return false;
 

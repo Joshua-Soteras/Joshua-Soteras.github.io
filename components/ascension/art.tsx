@@ -229,7 +229,18 @@ export function Reticle() {
           <circle cx="50.4" cy="0" r="1.2" fill="#fff" />
         </g>
       ))}
-      <g className="asc-flare">
+    </>
+  );
+}
+
+/**
+ * The reticle's flare, drawn in a layer of its own over the grid (AscensionGrid.tsx): that whole layer breathes, on the
+ * GPU. Breathing inside the nodes' drawing, it made the browser repaint every node each frame.
+ */
+export function ReticleFlare() {
+  return (
+    <>
+      <g>
         <rect x="-115" y="-6" width="230" height="12" fill="url(#asc-flare-soft)" opacity="0.62" />
         <rect x="-104" y="-0.8" width="208" height="1.6" fill="url(#asc-flare-core)" opacity="0.85" />
         <circle r="14" fill="url(#asc-glow-white)" opacity="0.5" />
