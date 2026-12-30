@@ -174,9 +174,9 @@ function Stats({ exp }: { exp: Experience }) {
   const served = monthsServed(exp.period);
   const row = (label: string, value: React.ReactNode) => (
     <div className="flex items-baseline gap-2">
-      <dt className="shrink-0 font-mono text-[9px] tracking-[0.3em] text-foreground/45">{label}</dt>
-      <span aria-hidden="true" className="min-w-2 flex-1 -translate-y-[3px] border-b border-dotted border-glow/25" />
-      <dd className="truncate font-mono text-[11px] text-foreground/85">{value}</dd>
+      <dt className="shrink-0 font-mono text-[0.5625rem] tracking-[0.3em] text-foreground/45">{label}</dt>
+      <span aria-hidden="true" className="min-w-2 flex-1 -translate-y-[0.1875rem] border-b border-dotted border-glow/25" />
+      <dd className="truncate font-mono text-[0.6875rem] text-foreground/85">{value}</dd>
     </div>
   );
   return (
@@ -204,7 +204,7 @@ function Stats({ exp }: { exp: Experience }) {
         'SKILLS',
         <span className="inline-flex items-center gap-1.5">
           {/* one lit pip per skill, no empty ones */}
-          <span aria-hidden="true" className="inline-flex gap-[3px]">
+          <span aria-hidden="true" className="inline-flex gap-[0.1875rem]">
             {exp.stack.map((_, k) => (
               <span key={k} className="h-2 w-1 -skew-x-12 bg-glow shadow-[0_0_4px_var(--glow)]" />
             ))}
@@ -225,7 +225,7 @@ function SelectPrompt() {
         <span className="font-title pl-[0.3em] text-xl tracking-[0.3em] text-foreground [text-shadow:0_0_14px_var(--glow)] sm:text-3xl">Select Experience</span>
         <span className="animate-sigil-breathe h-px w-8 bg-gradient-to-l from-transparent to-glow sm:w-16" />
       </span>
-      <span className="pl-[0.4em] font-mono text-[10px] tracking-[0.4em] text-foreground/55">CHOOSE A PARTY MEMBER TO EXAMINE</span>
+      <span className="pl-[0.4em] font-mono text-[0.625rem] tracking-[0.4em] text-foreground/55">CHOOSE A PARTY MEMBER TO EXAMINE</span>
     </div>
   );
 }
@@ -245,7 +245,7 @@ function Member({ exp, onPick, interactive }: { exp: Experience; onPick?: () => 
       <div className="relative flex items-end gap-2 border-b border-foreground/35 pb-1">
         <span className="truncate font-title text-lg leading-none tracking-[0.08em] transition-[text-shadow] group-hover:glow-text sm:text-xl">{exp.short}</span>
       </div>
-      <p className="mt-1 truncate font-mono text-[10px] text-foreground/55">{exp.role}</p>
+      <p className="mt-1 truncate font-mono text-[0.625rem] text-foreground/55">{exp.role}</p>
 
       <div className="relative">
         {/* the arm, standing behind the gauge: tip above the ring, the rest showing through it */}
@@ -268,7 +268,7 @@ function Party({ onPick, interactive = true }: { onPick?: (i: number) => void; i
   return (
     <div aria-hidden={interactive ? undefined : true}>
       <SelectPrompt />
-      <div className="grid grid-cols-1 gap-x-4 gap-y-10 min-[440px]:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-10 min-[27.5rem]:grid-cols-2 xl:grid-cols-4">
         {EXPERIENCES.map((exp, i) => (
           <Member key={exp.company} exp={exp} interactive={interactive} onPick={onPick ? () => onPick(i) : undefined} />
         ))}
@@ -309,7 +309,7 @@ function FadeParty({ closing, flat = false }: { closing: boolean; flat?: boolean
 
 function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack: () => void; swordRef: React.RefObject<HTMLDivElement | null>; showSword: boolean }) {
   const arm = armOf(exp);
-  const label = 'font-mono text-[10px] tracking-[0.25em] text-foreground/50';
+  const label = 'font-mono text-[0.625rem] tracking-[0.25em] text-foreground/50';
   return (
     <div className="arms-window group relative rounded-sm border border-glow/30 bg-background/70 p-5 backdrop-blur-sm sm:p-7">
       <WindowCorners />
@@ -357,7 +357,7 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
             ))}
           </dl>
 
-          <ul className="mt-5 space-y-1.5 text-[13px] leading-relaxed text-foreground/75">
+          <ul className="mt-5 space-y-1.5 text-[0.8125rem] leading-relaxed text-foreground/75">
             {exp.bullets.map((b) => (
               <li key={b} className="pl-4 -indent-4">
                 <span className="text-gold">◆ </span>
@@ -368,7 +368,7 @@ function JobPage({ exp, onBack, swordRef, showSword }: { exp: Experience; onBack
           <p className={`${label} mt-5`}>ABILITIES</p>
           <p className="mt-1.5 flex flex-wrap gap-1.5">
             {exp.stack.map((t) => (
-              <span key={t} className="rounded-sm border border-glow/25 px-1.5 py-0.5 font-mono text-[10px] text-foreground/75">
+              <span key={t} className="rounded-sm border border-glow/25 px-1.5 py-0.5 font-mono text-[0.625rem] text-foreground/75">
                 {t}
               </span>
             ))}
@@ -459,7 +459,7 @@ function LiftedIcon({ exp, c, t, gone, cut }: { exp: Experience; c: { x: number;
   const box = { x: c.x, y: c.y, marginLeft: -36, marginTop: -36 };
   const ring = (
     <motion.span
-      className="absolute left-0 top-0 h-[72px] w-[72px] rounded-full border-2 border-glow"
+      className="absolute left-0 top-0 h-[4.5rem] w-[4.5rem] rounded-full border-2 border-glow"
       style={{ ...box, boxShadow: '0 0 14px var(--glow)' }}
       initial={{ scale: 1, opacity: 0 }}
       animate={{ scale: [1, 2.2], opacity: [0.9, 0] }}
@@ -1319,7 +1319,7 @@ const GLITCH_AT = [
 function CodeGlitch({ x, y, text, delay }: { x: number; y: number; text: string; delay: number }) {
   return (
     <motion.span
-      className="absolute left-0 top-0 whitespace-nowrap font-mono text-[11px] tracking-wider text-glow sm:text-xs"
+      className="absolute left-0 top-0 whitespace-nowrap font-mono text-[0.6875rem] tracking-wider text-glow sm:text-xs"
       style={{ x, y, textShadow: '2px 0 rgba(255, 40, 90, 0.65), -2px 0 rgba(0, 220, 255, 0.65)' }}
       initial={{ opacity: 0 }}
       animate={{
@@ -1422,7 +1422,7 @@ function WiseFlight({ flight, onDone }: { flight: NonNullable<Flight>; onDone: (
 
         {/* the streak of its fall */}
         <motion.span
-          className="absolute left-0 top-0 w-[3px] rounded-full"
+          className="absolute left-0 top-0 w-[0.1875rem] rounded-full"
           style={{ x: P.x - 1.5, y: 0, height: G, background: 'linear-gradient(to bottom, transparent, var(--glow))', filter: 'drop-shadow(0 0 6px var(--glow))', transformOrigin: '50% 100%' }}
           initial={{ opacity: 0, scaleY: 0 }}
           animate={{ opacity: [0, 0, 0.9, 0], scaleY: [0, 0, 1, 1] }}

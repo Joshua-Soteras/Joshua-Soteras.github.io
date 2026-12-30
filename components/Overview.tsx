@@ -35,7 +35,7 @@ function StatHeader({ kicker, title }: { kicker: string; title: string }) {
   return (
     <div className="flex items-end gap-4 mb-6">
       <div>
-        <p className="text-[10px] font-mono tracking-[0.35em] text-foreground/45">{kicker}</p>
+        <p className="text-[0.625rem] font-mono tracking-[0.35em] text-foreground/45">{kicker}</p>
         <h3 className="font-title text-3xl sm:text-4xl tracking-[0.1em] leading-none mt-1">{title}</h3>
       </div>
       <div aria-hidden="true" className="flex-1 h-px mb-2 bg-gradient-to-r from-foreground/40 via-glow/30 to-transparent" />
@@ -50,7 +50,7 @@ function Party() {
       <StatHeader kicker="PARTY" title="CAMPAIGN STATUS" />
 
       {/* the counters, like the AP and gil boxes in the corner of the game's menu */}
-      <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2 sm:gap-3 mb-8 text-[10px] sm:text-[11px] font-mono tracking-[0.12em] sm:tracking-[0.2em]">
+      <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2 sm:gap-3 mb-8 text-[0.625rem] sm:text-[0.6875rem] font-mono tracking-[0.12em] sm:tracking-[0.2em]">
         <Counter label="ROLES" value={EXPERIENCES.length} onClick={() => warpTo('campaign')} />
         <Counter label="QUESTS" value={QUEST_COUNT} onClick={() => warpTo('quests')} />
         <Counter label="SKILLS" value={SKILL_COUNT} onClick={() => warpTo('ascension')} />
@@ -104,12 +104,12 @@ function PartyMember({ exp }: { exp: Experience }) {
       <div className="relative flex items-end gap-2 border-b border-foreground/35 pb-1">
         <span className="font-title text-lg sm:text-xl leading-none tracking-[0.08em] group-hover:glow-text transition-[text-shadow] truncate">{exp.short}</span>
       </div>
-      <p className="mt-1 text-[10px] font-mono text-foreground/55 truncate">{exp.role}</p>
+      <p className="mt-1 text-[0.625rem] font-mono text-foreground/55 truncate">{exp.role}</p>
 
       <Gauge fill={gaugeFill(exp)}>
         <CompanyLogo exp={exp} size={64} />
       </Gauge>
-      <p className="-mt-1 text-center text-[10px] font-mono tracking-[0.15em] text-foreground/60">{exp.period}</p>
+      <p className="-mt-1 text-center text-[0.625rem] font-mono tracking-[0.15em] text-foreground/60">{exp.period}</p>
     </button>
   );
 }

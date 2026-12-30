@@ -220,12 +220,12 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
         <StarField />
         <CloudLayers />
       </div>
-      <MoonDisc always className="absolute -top-20 -right-12 w-[240px] h-[240px] md:w-[300px] md:h-[300px]" />
+      <MoonDisc always className="absolute -top-20 -right-12 w-[15rem] h-[15rem] md:w-[18.75rem] md:h-[18.75rem]" />
 
       <div className="relative w-full max-w-2xl flex flex-col items-center">
         {/* Title card, ringed by the Royal Arms: the far half of the orbit passes behind the
             title, the near half in front of it. Everything they do stays inside this box. */}
-        <div ref={stage} className="relative h-[270px] w-full flex items-center justify-center">
+        <div ref={stage} className="relative h-[16.875rem] w-full flex items-center justify-center">
           <ArmigerDefs uid={uid} />
           <FormWindows uid={uid} reveals={reveals} />
           <ArmigerLayer uid={uid} layer={back} trail={trailBack} side="back" viewBox={viewBox} echoes={false}>
@@ -234,7 +234,7 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
           <div className="relative text-center space-y-3">
             <h1 className="font-title text-5xl tracking-[0.3em] pl-[0.3em]">SOTERAS</h1>
             <div className="h-px w-full bg-gradient-to-r from-transparent via-[#7fb2ff]/60 to-transparent" />
-            <p className="text-[10px] tracking-[0.4em] text-[#dce6ee]/50">PORTFOLIO · MMXXVI</p>
+            <p className="text-[0.625rem] tracking-[0.4em] text-[#dce6ee]/50">PORTFOLIO · MMXXVI</p>
           </div>
           <ArmigerLayer uid={uid} layer={front} trail={trailFront} side="front" viewBox={viewBox} echoes={false}>
             <CrystalPieces pool={shardsFront} />
@@ -254,7 +254,7 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
               {ready ? READY_LINE : LOADING_LINES[line]}
             </motion.span>
           </div>
-          <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-[#a8d0ff]/15">
+          <div className="relative h-[0.1875rem] w-full overflow-hidden rounded-full bg-[#a8d0ff]/15">
             <div
               ref={fill}
               style={{ transform: 'scaleX(0)' }}
@@ -290,7 +290,7 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
                 <span className="font-title text-4xl sm:text-5xl tracking-[0.3em] pl-[0.3em] text-[#eef6ff] [text-shadow:0_0_16px_#5f98ee]">Unleash</span>
                 <span aria-hidden="true" className="animate-sigil-breathe h-px w-8 sm:w-16 bg-gradient-to-l from-transparent to-[#a8d0ff]" />
               </span>
-              <span className="text-[10px] tracking-[0.4em] pl-[0.4em] text-[#dce6ee]/60">{touch ? 'TAP' : 'CLICK'} ANYWHERE TO PROCEED</span>
+              <span className="text-[0.625rem] tracking-[0.4em] pl-[0.4em] text-[#dce6ee]/60">{touch ? 'TAP' : 'CLICK'} ANYWHERE TO PROCEED</span>
             </motion.button>
           )}
         </div>

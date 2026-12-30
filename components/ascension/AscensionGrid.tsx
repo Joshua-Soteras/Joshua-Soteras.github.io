@@ -169,20 +169,20 @@ export default function AscensionGrid() {
             <ChevronRight className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-        <h4 className="px-4 pb-2 text-center text-xs sm:text-[13px] font-mono uppercase tracking-[0.18em] text-[#b9c9ff]">{grid.title}</h4>
+        <h4 className="px-4 pb-2 text-center text-xs sm:text-[0.8125rem] font-mono uppercase tracking-[0.18em] text-[#b9c9ff]">{grid.title}</h4>
 
         {/* the grid's text, replaced by the targeted skill's */}
         <div className="asc-band" aria-live="polite">
           <p>
-            <span className="mr-3 font-display text-[15px] font-bold tracking-[0.1em] text-glow">{active ? active.label : grid.kicker}</span>
-            <span className="text-[10px] uppercase tracking-[0.12em] text-foreground/60">{info ? info.how : 'nexus'}</span>
+            <span className="mr-3 font-display text-[0.9375rem] font-bold tracking-[0.1em] text-glow">{active ? active.label : grid.kicker}</span>
+            <span className="text-[0.625rem] uppercase tracking-[0.12em] text-foreground/60">{info ? info.how : 'nexus'}</span>
           </p>
           {!info ? (
             <p className="mt-1 text-foreground/80">{grid.blurb}</p>
           ) : info.places.length ? (
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
               {info.places.map((place) => (
-                <li key={place} className="max-w-full break-words border border-foreground/25 px-2 text-[10px]">
+                <li key={place} className="max-w-full break-words border border-foreground/25 px-2 text-[0.625rem]">
                   {place}
                 </li>
               ))}
