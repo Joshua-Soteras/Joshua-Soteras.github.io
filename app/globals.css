@@ -663,6 +663,12 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 }
 @media (prefers-reduced-motion: reduce) { .ray-pulse, .beam-mote { display: none; } }
 /* Dawn: pale motes vanish on the pale sky, so they take the glow blue */
+/* The Beacon at dawn: no constellation in a morning sky (Contact.tsx). The star-joining lines and filler stars go, the
+   stars become glints of sunlight, and the rays from the blade read a little stronger, as sunbeams. */
+.contact-dawn { display: none; }
+html:not(.dark) .contact-night { display: none; }
+html:not(.dark) .contact-dawn { display: revert; }
+html:not(.dark) .contact-ray:not(.is-lit) { stroke-opacity: 0.24; }
 html:not(.dark) .beam-mote { background: var(--glow); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--glow) 60%, transparent); }
 
 /* ── Armiger Unleashed ────────────────────────────────────────────────────── */

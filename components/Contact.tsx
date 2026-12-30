@@ -23,6 +23,10 @@ import { warpTo } from '@/lib/warp';
  * Two layers:
  *   1  the sky constellation (email, GitHub, LinkedIn, resume), in the cool starlight blue;
  *   2  the guides I've written and the learning journal, a small arch of stars hung just above the blade, in pale gold.
+ *
+ * At dawn there is no constellation in the morning sky: the joining lines and filler stars go, each star becomes a
+ * glint of sunlight at the end of its ray, and the words speak of the morning light (globals.css: .contact-night /
+ * .contact-dawn). The links, their places and the rays stay the same.
  */
 
 type Layer = 1 | 2;
@@ -85,6 +89,14 @@ const pos = (id: string) => {
 
 // A four-point sparkle, centred on 0,0 (same shape the skills constellations use).
 const SPARKLE = 'M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z';
+
+// The dawn glint's rays: eight round a small sun, the four upright ones longer.
+const GLINT_RAYS = Array.from({ length: 8 }, (_, k) => {
+  const a = (k * Math.PI) / 4;
+  const r2 = k % 2 ? 7.5 : 10;
+  const f = (v: number) => Number(v.toFixed(2));
+  return [f(Math.cos(a) * 5.2), f(Math.sin(a) * 5.2), f(Math.cos(a) * r2), f(Math.sin(a) * r2)];
+});
 
 // Motes of light that float up the beam (deterministic, so server and client agree).
 const MOTES = [
@@ -203,6 +215,7 @@ export default function Contact() {
             return (
               <g key={`ray-${s.id}`}>
                 <line
+                  className={`contact-ray${lit ? ' is-lit' : ''}`}
                   x1={`${FIRE.x}%`} y1={`${FIRE.y}%`} x2={`${s.x}%`} y2={`${s.y}%`}
                   stroke="var(--glow)"
                   strokeWidth={lit ? 1.6 : 1}
@@ -231,7 +244,7 @@ export default function Contact() {
             return (
               <line
                 key={`${a}-${b}`}
-                className="contact-line"
+                className="contact-line contact-night"
                 x1={`${A.x}%`} y1={`${A.y}%`} x2={`${B.x}%`} y2={`${B.y}%`}
                 pathLength={1}
                 stroke={tone}
@@ -253,7 +266,7 @@ export default function Contact() {
           <span
             key={f.id}
             aria-hidden="true"
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full animate-twinkle"
+            className="contact-night pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full animate-twinkle"
             style={{ left: `${f.x}%`, top: `${f.y}%`, background: TONE[f.layer], boxShadow: `0 0 6px ${TONE[f.layer]}`, ['--dur' as string]: `${3 + i}s`, ['--delay' as string]: `${i * 0.8}s` }}
           />
         ))}
@@ -324,7 +337,15 @@ export default function Contact() {
                         style={{ transition: 'opacity .3s', ['--dur' as string]: `${3 + i}s`, ['--delay' as string]: `${i * 0.6}s` }}
                       />
                       <g style={{ transform: `scale(${lit ? 1.45 : 1})`, transition: 'transform .25s' }}>
-                        <path d={SPARKLE} fill={TONE[s.layer]} style={{ filter: `drop-shadow(0 0 4px ${TONE[s.layer]})` }} />
+                        {/* night: a star */}
+                        <path className="contact-night" d={SPARKLE} fill={TONE[s.layer]} style={{ filter: `drop-shadow(0 0 4px ${TONE[s.layer]})` }} />
+                        {/* dawn: a glint of sunlight, a small sun with its rays */}
+                        <g className="contact-dawn" fill={TONE[s.layer]} stroke={TONE[s.layer]} strokeLinecap="round">
+                          <circle r="3.4" stroke="none" />
+                          {GLINT_RAYS.map(([x1, y1, x2, y2], k) => (
+                            <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={k % 2 ? 1 : 1.4} />
+                          ))}
+                        </g>
                       </g>
                     </svg>
                   </span>
@@ -347,7 +368,10 @@ export default function Contact() {
       {/* the caption under the field: one line on a wide screen, stacked tight on a phone */}
       <div className="flex shrink-0 flex-col items-center gap-x-5 gap-y-1 pt-2 text-center sm:flex-row sm:flex-wrap sm:justify-center">
         <p className="font-display text-xs font-bold tracking-[0.45em] text-foreground/60">WHERE THE ARMS REST</p>
-        <p className="text-[10px] font-mono text-foreground/40">The blades remember. Touch one, or follow the light to the stars.</p>
+        <p className="text-[10px] font-mono text-foreground/40">
+          The blades remember. Touch one, or follow the light <span className="contact-night">to the stars.</span>
+          <span className="contact-dawn">where it lands.</span>
+        </p>
         <button
           type="button"
           onClick={() => setSound(!soundOn)}
