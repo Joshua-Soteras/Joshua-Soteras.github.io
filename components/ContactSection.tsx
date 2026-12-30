@@ -37,8 +37,12 @@ export default function ContactSection() {
         <Incantation as="h3" className="font-title leading-tight text-[min(9vw,5.5dvh,3.5rem)] tracking-[0.06em] sm:tracking-[0.12em] max-w-full overflow-x-clip">
           CONTACT
         </Incantation>
-        <Incantation as="p" className="text-foreground/60 max-w-md sm:max-w-xl mx-auto text-xs sm:text-sm">
+        {/* night speaks of the stars, dawn of the morning light (globals.css: .contact-night / .contact-dawn) */}
+        <Incantation as="p" className="contact-night text-foreground/60 max-w-md sm:max-w-xl mx-auto text-xs sm:text-sm">
           Follow the firelight up to the stars. Each one is a way to reach me.
+        </Incantation>
+        <Incantation as="p" className="contact-dawn text-foreground/60 max-w-md sm:max-w-xl mx-auto text-xs sm:text-sm">
+          Follow the sunlight from the blade. Each glint is a way to reach me.
         </Incantation>
       </div>
 
