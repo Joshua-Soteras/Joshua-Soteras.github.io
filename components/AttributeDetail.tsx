@@ -40,7 +40,7 @@ export default function AttributeDetail({ attr, onBack }: { attr: Attribute; onB
           play('select');
           onBack();
         }}
-        className="flex items-center gap-2 min-h-11 text-[11px] font-mono tracking-[0.25em] text-foreground/60 hover:text-glow outline-none focus-visible:outline-2 focus-visible:outline-glow/70"
+        className="flex items-center gap-2 min-h-11 text-[0.6875rem] font-mono tracking-[0.25em] text-foreground/60 hover:text-glow outline-none focus-visible:outline-2 focus-visible:outline-glow/70"
       >
         <span aria-hidden="true">‹</span> BACK TO CHARACTER
       </button>
@@ -62,7 +62,7 @@ export default function AttributeDetail({ attr, onBack }: { attr: Attribute; onB
           <Bar fill={level} delay={0.15} thick />
           {/* rank marks under the bar */}
           {/* on phones every other mark drops to a second row, so EXPERT and MASTER (75% and 90%) do not run into each other */}
-          <div className="relative h-8 sm:h-5 mt-1 text-[9px] font-mono tracking-[0.15em] text-foreground/45">
+          <div className="relative h-8 sm:h-5 mt-1 text-[0.5625rem] font-mono tracking-[0.15em] text-foreground/45">
             {RANKS.slice(1).map((r, i) => (
               <span
                 key={r.name}
@@ -75,7 +75,7 @@ export default function AttributeDetail({ attr, onBack }: { attr: Attribute; onB
           </div>
         </div>
         {SHOW_LEVELS && rank.next && (
-          <p className="mt-2 text-[11px] font-mono text-foreground/60">
+          <p className="mt-2 text-[0.6875rem] font-mono text-foreground/60">
             <span className="text-glow">{rank.next.at - level}</span> points to {rank.next.name} ·{' '}
             <span className="text-glow">{100 - level}</span> points to 100
           </p>
@@ -92,11 +92,11 @@ export default function AttributeDetail({ attr, onBack }: { attr: Attribute; onB
                 <li key={m.title} className="flex gap-3">
                   <Check aria-hidden="true" className="w-4 h-4 mt-0.5 shrink-0 text-glow" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                    <div className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
                       <span>{m.title}</span>
-                      <span className="font-mono text-[11px] text-glow tabular-nums">+{m.pts}</span>
+                      <span className="font-mono text-[0.6875rem] text-glow tabular-nums">+{m.pts}</span>
                     </div>
-                    <p className="text-[11px] font-mono text-foreground/50 leading-snug">{m.proof}</p>
+                    <p className="text-[0.6875rem] font-mono text-foreground/50 leading-snug">{m.proof}</p>
                   </div>
                 </li>
               ))}
@@ -118,8 +118,8 @@ export default function AttributeDetail({ attr, onBack }: { attr: Attribute; onB
                   className="border-l-2 border-foreground/15 pl-4 hover:border-glow/70 transition-colors"
                 >
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-[14px] tracking-[0.02em]">{m.title}</span>
-                    <span className="font-mono text-[11px] text-foreground/60 tabular-nums whitespace-nowrap">
+                    <span className="text-[0.875rem] tracking-[0.02em]">{m.title}</span>
+                    <span className="font-mono text-[0.6875rem] text-foreground/60 tabular-nums whitespace-nowrap">
                       +{m.pts}
                       {SHOW_LEVELS && (
                         <>
@@ -129,13 +129,13 @@ export default function AttributeDetail({ attr, onBack }: { attr: Attribute; onB
                     </span>
                   </div>
                   {m.learn && (
-                    <p className="mt-1 text-[11px] font-mono leading-snug">
+                    <p className="mt-1 text-[0.6875rem] font-mono leading-snug">
                       <span className="text-foreground/40 tracking-[0.2em] mr-2">LEARN</span>
                       <span className="text-foreground/75">{m.learn}</span>
                     </p>
                   )}
                   {m.quest && (
-                    <p className="mt-1 text-[11px] font-mono leading-snug">
+                    <p className="mt-1 text-[0.6875rem] font-mono leading-snug">
                       <span className="text-foreground/40 tracking-[0.2em] mr-2">QUEST</span>
                       <span className="text-foreground/75">{m.quest}</span>
                     </p>

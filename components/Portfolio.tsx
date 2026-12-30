@@ -185,12 +185,12 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
           </div>
           {href
             ? <ExternalLink className="w-4 h-4 opacity-50 shrink-0" />
-            : <span className="text-[8px] font-mono border border-foreground/30 px-1.5 py-0.5 text-foreground/40 shrink-0">SEALED</span>
+            : <span className="text-[0.5rem] font-mono border border-foreground/30 px-1.5 py-0.5 text-foreground/40 shrink-0">SEALED</span>
           }
         </div>
         <div className="flex flex-wrap gap-2">
           {tags.map((tag) => (
-            <span key={tag} className="text-[10px] px-2 py-1 border border-foreground/20 font-mono uppercase">
+            <span key={tag} className="text-[0.625rem] px-2 py-1 border border-foreground/20 font-mono uppercase">
               {tag}
             </span>
           ))}
@@ -199,11 +199,11 @@ function ProjectCard({ title, desc, tags, index, image, href }: {
         {/* Seal bar */}
         <div className="space-y-1 pt-1">
           <div className="flex justify-between items-center">
-            <div className={`text-[8px] font-mono tracking-widest ${href ? 'text-foreground/30' : 'text-foreground/25'}`}>
+            <div className={`text-[0.5rem] font-mono tracking-widest ${href ? 'text-foreground/30' : 'text-foreground/25'}`}>
               {href ? 'UNSEALED' : 'SEALED'}
             </div>
             {href && isHovered && (
-              <div className="text-[10px] font-mono tracking-widest font-bold text-foreground glow-text">
+              <div className="text-[0.625rem] font-mono tracking-widest font-bold text-foreground glow-text">
                 <Manifest text={OPEN_LINK_TARGET} mode="ignite" />
               </div>
             )}
@@ -287,7 +287,7 @@ function SealedCard({ index }: { index: number }) {
         {/* Seal label */}
         <div className="flex items-center gap-2 mb-4">
           <span className="inline-block w-1.5 h-1.5 rotate-45 bg-glow animate-sigil-breathe shrink-0" />
-          <span className="text-[8px] font-mono text-foreground/40 tracking-widest">SEALED_BY_RUNES ᛟᛟᛟᛟᛟᛟ</span>
+          <span className="text-[0.5rem] font-mono text-foreground/40 tracking-widest">SEALED_BY_RUNES ᛟᛟᛟᛟᛟᛟ</span>
         </div>
 
         {/* Header */}
@@ -301,7 +301,7 @@ function SealedCard({ index }: { index: number }) {
               HEXMOIRE
             </h3>
           </div>
-          <span className="text-[8px] font-mono border border-foreground/30 px-1.5 py-0.5 text-foreground/40 shrink-0">
+          <span className="text-[0.5rem] font-mono border border-foreground/30 px-1.5 py-0.5 text-foreground/40 shrink-0">
             SEALED
           </span>
         </div>
@@ -314,7 +314,7 @@ function SealedCard({ index }: { index: number }) {
         </div>
 
         {/* Status fields */}
-        <div className="space-y-1 text-[10px] font-mono mb-4">
+        <div className="space-y-1 text-[0.625rem] font-mono mb-4">
           <div className="flex gap-3">
             <span className="text-foreground/30 w-14 shrink-0">STATUS</span>
             <span className="text-foreground/90 animate-sigil-breathe">▶ INCOMING</span>
@@ -327,7 +327,7 @@ function SealedCard({ index }: { index: number }) {
 
         {/* Unsealing progress bar */}
         <div className="space-y-1">
-          <div className="text-[8px] font-mono text-foreground/25 tracking-widest">UNSEALING...</div>
+          <div className="text-[0.5rem] font-mono text-foreground/25 tracking-widest">UNSEALING...</div>
           <div className="h-px bg-foreground/10 relative overflow-hidden">
             <div className="absolute inset-y-0 left-0 bg-glow/70 animate-pulse" style={{ width: '67%' }} />
           </div>
@@ -354,10 +354,10 @@ export function CompanyLogo({ exp, size = 72 }: { exp: Experience; size?: number
             alt=""
             loading="lazy"
             decoding="async"
-            className={`${fill ? 'h-full w-full object-cover' : 'h-[28px] w-[28px] object-contain'} grayscale group-hover:grayscale-0 transition-[filter]`}
+            className={`${fill ? 'h-full w-full object-cover' : 'h-[1.75rem] w-[1.75rem] object-contain'} grayscale group-hover:grayscale-0 transition-[filter]`}
           />
         ) : (
-          <span className="text-[11px] font-bold font-mono tracking-tighter text-foreground/80">{exp.monogram}</span>
+          <span className="text-[0.6875rem] font-bold font-mono tracking-tighter text-foreground/80">{exp.monogram}</span>
         )}
       </span>
     </WeaponMount>
@@ -463,7 +463,7 @@ export function Hero() {
       >
         <SeerBackdrop />
         {/* The moon hangs above the portrait, like it does over the title in the game */}
-        <MoonDisc interactive className="hidden lg:block absolute -top-[158px] left-1/2 -translate-x-1/2 w-[150px] h-[150px]" />
+        <MoonDisc interactive className="hidden lg:block absolute -top-[9.875rem] left-1/2 -translate-x-1/2 w-[9.375rem] h-[9.375rem]" />
         <TargetPortrait>
           <div className="relative w-full h-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -495,7 +495,7 @@ export function Hero() {
             <span className="font-title text-xl tracking-[0.3em] text-foreground/80 transition-[color,text-shadow] group-hover:text-foreground group-hover:glow-text">
               {CODEX.name}
             </span>
-            <span className="text-[10px] font-mono tracking-[0.25em] uppercase text-foreground/45 group-hover:text-foreground/65 transition-colors">
+            <span className="text-[0.625rem] font-mono tracking-[0.25em] uppercase text-foreground/45 group-hover:text-foreground/65 transition-colors">
               {CODEX.latin} ↗
             </span>
           </a>

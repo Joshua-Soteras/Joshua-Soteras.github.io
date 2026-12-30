@@ -92,10 +92,10 @@ export default function AboutGame() {
           </span>
         </WeaponMount>
         <div className="min-w-0 font-mono">
-          <p className="text-[9px] tracking-[0.28em] text-foreground/45">{e.slot}</p>
-          <p className="text-[13px] tracking-[0.04em] leading-snug">{e.name}</p>
+          <p className="text-[0.5625rem] tracking-[0.28em] text-foreground/45">{e.slot}</p>
+          <p className="text-[0.8125rem] tracking-[0.04em] leading-snug">{e.name}</p>
           {/* the detail always shows on narrow screens; on wide ones it opens on hover, as the line lights */}
-          <p className={`text-[10px] text-foreground/55 leading-snug overflow-hidden transition-[max-height] duration-300 max-h-12 xl:max-h-0 ${on ? 'xl:max-h-12' : ''}`}>{e.detail}</p>
+          <p className={`text-[0.625rem] text-foreground/55 leading-snug overflow-hidden transition-[max-height] duration-300 max-h-12 xl:max-h-0 ${on ? 'xl:max-h-12' : ''}`}>{e.detail}</p>
         </div>
       </div>
     );
@@ -172,7 +172,7 @@ function Crown() {
         {TITLES.map((t) => (
           <li
             key={t.name}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-[11px] font-mono tracking-[0.06em] ${'center' in t && t.center ? 'border-glow/60 text-foreground' : 'border-glow/25 text-foreground/80'}`}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-[0.6875rem] font-mono tracking-[0.06em] ${'center' in t && t.center ? 'border-glow/60 text-foreground' : 'border-glow/25 text-foreground/80'}`}
           >
             <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 border border-glow" />
             {t.short}
@@ -226,10 +226,10 @@ function Crown() {
                   className={`rotate-45 border border-glow bg-background transition-colors group-hover:bg-glow group-focus-visible:bg-glow ${center ? 'w-4 h-4' : 'w-3 h-3'}`}
                   style={{ boxShadow: `0 0 0 3px var(--background), 0 0 ${center ? 12 : 8}px color-mix(in srgb, var(--glow) ${center ? 85 : 65}%, transparent)` }}
                 />
-                <span className={`font-mono uppercase whitespace-nowrap transition-colors group-hover:text-foreground group-focus-visible:text-foreground ${center ? 'text-[11px] tracking-[0.2em] text-foreground' : 'text-[10px] tracking-[0.22em] text-foreground/60'}`}>
+                <span className={`font-mono uppercase whitespace-nowrap transition-colors group-hover:text-foreground group-focus-visible:text-foreground ${center ? 'text-[0.6875rem] tracking-[0.2em] text-foreground' : 'text-[0.625rem] tracking-[0.22em] text-foreground/60'}`}>
                   {t.short}
                 </span>
-                <span className="text-[9px] font-mono tracking-[0.1em] text-foreground/45 whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                <span className="text-[0.5625rem] font-mono tracking-[0.1em] text-foreground/45 whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   {t.detail}
                 </span>
               </motion.li>
