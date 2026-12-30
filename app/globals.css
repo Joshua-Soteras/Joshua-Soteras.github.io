@@ -59,6 +59,14 @@
   --night: 1;
 }
 
+/* Big screens scale the whole interface up, as a game's menus do, instead of leaving the MacBook-sized layout as an
+   island in the middle. Sizes are in rem (px lengths were converted), so they all follow this root size: 16px up to a
+   1512 x 860 window (a 14" MacBook's), then growing with whichever of width or height runs out first, so a section
+   still fits the window it was laid out for. Phones, tablets and smaller laptops keep 16px. */
+@media (min-width: 1024px) {
+  html { font-size: clamp(16px, min(100vw / 94.5, 100vh / 53.75), 28px); }
+}
+
 /* The Contact scene is wider than a phone's column on purpose; clipping sideways overflow stops it widening
    the layout viewport, which made taps land low and let the page pan sideways (measured 2026-12-24; #contact
    clips it too). `clip` on BOTH html and body: with `hidden` on body and `clip` on html, body would stop
@@ -101,20 +109,20 @@ body {
 
 /* The glow around the weapons: each weapon is its own layer (components/Armiger.tsx), so the glow is drawn once per weapon
    and slides with it. Phones leave it out (section 2 near the end of this file). */
-.armiger-glow { filter: drop-shadow(0 0 7px var(--glow)); }
+.armiger-glow { filter: drop-shadow(0 0 0.4375rem var(--glow)); }
 /* Each weapon, and the crystal drawn under them, on a compositor layer of its own: moved and faded by the GPU, never
    redrawn for it. Do not move the weapons by rewriting SVG attributes every frame (see lib/armiger.ts): that redraws them all. */
 .armiger-blade { will-change: transform, opacity; }
 .armiger-under { will-change: transform; }
 
 /* Clouds: each layer holds two copies of a texture that tiles left to right, and slides by exactly
-   one copy, so the loop has no seam. A copy is at least 1200px wide so phones don't squash it. */
+   one copy, so the loop has no seam. A copy is at least 75rem wide so phones don't squash it. */
 .cloud-layer {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: calc(2 * max(100vw, 1200px));
+  width: calc(2 * max(100vw, 75rem));
   background-size: 50% 100%;
   background-repeat: repeat-x;
   /* dawn: sunrise-tinted copies of the textures, made once by scripts/make_dawn_clouds.mjs (this used to be a CSS filter,
@@ -155,9 +163,9 @@ body {
   animation-delay: calc(var(--d, 0ms) + 100ms + var(--i) * var(--step, 38ms));
 }
 @keyframes mf-ignite {
-  0%   { opacity: 0; color: transparent; text-shadow: 0 0 20px var(--glow), 0 0 40px var(--arcane); }
-  30%  { opacity: 1; color: var(--blade-tip); text-shadow: 0 0 14px var(--glow), 0 0 30px var(--arcane); }
-  65%  { opacity: 1; color: var(--glow); text-shadow: 0 0 8px var(--glow); }
+  0%   { opacity: 0; color: transparent; text-shadow: 0 0 1.25rem var(--glow), 0 0 2.5rem var(--arcane); }
+  30%  { opacity: 1; color: var(--blade-tip); text-shadow: 0 0 0.875rem var(--glow), 0 0 1.875rem var(--arcane); }
+  65%  { opacity: 1; color: var(--glow); text-shadow: 0 0 0.5rem var(--glow); }
 }
 
 /* a wave of light across text that stays readable (hovered rows) */
@@ -166,8 +174,8 @@ body {
   animation-delay: calc(var(--i) * var(--gstep, 22ms));
 }
 @keyframes mf-glint {
-  35% { color: var(--blade-tip); text-shadow: 0 0 10px var(--glow), 0 0 22px var(--arcane); }
-  65% { color: var(--glow); text-shadow: 0 0 6px var(--glow); }
+  35% { color: var(--blade-tip); text-shadow: 0 0 0.625rem var(--glow), 0 0 1.375rem var(--arcane); }
+  65% { color: var(--glow); text-shadow: 0 0 0.375rem var(--glow); }
 }
 
 /* the old phrase leaving, just before a new one manifests */
@@ -176,7 +184,7 @@ body {
   animation-delay: calc(var(--i) * 5ms);
 }
 @keyframes mf-dissolve {
-  to { opacity: 0; color: transparent; text-shadow: 0 0 14px var(--glow); }
+  to { opacity: 0; color: transparent; text-shadow: 0 0 0.875rem var(--glow); }
 }
 
 /* the blade of light that slashes across a headline while its letters ignite behind it */
@@ -186,11 +194,11 @@ body {
   top: -6%;
   bottom: -6%;
   left: 0;
-  width: 3px;
+  width: 0.1875rem;
   opacity: 0;
   pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--blade-tip) 22%, var(--glow) 62%, transparent);
-  box-shadow: 0 0 10px 2px var(--glow), 0 0 26px 6px color-mix(in srgb, var(--arcane) 55%, transparent);
+  box-shadow: 0 0 0.625rem 0.125rem var(--glow), 0 0 1.625rem 0.375rem color-mix(in srgb, var(--arcane) 55%, transparent);
   transform: skewX(-16deg);
   animation: mf-blade calc(var(--n, 12) * var(--step, 38ms) + 120ms) linear both;
   animation-delay: var(--d, 0ms);
@@ -211,14 +219,14 @@ body {
    A muted slate panel with a second line set inside its edge, a faint woven texture, and filigree
    in the corners (components/ArmsWindow.tsx). Hovering lights the frame and the weapon mount. */
 .arms-window {
-  border: 1px solid color-mix(in srgb, var(--foreground) 24%, transparent);
+  border: 0.0625rem solid color-mix(in srgb, var(--foreground) 24%, transparent);
   background:
-    radial-gradient(circle, color-mix(in srgb, var(--foreground) 5.5%, transparent) 0.8px, transparent 1.3px) 0 0 / 7px 7px,
+    radial-gradient(circle, color-mix(in srgb, var(--foreground) 5.5%, transparent) 0.05rem, transparent 0.0813rem) 0 0 / 0.4375rem 0.4375rem,
     linear-gradient(180deg, color-mix(in srgb, #66748f 24%, transparent), color-mix(in srgb, var(--background) 62%, transparent));
   --arms-inset:
-    inset 0 0 0 4px color-mix(in srgb, var(--background) 40%, transparent),
-    inset 0 0 0 5px color-mix(in srgb, var(--foreground) 17%, transparent);
-  box-shadow: var(--arms-inset), 0 10px 30px -16px rgb(0 0 0 / 0.55);
+    inset 0 0 0 0.25rem color-mix(in srgb, var(--background) 40%, transparent),
+    inset 0 0 0 0.3125rem color-mix(in srgb, var(--foreground) 17%, transparent);
+  box-shadow: var(--arms-inset), 0 0.625rem 1.875rem -1rem rgb(0 0 0 / 0.55);
   transition: border-color 0.3s;
 }
 .group:hover.arms-window { border-color: color-mix(in srgb, var(--glow) 60%, transparent); }
@@ -226,8 +234,8 @@ body {
 .arms-corner {
   position: absolute;
   margin: 0; /* a box that spaces its children (space-y-*) must not nudge the corners off its edges */
-  width: 46px;
-  height: 46px;
+  width: 2.875rem;
+  height: 2.875rem;
   pointer-events: none;
   stroke: currentColor;
   color: color-mix(in srgb, var(--foreground) 52%, transparent);
@@ -235,8 +243,8 @@ body {
 }
 .arms-leaf { fill: currentColor; }
 /* a button-sized window keeps its corners in proportion */
-.arms-button > .arms-corner { width: 24px; height: 24px; }
-.group:hover > .arms-corner { color: var(--glow); filter: drop-shadow(0 0 4px var(--glow)); }
+.arms-button > .arms-corner { width: 1.5rem; height: 1.5rem; }
+.group:hover > .arms-corner { color: var(--glow); filter: drop-shadow(0 0 0.25rem var(--glow)); }
 
 .arms-mount {
   fill: color-mix(in srgb, var(--foreground) 13%, transparent);
@@ -256,11 +264,11 @@ body {
   left: -14%;
   right: -14%;
   top: 50%;
-  height: 1.5px;
+  height: 0.0938rem;
   opacity: 0;
   pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--glow) 32%, var(--blade-tip) 50%, var(--glow) 68%, transparent);
-  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--glow) 70%, transparent);
+  box-shadow: 0 0 0.5625rem 0.0625rem color-mix(in srgb, var(--glow) 70%, transparent);
   /* the middle is cut out so the light never crosses the logo: the round window is 29%-71% of the streak */
   -webkit-mask-image: linear-gradient(90deg, #000 0, #000 25%, transparent 29%, transparent 71%, #000 75%, #000 100%);
   mask-image: linear-gradient(90deg, #000 0, #000 25%, transparent 29%, transparent 71%, #000 75%, #000 100%);
@@ -269,7 +277,7 @@ body {
 .group:hover .arms-mount { stroke: var(--glow); fill: color-mix(in srgb, var(--arcane) 26%, transparent); }
 .group:hover .arms-socket { stroke: var(--glow); }
 /* on the whole drawing: Safari ignores filter functions on shapes inside an SVG */
-.group:hover .arms-mount-svg { filter: drop-shadow(0 0 4px var(--glow)); }
+.group:hover .arms-mount-svg { filter: drop-shadow(0 0 0.25rem var(--glow)); }
 .group:hover .arms-flare { opacity: 0.8; }
 
 /* The light of the Ascension Grid's target, on the selected role's card and logo mount: pale
@@ -278,14 +286,14 @@ body {
 html:not(.dark) .target-glow { --target-ink: #8e3a5c; --target-halo: 210 122 69; }
 .arms-window.target-glow {
   border-color: color-mix(in srgb, var(--target-ink) 58%, transparent);
-  box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.18), 0 0 18px -2px rgb(var(--target-halo) / 0.42),
-    inset 0 0 18px -6px rgb(var(--target-halo) / 0.35);
+  box-shadow: var(--arms-inset), 0 0 0 0.0625rem rgb(var(--target-halo) / 0.18), 0 0 1.125rem -0.125rem rgb(var(--target-halo) / 0.42),
+    inset 0 0 1.125rem -0.375rem rgb(var(--target-halo) / 0.35);
   transition: border-color 0.3s, box-shadow 0.3s;
 }
 .arms-window.target-glow.is-active {
   border-color: var(--target-ink);
-  box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.4), 0 0 22px -2px rgb(var(--target-halo) / 0.55),
-    inset 0 0 22px -6px rgb(var(--target-halo) / var(--inner-low, 0.25));
+  box-shadow: var(--arms-inset), 0 0 0 0.0625rem rgb(var(--target-halo) / 0.4), 0 0 1.375rem -0.125rem rgb(var(--target-halo) / 0.55),
+    inset 0 0 1.375rem -0.375rem rgb(var(--target-halo) / var(--inner-low, 0.25));
 }
 /* The slow pulse is a second, brighter glow laid over the first and faded in and out. Fading is done on
    the compositor; animating box-shadow itself would repaint the whole card on every frame. */
@@ -295,8 +303,8 @@ html:not(.dark) .target-glow { --target-ink: #8e3a5c; --target-halo: 210 122 69;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  box-shadow: 0 0 0 1px rgb(var(--target-halo) / 0.2), 0 0 34px 1px rgb(var(--target-halo) / 0.42),
-    inset 0 0 30px -6px rgb(var(--target-halo) / var(--inner-high, 0.32));
+  box-shadow: 0 0 0 0.0625rem rgb(var(--target-halo) / 0.2), 0 0 2.125rem 0.0625rem rgb(var(--target-halo) / 0.42),
+    inset 0 0 1.875rem -0.375rem rgb(var(--target-halo) / var(--inner-high, 0.32));
   opacity: 0;
   animation: target-breathe 3.2s ease-in-out infinite;
 }
@@ -308,10 +316,10 @@ html:not(.dark) .target-glow { --target-ink: #8e3a5c; --target-halo: 210 122 69;
 @media (prefers-reduced-motion: reduce) {
   .arms-window.target-glow.is-active {
     animation: none;
-    box-shadow: var(--arms-inset), 0 0 0 1px rgb(var(--target-halo) / 0.5), 0 0 28px 0 rgb(var(--target-halo) / 0.65);
+    box-shadow: var(--arms-inset), 0 0 0 0.0625rem rgb(var(--target-halo) / 0.5), 0 0 1.75rem 0 rgb(var(--target-halo) / 0.65);
   }
 }
-.arms-window.target-glow > .arms-corner { color: var(--target-ink); filter: drop-shadow(0 0 3px rgb(var(--target-halo) / 0.8)); }
+.arms-window.target-glow > .arms-corner { color: var(--target-ink); filter: drop-shadow(0 0 0.1875rem rgb(var(--target-halo) / 0.8)); }
 /* a soft blue washes over the selected role card while it's hovered. Under the text (z-index -1,
    inside the card's own stacking context). */
 .arms-window.target-glow { isolation: isolate; }
@@ -322,7 +330,7 @@ html:not(.dark) .target-glow { --target-ink: #8e3a5c; --target-halo: 210 122 69;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(180deg, color-mix(in srgb, var(--arcane) 9%, transparent), color-mix(in srgb, var(--arcane) 2%, transparent));
-  box-shadow: inset 0 0 24px color-mix(in srgb, var(--arcane) 5%, transparent);
+  box-shadow: inset 0 0 1.5rem color-mix(in srgb, var(--arcane) 5%, transparent);
   opacity: 0;
   transition: opacity 0.3s;
 }
@@ -331,13 +339,13 @@ html:not(.dark) .target-glow { --target-ink: #8e3a5c; --target-halo: 210 122 69;
 /* the side card keeps a little of its blue, faint enough to read over */
 .arms-window.exp-panel {
   background:
-    radial-gradient(circle, color-mix(in srgb, var(--foreground) 5.5%, transparent) 0.8px, transparent 1.3px) 0 0 / 7px 7px,
+    radial-gradient(circle, color-mix(in srgb, var(--foreground) 5.5%, transparent) 0.05rem, transparent 0.0813rem) 0 0 / 0.4375rem 0.4375rem,
     linear-gradient(180deg, color-mix(in srgb, var(--arcane) 9%, transparent), color-mix(in srgb, var(--arcane) 2%, transparent)),
     linear-gradient(180deg, color-mix(in srgb, #66748f 24%, transparent), color-mix(in srgb, var(--background) 62%, transparent));
 }
 .target-glow .arms-mount, .target-glow .arms-socket { stroke: var(--target-ink); }
-.target-glow .arms-mount-svg { filter: drop-shadow(0 0 4px rgb(var(--target-halo) / 0.75)); }
-.target-glow.is-active .arms-mount-svg { filter: drop-shadow(0 0 7px rgb(var(--target-halo) / 1)); }
+.target-glow .arms-mount-svg { filter: drop-shadow(0 0 0.25rem rgb(var(--target-halo) / 0.75)); }
+.target-glow.is-active .arms-mount-svg { filter: drop-shadow(0 0 0.4375rem rgb(var(--target-halo) / 1)); }
 
 /* ── Transmutation circle ─────────────────────────────────────────────────── */
 @keyframes sigil-spin { to { transform: rotate(360deg); } }
@@ -390,7 +398,7 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 /* ── Menu cursor (the sword) + light streak ───────────────────────────────── */
 @keyframes cursor-nudge {
   0%, 100% { transform: translateX(0); }
-  50%      { transform: translateX(3px); }
+  50%      { transform: translateX(0.1875rem); }
 }
 .sword-cursor { animation: cursor-nudge 1.2s ease-in-out infinite; }
 /* the menu keeps a sword on every entry, hidden until pointed at: only the one showing nudges (eight hidden ones used to, all the time) */
@@ -401,9 +409,9 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 }
 
 .menu-streak {
-  height: 2px;
+  height: 0.125rem;
   background: linear-gradient(90deg, transparent, var(--arcane) 30%, var(--glow) 60%, transparent);
-  box-shadow: 0 0 8px var(--arcane);
+  box-shadow: 0 0 0.5rem var(--arcane);
 }
 
 /* ── The main menu (components/MenuShell.tsx), after FFXV's ─────────────────────
@@ -428,7 +436,7 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 }
 .menu-rail {
   background: linear-gradient(90deg, color-mix(in srgb, var(--background) 88%, transparent) 0%, color-mix(in srgb, var(--background) 62%, transparent) 70%, transparent 100%);
-  border-right: 1px solid color-mix(in srgb, var(--foreground) 6%, transparent);
+  border-right: 0.0625rem solid color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 .menu-rail::after {
   /* a faint pillar of light down the panel's edge, like the menu's carved columns */
@@ -436,24 +444,24 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
   position: absolute;
   top: 8%;
   bottom: 8%;
-  right: -1px;
-  width: 1px;
+  right: -0.0625rem;
+  width: 0.0625rem;
   background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--glow) 35%, transparent), transparent);
   pointer-events: none;
 }
 .menu-strip {
   background: color-mix(in srgb, var(--background) 88%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  border-bottom: 0.0625rem solid color-mix(in srgb, var(--foreground) 10%, transparent);
 }
 /* the strip's scroll hint: the chevron nudges toward the hidden tabs, then rests */
-@keyframes strip-nudge-right { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(3px); } }
-@keyframes strip-nudge-left { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(-3px); } }
+@keyframes strip-nudge-right { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(0.1875rem); } }
+@keyframes strip-nudge-left { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(-0.1875rem); } }
 .strip-arrow-right { animation: strip-nudge-right 2.4s ease-in-out infinite; }
 .strip-arrow-left { animation: strip-nudge-left 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .strip-arrow { animation: none; } }
 .menu-item .menu-label { color: color-mix(in srgb, var(--foreground) 72%, transparent); transition: color 0.2s, text-shadow 0.2s; }
 .menu-item:focus-visible .menu-label { color: var(--foreground); }
-.menu-item.is-active .menu-label { color: var(--foreground); text-shadow: 0 0 10px color-mix(in srgb, var(--glow) 70%, transparent), 0 0 22px color-mix(in srgb, var(--glow) 30%, transparent); }
+.menu-item.is-active .menu-label { color: var(--foreground); text-shadow: 0 0 0.625rem color-mix(in srgb, var(--glow) 70%, transparent), 0 0 1.375rem color-mix(in srgb, var(--glow) 30%, transparent); }
 @media (hover: hover) {
   .menu-item:hover .menu-label { color: var(--foreground); }
 }
@@ -471,7 +479,7 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 
 /* the boxed numbers of the overview (EXP / AP / gil in the game) */
 .status-box {
-  border: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
+  border: 0.0625rem solid color-mix(in srgb, var(--foreground) 22%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--arcane) 14%, transparent), color-mix(in srgb, var(--background) 55%, transparent));
 }
 /* the party gauges */
@@ -487,7 +495,7 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 
 /* ── Glow helpers ─────────────────────────────────────────────────────────── */
 @utility glow-text {
-  text-shadow: 0 0 14px color-mix(in srgb, var(--glow) 60%, transparent);
+  text-shadow: 0 0 0.875rem color-mix(in srgb, var(--glow) 60%, transparent);
 }
 
 .card-glow {
@@ -502,8 +510,8 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
   transition: filter 0.25s ease, transform 0.25s ease;
 }
 .icon-glow:hover {
-  filter: drop-shadow(0 0 6px var(--glow));
-  transform: translateY(-1px);
+  filter: drop-shadow(0 0 0.375rem var(--glow));
+  transform: translateY(-0.0625rem);
 }
 
 /* ── Sealed card + experience rows ────────────────────────────────────────── */
@@ -514,7 +522,7 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
   }
   50% {
     border-color: color-mix(in srgb, var(--glow) 60%, transparent);
-    box-shadow: var(--arms-inset, 0 0 0 0 transparent), 0 0 18px -4px color-mix(in srgb, var(--glow) 45%, transparent);
+    box-shadow: var(--arms-inset, 0 0 0 0 transparent), 0 0 1.125rem -0.25rem color-mix(in srgb, var(--glow) 45%, transparent);
   }
 }
 .animate-arcane-border { animation: arcane-border 4.5s ease-in-out infinite; }
@@ -554,11 +562,11 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 }
 /* Faint and thin on purpose: these are far away, behind everything else. */
 .shooting-star {
-  height: 1.5px;
-  border-radius: 2px;
+  height: 0.0938rem;
+  border-radius: 0.125rem;
   transform-origin: left center;
   background: linear-gradient(90deg, transparent, rgb(190 215 255 / 0.7) 75%, rgb(235 244 255 / 0.95));
-  filter: blur(0.4px);
+  filter: blur(0.025rem);
   animation: shoot var(--dur, 1.4s) cubic-bezier(0.25, 0.1, 0.5, 1) forwards;
 }
 
@@ -580,19 +588,19 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 
 /* the name over a weapon in the contact scene (components/ArmLabel.tsx): it fades in, and stays legible over weapons and sky */
 @keyframes arm-label-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(0.25rem); }
   to   { opacity: 1; transform: translateY(0); }
 }
 .arm-label {
   animation: arm-label-in 0.18s ease-out;
-  text-shadow: 0 0 8px var(--background), 0 0 3px var(--background);
+  text-shadow: 0 0 0.5rem var(--background), 0 0 0.1875rem var(--background);
 }
 @media (prefers-reduced-motion: reduce) { .arm-label { animation: none; } }
 
 /* the card or row a weapon sent you to glows once when you land on it (see Contact.tsx, go) */
 @keyframes arm-arrive {
   0%   { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
-  20%  { box-shadow: 0 0 0 2px color-mix(in srgb, var(--glow) 70%, transparent), 0 0 28px 4px color-mix(in srgb, var(--glow) 40%, transparent); }
+  20%  { box-shadow: 0 0 0 0.125rem color-mix(in srgb, var(--glow) 70%, transparent), 0 0 1.75rem 0.25rem color-mix(in srgb, var(--glow) 40%, transparent); }
   100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
 }
 .arm-arrive { animation: arm-arrive 2.2s ease-out; }
@@ -650,7 +658,7 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 }
 .beam-mote {
   background: #e6f3ff;
-  box-shadow: 0 0 6px 1px rgb(150 200 255 / 0.7);
+  box-shadow: 0 0 0.375rem 0.0625rem rgb(150 200 255 / 0.7);
   animation: beam-mote var(--dur, 6s) ease-out var(--delay, 0s) infinite;
 }
 
@@ -669,7 +677,7 @@ html:not(.dark) .seer-backdrop { opacity: 0.14; filter: invert(1) hue-rotate(180
 html:not(.dark) .contact-night { display: none; }
 html:not(.dark) .contact-dawn { display: revert; }
 html:not(.dark) .contact-ray:not(.is-lit) { stroke-opacity: 0.24; }
-html:not(.dark) .beam-mote { background: var(--glow); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--glow) 60%, transparent); }
+html:not(.dark) .beam-mote { background: var(--glow); box-shadow: 0 0 0.375rem 0.0625rem color-mix(in srgb, var(--glow) 60%, transparent); }
 
 /* ── Armiger Unleashed ────────────────────────────────────────────────────── */
 @keyframes unleash-flash { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
@@ -703,33 +711,33 @@ html:not(.dark) .beam-mote { background: var(--glow); box-shadow: 0 0 6px 1px co
 }
 html:not(.dark) .ascension.arms-window {
   background:
-    radial-gradient(circle, rgb(220 230 238 / 0.055) 0.8px, transparent 1.3px) 0 0 / 7px 7px,
+    radial-gradient(circle, rgb(220 230 238 / 0.055) 0.05rem, transparent 0.0813rem) 0 0 / 0.4375rem 0.4375rem,
     linear-gradient(180deg, rgb(24 37 48 / 0.88), rgb(12 22 29 / 0.88));
 }
-.asc-step, .asc-tab { cursor: pointer; border: 1px solid transparent; color: color-mix(in srgb, var(--foreground) 60%, transparent); }
-.asc-step { width: 34px; height: 44px; align-items: center; justify-content: center; }
-.asc-tab { width: 46px; height: 44px; padding: 0; border-color: rgb(200 215 235 / 0.18); background: rgb(12 18 24 / 0.55); }
+.asc-step, .asc-tab { cursor: pointer; border: 0.0625rem solid transparent; color: color-mix(in srgb, var(--foreground) 60%, transparent); }
+.asc-step { width: 2.125rem; height: 2.75rem; align-items: center; justify-content: center; }
+.asc-tab { width: 2.875rem; height: 2.75rem; padding: 0; border-color: rgb(200 215 235 / 0.18); background: rgb(12 18 24 / 0.55); }
 .asc-tab[aria-selected="true"] {
   color: #e9f1ff;
   border-color: rgb(170 200 255 / 0.65);
   background: radial-gradient(circle, #5d77c9 0%, #2b3766 45%, rgb(22 29 44 / 0.85) 80%);
 }
 .asc-step:hover, .asc-tab:hover { color: #fff; }
-.asc-step:focus-visible, .asc-tab:focus-visible, .asc-pause:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+.asc-step:focus-visible, .asc-tab:focus-visible, .asc-pause:focus-visible { outline: 0.125rem solid var(--glow); outline-offset: 0.125rem; }
 .asc-band {
   order: 0;
-  min-height: 92px;
-  padding: 10px 20px;
-  font-size: 12px;
+  min-height: 5.75rem;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.75rem;
   line-height: 1.55;
   background: rgb(8 14 19 / 0.45);
-  border-block: 1px solid rgb(220 232 245 / 0.18);
+  border-block: 0.0625rem solid rgb(220 232 245 / 0.18);
 }
 .asc-stage {
   position: relative;
   width: 100%;
   aspect-ratio: 960 / 660;
-  max-height: clamp(460px, calc(100vh - 270px), 680px);
+  max-height: clamp(28.75rem, calc(100vh - 16.875rem), 42.5rem);
   overflow: hidden;
   isolation: isolate;
   /* a faint spotlight behind the graph; the night sky still shows through */
@@ -752,11 +760,11 @@ html:not(.dark) .ascension.arms-window {
 .asc-focus { opacity: 0; }
 .asc-node:focus-visible .asc-focus { opacity: 1; }
 .asc-label {
-  font-size: 14px;
+  font-size: 0.875rem;
   fill: #eaf1f7;
   paint-order: stroke;
   stroke: rgb(10 18 24 / 0.85);
-  stroke-width: 4.5px;
+  stroke-width: 0.2812rem;
   stroke-linejoin: round;
 }
 .asc-reticle { pointer-events: none; }
@@ -773,32 +781,32 @@ html:not(.dark) .ascension.arms-window {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px 20px;
-  padding: 10px 52px 14px;
-  font-size: 10px;
+  gap: 0.5rem 1.25rem;
+  padding: 0.625rem 3.25rem 0.875rem;
+  font-size: 0.625rem;
   color: color-mix(in srgb, var(--foreground) 65%, transparent);
-  border-top: 1px solid rgb(220 232 245 / 0.14);
+  border-top: 0.0625rem solid rgb(220 232 245 / 0.14);
 }
-.asc-foot li { display: flex; align-items: center; gap: 6px; }
-.asc-key { width: 11px; height: 11px; border-radius: 50%; border: 2px solid; background: #222733; }
+.asc-foot li { display: flex; align-items: center; gap: 0.375rem; }
+.asc-key { width: 0.6875rem; height: 0.6875rem; border-radius: 50%; border: 0.125rem solid; background: #222733; }
 .asc-key-gold { border-color: #d3d39c; }
-.asc-key-violet { border: 2px dotted #c4baff; }
-.asc-key-green { width: 12px; height: 12px; border: 3px double #9fd8b4; }
-.asc-key-plain { border: 1px dotted #fff; background: transparent; }
-.asc-pause { cursor: pointer; min-height: 28px; padding: 4px 10px; border: 1px solid rgb(220 232 245 / 0.3); color: var(--foreground); }
+.asc-key-violet { border: 0.125rem dotted #c4baff; }
+.asc-key-green { width: 0.75rem; height: 0.75rem; border: 0.1875rem double #9fd8b4; }
+.asc-key-plain { border: 0.0625rem dotted #fff; background: transparent; }
+.asc-pause { cursor: pointer; min-height: 1.75rem; padding: 0.25rem 0.625rem; border: 0.0625rem solid rgb(220 232 245 / 0.3); color: var(--foreground); }
 @media (min-width: 1024px) {
-  .asc-band { min-height: 76px; }
+  .asc-band { min-height: 4.75rem; }
 }
 @media (min-width: 641px) and (max-width: 1023px) {
-  .asc-label { font-size: 16px; }
+  .asc-label { font-size: 1rem; }
 }
 @media (max-width: 640px) {
   /* the description moves under the grid, near the thumb */
-  .asc-band { order: 1; min-height: 108px; padding-inline: 14px; }
+  .asc-band { order: 1; min-height: 6.75rem; padding-inline: 0.875rem; }
   .asc-foot { order: 2; }
-  .asc-tab { width: 41px; }
+  .asc-tab { width: 2.5625rem; }
   .asc-stage { aspect-ratio: 500 / 682; max-height: none; }
-  .asc-label { font-size: 17px; }
+  .asc-label { font-size: 1.0625rem; }
 }
 
 /* ── Contact sky: the lines of both constellations ───────────────────────────────
@@ -829,7 +837,7 @@ html:not(.dark) .ascension.arms-window {
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 0.5rem;
 }
 
 ::-webkit-scrollbar-track {
@@ -838,7 +846,7 @@ html:not(.dark) .ascension.arms-window {
 
 ::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--foreground) 55%, var(--background));
-  border: 2px solid var(--background);
+  border: 0.125rem solid var(--background);
 }
 
 /* ── Keeping it smooth ───────────────────────────────────────────────────────
@@ -862,7 +870,7 @@ html:not(.dark) .ascension.arms-window {
      visible changes: they were hidden behind the loader anyway. */
   html[data-booting] .night-sky .cloud-layer { display: none; }
 }
-/* The clouds still drift on phones. Their 2400px-wide strips were suspected of exhausting iOS memory, but that was
+/* The clouds still drift on phones. Their 150rem-wide strips were suspected of exhausting iOS memory, but that was
    never measured to be a problem (only the glow above was), and it runs fine on an iPhone Pro: see docs/perf/README.md. */
 
 /* Contact scene: the light beam and its glow stop pulsing, the rising motes and travelling dashes go, and the

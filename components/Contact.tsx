@@ -197,7 +197,7 @@ export default function Contact() {
           <span
             key={i}
             aria-hidden="true"
-            className="beam-mote pointer-events-none absolute w-[3px] h-[3px] rounded-full"
+            className="beam-mote pointer-events-none absolute w-[0.1875rem] h-[0.1875rem] rounded-full"
             style={{
               left: `${FIRE.x}%`,
               top: `${FIRE.y}%`,
@@ -311,7 +311,7 @@ export default function Contact() {
                   {/* label + hint, above the star */}
                   <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-0.5 flex flex-col items-center whitespace-nowrap">
                     <span
-                      className={`flex items-center gap-1.5 font-display text-[11px] sm:text-sm font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-colors ${
+                      className={`flex items-center gap-1.5 font-display text-[0.6875rem] sm:text-sm font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-colors ${
                         lit ? 'text-foreground' : 'text-foreground/70'
                       }`}
                     >
@@ -319,7 +319,7 @@ export default function Contact() {
                       {s.label}
                     </span>
                     <span
-                      className={`hidden sm:block text-[10px] font-mono transition-opacity ${lit ? `opacity-90 ${s.layer === 2 ? 'text-gold' : 'text-glow'}` : 'opacity-0'}`}
+                      className={`hidden sm:block text-[0.625rem] font-mono transition-opacity ${lit ? `opacity-90 ${s.layer === 2 ? 'text-gold' : 'text-glow'}` : 'opacity-0'}`}
                     >
                       {s.hint}
                     </span>
@@ -368,7 +368,7 @@ export default function Contact() {
       {/* the caption under the field: one line on a wide screen, stacked tight on a phone */}
       <div className="flex shrink-0 flex-col items-center gap-x-5 gap-y-1 pt-2 text-center sm:flex-row sm:flex-wrap sm:justify-center">
         <p className="font-display text-xs font-bold tracking-[0.45em] text-foreground/60">WHERE THE ARMS REST</p>
-        <p className="text-[10px] font-mono text-foreground/40">
+        <p className="text-[0.625rem] font-mono text-foreground/40">
           The blades remember. Touch one, or follow the light <span className="contact-night">to the stars.</span>
           <span className="contact-dawn">where it lands.</span>
         </p>
@@ -376,7 +376,7 @@ export default function Contact() {
           type="button"
           onClick={() => setSound(!soundOn)}
           aria-pressed={soundOn}
-          className="flex items-center gap-2 text-[10px] font-mono tracking-[0.25em] text-foreground/50 hover:text-foreground transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3"
+          className="flex items-center gap-2 text-[0.625rem] font-mono tracking-[0.25em] text-foreground/50 hover:text-foreground transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3"
         >
           {soundOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
           SOUND: {soundOn ? 'ON' : 'OFF'}

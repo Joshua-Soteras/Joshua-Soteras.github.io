@@ -29,23 +29,23 @@ export function Nameplate() {
           LV <span className="text-foreground text-lg tabular-nums">{shownLevel(CHARACTER.level)}</span>
         </p>
       </div>
-      <p className="mt-1 text-[11px] font-mono tracking-[0.15em] text-foreground/60 uppercase">{CHARACTER.job}</p>
+      <p className="mt-1 text-[0.6875rem] font-mono tracking-[0.15em] text-foreground/60 uppercase">{CHARACTER.job}</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-x-8">
         {VITALS.map((v, i) => (
           <div key={v.key}>
-            <div className="flex items-baseline justify-between text-[11px] font-mono tracking-[0.15em]">
+            <div className="flex items-baseline justify-between text-[0.6875rem] font-mono tracking-[0.15em]">
               <span className="text-foreground/55">{v.key}</span>
               <span className="tabular-nums">{v.shown}</span>
             </div>
             <Bar fill={(v.value / v.max) * 100} delay={0.2 + i * 0.1} thick />
-            <p className="mt-1 text-[10px] font-mono text-foreground/45">{v.note}</p>
+            <p className="mt-1 text-[0.625rem] font-mono text-foreground/45">{v.note}</p>
           </div>
         ))}
       </div>
 
       <p className="mt-5 text-sm leading-relaxed text-foreground/80">{CHARACTER.bio}</p>
-      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[11px] font-mono">
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[0.6875rem] font-mono">
         <dt className="text-foreground/45 tracking-[0.15em]">HOME</dt>
         <dd>{CHARACTER.home}</dd>
         <dt className="text-foreground/45 tracking-[0.15em]">GUILD</dt>
@@ -79,11 +79,11 @@ export function AttributeList({ columns = false }: { columns?: boolean }) {
         const rank = shownRank(rankOf(level).name);
         const row = (
           <>
-            <div className="flex items-baseline gap-2 @[26rem]:gap-3 text-[12px] font-mono">
+            <div className="flex items-baseline gap-2 @[26rem]:gap-3 text-[0.75rem] font-mono">
               <span className="w-9 shrink-0 text-glow tracking-[0.12em]">{a.key}</span>
               <span className="flex-1 min-w-0 leading-tight @[26rem]:truncate @[26rem]:leading-normal tracking-[0.06em] group-hover:glow-text">{a.name}</span>
               {/* the rank (local only) sits beside the name where the window is wide; in a narrow one it moves under the bar */}
-              {rank && <span className="hidden @[26rem]:inline text-[9px] tracking-[0.2em] text-foreground/45">{rank}</span>}
+              {rank && <span className="hidden @[26rem]:inline text-[0.5625rem] tracking-[0.2em] text-foreground/45">{rank}</span>}
               <span className="shrink-0 tabular-nums text-foreground/80 min-w-14 text-right whitespace-nowrap">
                 {shownLevel(level)}
                 <span className="text-foreground/40">/100</span>
@@ -93,7 +93,7 @@ export function AttributeList({ columns = false }: { columns?: boolean }) {
             <div className="pl-12">
               <Bar fill={shownFill(level)} delay={0.25 + i * 0.06} secret={!SHOW_LEVELS} />
               {/* one truncated line in a wide window; in a narrow one (phones) the proof wraps so none of it is cut off */}
-              <p className="mt-1 text-[10px] font-mono text-foreground/45 leading-snug @[26rem]:truncate">
+              <p className="mt-1 text-[0.625rem] font-mono text-foreground/45 leading-snug @[26rem]:truncate">
                 {rank && <span className="@[26rem]:hidden tracking-[0.2em]">{rank} · </span>}
                 {SHOW_LEVELS && <>{done.length} earned · </>}
                 {done[0]?.proof}
@@ -132,7 +132,7 @@ export function LanguageList({ className = '' }: { className?: string }) {
     <ul className={className}>
       {LANGUAGES.map((l, i) => (
         <li key={l.name}>
-          <div className="flex justify-between text-[11px] font-mono tracking-[0.08em]">
+          <div className="flex justify-between text-[0.6875rem] font-mono tracking-[0.08em]">
             <span>{l.name}</span>
             <span className="tabular-nums text-foreground/60">{shownLevel(l.fill)}</span>
           </div>
@@ -150,7 +150,7 @@ export function StatBlock({ title, note, children }: { title: string; note?: str
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-4">
         <h5 className="font-title text-lg tracking-[0.14em] leading-none">{title}</h5>
         <div aria-hidden="true" className="flex-1 min-w-6 h-px bg-gradient-to-r from-foreground/35 via-glow/25 to-transparent" />
-        {note && <span className="text-[9px] font-mono tracking-[0.2em] text-foreground/40 whitespace-nowrap">{note}</span>}
+        {note && <span className="text-[0.5625rem] font-mono tracking-[0.2em] text-foreground/40 whitespace-nowrap">{note}</span>}
       </div>
       {children}
     </div>

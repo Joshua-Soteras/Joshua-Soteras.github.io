@@ -50,7 +50,7 @@ export default function MenuShell() {
 
         {/* not under BEACON on a phone: that section fills the window exactly, and the footer would make it scroll */}
         <footer className={`pb-10 text-center md:hidden ${section === 'beacon' ? 'hidden' : ''}`}>
-          <p className="text-[10px] font-mono opacity-30 uppercase tracking-[0.4em]">© 2026 JOSHUA_SOTERAS // CRYSTAL_STABLE</p>
+          <p className="text-[0.625rem] font-mono opacity-30 uppercase tracking-[0.4em]">© 2026 JOSHUA_SOTERAS // CRYSTAL_STABLE</p>
         </footer>
       </main>
     </div>
@@ -97,7 +97,7 @@ function TitleBar({ title }: { title: string }) {
             key={title}
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="font-fira text-[11px] sm:text-[13px] tracking-[0.35em] text-foreground/85 whitespace-nowrap"
+            className="font-fira text-[0.6875rem] sm:text-[0.8125rem] tracking-[0.35em] text-foreground/85 whitespace-nowrap"
           >
             {title}
           </motion.p>
@@ -130,7 +130,7 @@ function Toggles() {
         aria-label={`Time of day: ${isNight ? 'night' : 'dawn'}. Click to switch.`}
       >
         {isNight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-        <span className="hidden lg:inline text-[10px] font-bold tracking-widest">{isNight ? 'NIGHT' : 'DAWN'}</span>
+        <span className="hidden lg:inline text-[0.625rem] font-bold tracking-widest">{isNight ? 'NIGHT' : 'DAWN'}</span>
       </button>
       {/* Sound effects (off by default) */}
       <button
@@ -186,11 +186,11 @@ function MenuRail({ section }: { section: SectionId }) {
                 >
                   {/* the pointer: one sword only, on the entry under the mouse (or, from the keyboard, the focused one) */}
                   <span aria-hidden="true" className="menu-sword absolute left-5 top-1/2 -translate-y-1/2">
-                    <SwordCursor className="w-8 h-[10px]" />
+                    <SwordCursor className="w-8 h-[0.625rem]" />
                   </span>
                   <span className="block">
-                    <span className="menu-label block text-[15px] tracking-[0.16em] leading-tight">{s.game}</span>
-                    <span className="block text-[10px] tracking-[0.22em] uppercase text-foreground/40 group-hover:text-foreground/60 transition-colors">{s.plain}</span>
+                    <span className="menu-label block text-[0.9375rem] tracking-[0.16em] leading-tight">{s.game}</span>
+                    <span className="block text-[0.625rem] tracking-[0.22em] uppercase text-foreground/40 group-hover:text-foreground/60 transition-colors">{s.plain}</span>
                   </span>
                   {/* the open entry keeps the underline (and a soft glow on its name, in globals.css) */}
                   <span aria-hidden="true" className={`menu-streak absolute left-14 right-6 bottom-0.5 transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} />
@@ -209,11 +209,11 @@ function MenuRail({ section }: { section: SectionId }) {
               className="menu-item group relative flex w-full items-center min-h-12 pl-16 pr-4 py-1.5 text-left outline-none"
             >
               <span aria-hidden="true" className="menu-sword absolute left-5 top-1/2 -translate-y-1/2">
-                <SwordCursor className="w-8 h-[10px]" />
+                <SwordCursor className="w-8 h-[0.625rem]" />
               </span>
               <span className="block">
-                <span className="menu-label block text-[15px] tracking-[0.16em] leading-tight">ARCHIVES</span>
-                <span className="block text-[10px] tracking-[0.22em] uppercase text-foreground/40 group-hover:text-foreground/60 transition-colors">Resume (PDF)</span>
+                <span className="menu-label block text-[0.9375rem] tracking-[0.16em] leading-tight">ARCHIVES</span>
+                <span className="block text-[0.625rem] tracking-[0.22em] uppercase text-foreground/40 group-hover:text-foreground/60 transition-colors">Resume (PDF)</span>
               </span>
             </a>
           </li>
@@ -230,11 +230,11 @@ function MenuRail({ section }: { section: SectionId }) {
               className="menu-item group relative flex w-full items-center min-h-12 pl-16 pr-4 py-1.5 text-left outline-none"
             >
               <span aria-hidden="true" className="menu-sword absolute left-5 top-1/2 -translate-y-1/2">
-                <SwordCursor className="w-8 h-[10px]" />
+                <SwordCursor className="w-8 h-[0.625rem]" />
               </span>
               <span className="block">
-                <span className="menu-label block text-[15px] tracking-[0.16em] leading-tight">{CODEX.name}</span>
-                <span className="block text-[10px] tracking-[0.22em] uppercase text-foreground/40 group-hover:text-foreground/60 transition-colors">{CODEX.latin}</span>
+                <span className="menu-label block text-[0.9375rem] tracking-[0.16em] leading-tight">{CODEX.name}</span>
+                <span className="block text-[0.625rem] tracking-[0.22em] uppercase text-foreground/40 group-hover:text-foreground/60 transition-colors">{CODEX.latin}</span>
               </span>
             </a>
           </li>
@@ -242,7 +242,7 @@ function MenuRail({ section }: { section: SectionId }) {
       </nav>
 
       <div className="px-5 pb-6 space-y-3">
-        <p className="text-[9px] font-mono opacity-30 uppercase tracking-[0.3em] leading-relaxed">
+        <p className="text-[0.5625rem] font-mono opacity-30 uppercase tracking-[0.3em] leading-relaxed">
           © 2026 JOSHUA_SOTERAS
           <br />
           CRYSTAL_STABLE
@@ -268,9 +268,9 @@ function StripArrow({ side, shown, onClick }: { side: 'left' | 'right'; shown: b
     >
       <span className={`strip-arrow relative h-5 w-8 ${left ? 'strip-arrow-left' : 'strip-arrow-right'}`} style={{ filter: 'drop-shadow(0 0 4px var(--glow))' }}>
         {/* two chevrons cut like the windows' corner ticks, the fainter one behind, and a small gold diamond at the point */}
-        <span className={`absolute top-1/2 h-2.5 w-2.5 -mt-[5px] rotate-45 ${left ? 'left-[14px] border-b border-l' : 'right-[14px] border-r border-t'} border-glow/45`} />
-        <span className={`absolute top-1/2 h-2.5 w-2.5 -mt-[5px] rotate-45 ${left ? 'left-[8px] border-b border-l' : 'right-[8px] border-r border-t'} border-glow`} />
-        <span className={`absolute top-1/2 h-[5px] w-[5px] -mt-[2.5px] rotate-45 bg-gold ${left ? 'left-[1px]' : 'right-[1px]'}`} />
+        <span className={`absolute top-1/2 h-2.5 w-2.5 -mt-[0.3125rem] rotate-45 ${left ? 'left-[0.875rem] border-b border-l' : 'right-[0.875rem] border-r border-t'} border-glow/45`} />
+        <span className={`absolute top-1/2 h-2.5 w-2.5 -mt-[0.3125rem] rotate-45 ${left ? 'left-[0.5rem] border-b border-l' : 'right-[0.5rem] border-r border-t'} border-glow`} />
+        <span className={`absolute top-1/2 h-[0.3125rem] w-[0.3125rem] -mt-[0.1562rem] rotate-45 bg-gold ${left ? 'left-[0.0625rem]' : 'right-[0.0625rem]'}`} />
       </span>
     </button>
   );
@@ -321,11 +321,11 @@ function MenuStrip({ section }: { section: SectionId }) {
                 data-menu-item
                 aria-current={active ? 'page' : undefined}
                 onClick={() => (active ? play('select') : warpTo(s.id))}
-                className={`menu-item group relative min-h-11 px-2 min-[400px]:px-3 text-[10.5px] tracking-[0.08em] min-[400px]:tracking-[0.12em] outline-none ${active ? 'is-active' : ''}`}
+                className={`menu-item group relative min-h-11 px-2 min-[25rem]:px-3 text-[0.6562rem] tracking-[0.08em] min-[25rem]:tracking-[0.12em] outline-none ${active ? 'is-active' : ''}`}
               >
                 <span className="flex flex-col items-center leading-none">
                   <span className="menu-label">{s.strip}</span>
-                  {s.latin && <span className="mt-1 text-[8px] normal-case tracking-[0.14em] text-foreground/40">{s.latin}</span>}
+                  {s.latin && <span className="mt-1 text-[0.5rem] normal-case tracking-[0.14em] text-foreground/40">{s.latin}</span>}
                 </span>
                 <span aria-hidden="true" className={`menu-streak absolute left-1 right-1 bottom-1 transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} />
               </button>
@@ -340,11 +340,11 @@ function MenuStrip({ section }: { section: SectionId }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${CODEX.name}, ${CODEX.latin}: my learning journal (opens in a new tab)`}
-            className="menu-item group relative flex items-center min-h-11 px-2 min-[400px]:px-3 text-[10.5px] tracking-[0.08em] min-[400px]:tracking-[0.12em] outline-none"
+            className="menu-item group relative flex items-center min-h-11 px-2 min-[25rem]:px-3 text-[0.6562rem] tracking-[0.08em] min-[25rem]:tracking-[0.12em] outline-none"
           >
             <span className="flex flex-col items-center leading-none">
               <span className="menu-label">{CODEX.name}</span>
-              <span className="mt-1 text-[8px] normal-case tracking-[0.14em] text-foreground/40">{CODEX.latin}</span>
+              <span className="mt-1 text-[0.5rem] normal-case tracking-[0.14em] text-foreground/40">{CODEX.latin}</span>
             </span>
           </a>
         </li>

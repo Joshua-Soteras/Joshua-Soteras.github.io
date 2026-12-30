@@ -65,11 +65,11 @@ export function ArmLabel({ shape, arms, style }: { shape: BladeShape; arms: ArmH
       style={style}
       className="arm-label pointer-events-none absolute z-20 -mt-2 w-max max-w-[11rem] -translate-x-1/2 -translate-y-full text-center [@media(hover:none)]:pointer-events-auto"
     >
-      <span className="block text-balance font-display text-[11px] font-bold leading-snug tracking-[0.14em] text-foreground sm:text-xs">{t.name}</span>
-      <span className="block font-mono text-[10px] leading-snug text-glow">
+      <span className="block text-balance font-display text-[0.6875rem] font-bold leading-snug tracking-[0.14em] text-foreground sm:text-xs">{t.name}</span>
+      <span className="block font-mono text-[0.625rem] leading-snug text-glow">
         {t.kind === 'PROJECT' ? 'PROJECT' : 'EXPERIENCE'} · {t.detail}
       </span>
-      <span className="hidden font-mono text-[10px] font-bold tracking-widest text-gold [@media(hover:none)]:block">TAP TO OPEN</span>
+      <span className="hidden font-mono text-[0.625rem] font-bold tracking-widest text-gold [@media(hover:none)]:block">TAP TO OPEN</span>
     </button>
   );
 }

@@ -91,7 +91,7 @@ function LayoutTabs({ layout, onPick }: { layout: Layout; onPick: (l: Layout) =>
               onPick(t.id);
             }}
             onMouseEnter={() => play('hover')}
-            className={`min-h-11 px-4 sm:px-5 font-title text-[15px] tracking-[0.14em] transition-colors outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-glow/70 ${
+            className={`min-h-11 px-4 sm:px-5 font-title text-[0.9375rem] tracking-[0.14em] transition-colors outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-glow/70 ${
               on ? 'bg-glow/15 text-foreground' : 'text-foreground/55 hover:text-foreground'
             }`}
           >
@@ -149,9 +149,9 @@ function AboutSimple() {
           <StatBlock title="EQUIPMENT">
             <ul className="space-y-2.5">
               {EQUIPMENT.map((e) => (
-                <li key={e.slot} className="text-[11px] font-mono">
-                  <span className="block text-[9px] tracking-[0.25em] text-foreground/45">{e.slot}</span>
-                  <span className="block text-[13px] tracking-[0.04em]">{e.name}</span>
+                <li key={e.slot} className="text-[0.6875rem] font-mono">
+                  <span className="block text-[0.5625rem] tracking-[0.25em] text-foreground/45">{e.slot}</span>
+                  <span className="block text-[0.8125rem] tracking-[0.04em]">{e.name}</span>
                   <span className="block text-foreground/50">{e.detail}</span>
                 </li>
               ))}
@@ -160,8 +160,8 @@ function AboutSimple() {
           <StatBlock title="TITLES">
             <ul className="space-y-2.5">
               {TITLES.map((t) => (
-                <li key={t.name} className="text-[11px] font-mono">
-                  <span className="block text-[13px] tracking-[0.04em]">{t.name}</span>
+                <li key={t.name} className="text-[0.6875rem] font-mono">
+                  <span className="block text-[0.8125rem] tracking-[0.04em]">{t.name}</span>
                   <span className="block text-foreground/50">{t.detail}</span>
                 </li>
               ))}

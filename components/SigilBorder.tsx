@@ -59,10 +59,10 @@ export default function SigilBorder({ children, className = '', id, size = 'md',
         className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${cornerState}`}
         style={hovered ? { filter: 'drop-shadow(0 0 4px var(--glow))' } : undefined}
       >
-        <Corner size={s} pos="-top-1 -left-1" edges="border-t-2 border-l-2" dot="-top-[3px] -left-[3px]" />
-        <Corner size={s} pos="-top-1 -right-1" edges="border-t-2 border-r-2" dot="-top-[3px] -right-[3px]" />
-        <Corner size={s} pos="-bottom-1 -left-1" edges="border-b-2 border-l-2" dot="-bottom-[3px] -left-[3px]" />
-        <Corner size={s} pos="-bottom-1 -right-1" edges="border-b-2 border-r-2" dot="-bottom-[3px] -right-[3px]" />
+        <Corner size={s} pos="-top-1 -left-1" edges="border-t-2 border-l-2" dot="-top-[0.1875rem] -left-[0.1875rem]" />
+        <Corner size={s} pos="-top-1 -right-1" edges="border-t-2 border-r-2" dot="-top-[0.1875rem] -right-[0.1875rem]" />
+        <Corner size={s} pos="-bottom-1 -left-1" edges="border-b-2 border-l-2" dot="-bottom-[0.1875rem] -left-[0.1875rem]" />
+        <Corner size={s} pos="-bottom-1 -right-1" edges="border-b-2 border-r-2" dot="-bottom-[0.1875rem] -right-[0.1875rem]" />
       </div>}
 
       {ripples.map((p) => (
