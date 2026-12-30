@@ -59,23 +59,38 @@ export function CloudLayers() {
     <div
       key={c.name}
       className="cloud-layer"
-      // drifts in about 20 steps a second (CSS: .cloud-layer), each well under a pixel
-      style={{ backgroundImage: `url(${SKY}/cloud-${c.name}.webp)`, ...vars({ '--dur': `${c.dur}s`, '--steps': String(c.dur * 20) }) }}
+      // drifts in about 20 steps a second (CSS: .cloud-layer), each well under a pixel. Night shows the texture as it is,
+      // dawn a sunrise-tinted copy of it (scripts/make_dawn_clouds.mjs); globals.css picks which.
+      style={vars({
+        '--cloud-night': `url(${SKY}/cloud-${c.name}.webp)`,
+        '--cloud-dawn': `url(${SKY}/cloud-${c.name}-dawn.webp)`,
+        '--dur': `${c.dur}s`,
+        '--steps': String(c.dur * 20),
+      })}
     />
   ));
 }
 
 /**
  * The page background: a moonlit sky with a field of fine stars (a few of them twinkling), clouds
- * drifting across and the occasional shooting star. Fixed behind everything. At dawn the stars fade
- * and the clouds go white.
+ * drifting across and the occasional shooting star. Fixed behind everything. At dawn the stars fade,
+ * the sky warms from dusky blue to peach with the sun's glow low down, and the clouds take its colour.
  */
 export default function NightSky() {
   return (
     <div aria-hidden="true" className="night-sky fixed inset-0 z-0 pointer-events-none overflow-hidden">
       <div
         className="absolute inset-0"
-        style={{ background: 'linear-gradient(180deg, var(--sky-top), var(--sky-bottom))' }}
+        style={{ background: 'linear-gradient(180deg, var(--sky-top), var(--sky-mid) 55%, var(--sky-bottom))' }}
+      />
+      {/* dawn: the sun's glow rising from below the horizon (gone at night) */}
+      <div
+        className="absolute inset-0 transition-opacity duration-700"
+        style={{
+          opacity: 'calc(1 - var(--night))',
+          background:
+            'radial-gradient(ellipse 75% 50% at 50% 112%, rgb(255 214 160 / 0.9), rgb(255 178 128 / 0.4) 45%, transparent 75%)',
+        }}
       />
 
       <div className="absolute inset-0 transition-opacity duration-700" style={{ opacity: 'var(--night)' }}>

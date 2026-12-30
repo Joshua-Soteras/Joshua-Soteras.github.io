@@ -3,33 +3,12 @@
 import { useCallback } from 'react';
 
 /**
- * Keeping the site smooth on laptops that aren't as quick as the one it was built on.
+ * Keeping the site smooth. There is no lite mode: every visit gets the same look (it used to time its own frames and
+ * drop decoration when it judged the machine slow, which made the look change from one refresh to the next).
  *
- * Two things live here:
- *
- *  1. LITE MODE. `perf.lite` / `<html data-perf="lite">`. The page watches its own frame rate (see
- *     PerfGovernor); if it is struggling, it quietly drops the costly decoration (drifting clouds,
- *     twinkling, the weapons' glow) and keeps everything you can read and click. The weapons stay whole and keep
- *     their crystal, with a thinner trail. CSS keys off
- *     the attribute, and the weapon engine reads `perf.lite` each frame. Every visit decides afresh: a verdict is
- *     never remembered, so one slow moment (a busy laptop, a phone warming up) can't stick for days.
- *       ?perf=lite   force it on for this page view    ?perf=full   force it off for this page view
- *
- *  2. OFFSCREEN PAUSE. `useOffscreenPause` marks a section `data-offscreen` while it is well out of
- *     view, and CSS pauses every animation inside it, so a glow you can't see costs nothing.
- *
+ * OFFSCREEN PAUSE. `useOffscreenPause` marks a section `data-offscreen` while it is well out of view, and CSS pauses
+ * every animation inside it, so a glow you can't see costs nothing.
  */
-
-export const perf = { lite: false };
-
-/** The key earlier versions kept a verdict under (a 7-day "lite" memory). Nothing reads it now; it is only cleared. */
-export const OLD_STORAGE_KEY = 'soteras-perf';
-
-/** Switches lite mode on or off for this page view. */
-export function setLite(on: boolean) {
-  perf.lite = on;
-  document.documentElement.dataset.perf = on ? 'lite' : 'full';
-}
 
 /**
  * Marks the element `data-offscreen` while it is more than `margin` px outside the viewport. CSS

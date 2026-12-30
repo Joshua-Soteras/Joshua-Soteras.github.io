@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { ARMS_COUNT, PORTRAIT_TRAIL, prefersReducedMotion, useArmigerOrbit, type OrbitShape } from '@/lib/armiger';
 import { ringsFor } from '@/lib/orbitLayouts';
-import { ArmigerDefs, ArmigerLayer, CrystalPieces, CrystalTrail, FormWindows } from './Armiger';
+import { ArmigerDefs, ArmigerLayer, CrystalPieces, FormWindows } from './Armiger';
 import { CHARACTER, CHARACTER_IMAGE, CHARACTER_IMAGE_IS_CUTOUT } from '@/lib/character';
 import { play } from '@/lib/sfx';
 
@@ -25,12 +25,12 @@ const ARRIVE_MS = 500;
 export default function CharacterStage() {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const root = useRef<HTMLDivElement>(null);
-  const back = useRef<(SVGGElement | null)[]>([]);
-  const front = useRef<(SVGGElement | null)[]>([]);
-  const shardsBack = useRef<(SVGGElement | null)[]>([]);
-  const shardsFront = useRef<(SVGGElement | null)[]>([]);
-  const trailBack = useRef<(SVGGElement | null)[]>([]);
-  const trailFront = useRef<(SVGGElement | null)[]>([]);
+  const back = useRef<(Element | null)[]>([]);
+  const front = useRef<(Element | null)[]>([]);
+  const shardsBack = useRef<(Element | null)[]>([]);
+  const shardsFront = useRef<(Element | null)[]>([]);
+  const trailBack = useRef<HTMLCanvasElement>(null);
+  const trailFront = useRef<HTMLCanvasElement>(null);
   const reveals = useRef<(SVGRectElement | null)[]>([]);
   const summoned = useRef(0);
   const brokenAt = useRef<number | null>(null);
@@ -106,9 +106,8 @@ export default function CharacterStage() {
         />
       </div>
 
-      <ArmigerLayer uid={uid} layer={back} side="back" echoes={false}>
+      <ArmigerLayer uid={uid} layer={back} trail={trailBack} side="back" echoes={false}>
         <CrystalPieces pool={shardsBack} />
-        <CrystalTrail pool={trailBack} look={PORTRAIT_TRAIL} />
       </ArmigerLayer>
 
       {/* the character. A cut-out stands free; a square photo sits in a soft round vignette until then */}
@@ -128,9 +127,8 @@ export default function CharacterStage() {
         />
       </div>
 
-      <ArmigerLayer uid={uid} layer={front} side="front" echoes={false}>
+      <ArmigerLayer uid={uid} layer={front} trail={trailFront} side="front" echoes={false}>
         <CrystalPieces pool={shardsFront} />
-        <CrystalTrail pool={trailFront} look={PORTRAIT_TRAIL} />
       </ArmigerLayer>
 
       {round > 0 && (
